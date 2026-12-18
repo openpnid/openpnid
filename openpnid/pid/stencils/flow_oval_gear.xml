@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "flow_oval_gear": oval gear (positive displacement) flowmeter: the body with two meshing oval gears.
+     Drawn from ISA 5.1 and ISO 14617-6 (flow elements).
+     Units: px of the symbol (30 x 18, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flow_oval_gear" w="30" h="18" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="18"/><fillstroke/>
+    <ellipse x="3" y="5" w="14" h="8"/><stroke/>
+    <ellipse x="16" y="2" w="8" h="14"/><stroke/>
+  </foreground>
+</shape>

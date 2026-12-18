@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "vessel_agitated": agitated vessel (mixing tank): lid, conical bottom, agitator with its drive.
+     Drawn from ISO 10628-2 (vessels and tanks) and ISO 10628-2 (agitators).
+     Units: px of the symbol (72 x 140, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="vessel_agitated" w="72" h="140" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="45.5"/><line x="72" y="45.5"/><line x="72" y="111.7"/><line x="36" y="140"/><line x="0" y="111.7"/><close/></path><fillstroke/>
+    <path><move x="36" y="0"/><line x="36" y="122"/></path><stroke/>
+    <rect x="28" y="12" w="16" h="20"/><fillstroke/>
+    <path><move x="36" y="122"/><quad x1="30" y1="115" x2="22" y2="119"/><quad x1="28" y1="126" x2="36" y2="122"/><close/></path><fillstroke/>
+    <path><move x="36" y="122"/><quad x1="42" y1="129" x2="50" y2="125"/><quad x1="44" y1="118" x2="36" y2="122"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

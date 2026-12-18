@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "agitator_turbine": turbine (disc) agitator: the shaft, the disc and its blades.
+     Drawn from ISO 10628-2 (agitators).
+     Units: px of the symbol (30 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="agitator_turbine" w="30" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="15" y="0"/><line x="15" y="40"/><move x="2" y="40"/><line x="28" y="40"/></path><stroke/>
+    <rect x="2" y="35" w="6" h="10"/><fillstroke/>
+    <rect x="22" y="35" w="6" h="10"/><fillstroke/>
+    <rect x="12" y="35" w="6" h="10"/><fillstroke/>
+  </foreground>
+</shape>

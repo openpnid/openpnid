@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "rupture_disc": bursting disc between its two holders.
+     Drawn from ISO 10628-2.
+     Units: px of the symbol (15 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="rupture_disc" w="15" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="4"/><line x="0" y="26"/><move x="15" y="4"/><line x="15" y="26"/></path><stroke/>
+    <path><move x="4" y="6"/><arc rx="9" ry="9" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="4" y="24"/></path><stroke/>
+  </foreground>
+</shape>

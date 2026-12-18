@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "hx_plate": plate heat exchanger: the frame, its two end plates and the plates.
+     Drawn from ISO 10628-2 (heat exchangers).
+     Units: px of the symbol (100 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="hx_plate" w="100" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="100" h="30"/><fillstroke/>
+    <path><move x="7" y="0"/><line x="7" y="30"/><move x="93" y="0"/><line x="93" y="30"/></path><stroke/>
+    <path><move x="15" y="4"/><line x="15" y="26"/><move x="22" y="4"/><line x="22" y="26"/><move x="29" y="4"/><line x="29" y="26"/><move x="36" y="4"/><line x="36" y="26"/><move x="43" y="4"/><line x="43" y="26"/><move x="50" y="4"/><line x="50" y="26"/><move x="57" y="4"/><line x="57" y="26"/><move x="64" y="4"/><line x="64" y="26"/><move x="71" y="4"/><line x="71" y="26"/><move x="78" y="4"/><line x="78" y="26"/><move x="85" y="4"/><line x="85" y="26"/></path><stroke/>
+  </foreground>
+</shape>

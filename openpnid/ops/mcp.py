@@ -1,0 +1,120 @@
+"""0.14.0 — `openpnid mcp`: the operations as tools for an AI, over the Model Context Protocol (JSON-RPC 2.0 on standard input
+and output, one message per line). No logic of its own: every tool is an operation of the registry, run as 'ai:<client name>'
+— so the limits of an AI (never confirms, never deletes without the approval of a person) hold whatever the AI is told.
+
+Two parameters are added to the tools that change the project: preview (true: say what would happen, change nothing).
+Standard library only. Nothing but protocol messages goes to standard output; what the server has to say goes to standard error."""
+
+from __future__ import annotations
+
+import json
+import sys
+
+from .. import __version__
+from . import core, mcp_apps
+
+PROTOCOL = "2024-11-05"
+INSTRUCTIONS = (
+    "OpenPnID keeps a plant as model files (BFD, PFD, balance, control, piping) and builds P&IDs, lists and datasheets from them. "
+    "Work only through these tools: never edit the model files or the database yourself. Start with status. Before more than a couple "
+    "of changes open a session (session_begin) and close it with session_end, telling the user what changed. Ask a preview first when "
+    "you are not sure what an operation does. Class codes, attribute keys and options come from the catalog (classes, class_info): "
+    "never invent one. Tags are given by the database and never chosen or changed. Your attribute values are 'proposed': a person "
+    "confirms them. What removes something waits for the approval of a person: say so, and what the request does. "
+    "The review gives observations for the user: present them, do not act on them unasked."
+)
+APPS_INSTRUCTIONS = (
+    " This chat shows the views of OpenPnID: call a change with preview true first — the user sees it as a card with Accept and Reject "
+    "and accepts it there (you are told through the model context); describe shows the object, sheets the P&ID, status the project."
+)
+
+
+def tools(apps: bool = False) -> list[dict]:
+    """The operations as tools; apps (0.15.93): the client shows MCP Apps — the links to the views and the tools of the views."""
+    out = []
+    for o in core.describe_ops():
+        schema = json.loads(json.dumps(o["input_schema"]))
+        if o["kind"] != "read":
+            schema["properties"]["preview"] = {"type": "boolean", "description": "true: say what would happen and change nothing"}
+        tool = {"name": o["name"], "description": "[{kind}] {summary}".format(kind=o["kind"], summary=o["summary"]), "inputSchema": schema}      # i18n: skip
+        out.append(mcp_apps.decorate(tool) if apps else tool)
+    if apps:
+        out += mcp_apps.app_tools()
+    return out
+
+
+class Server:
+    def __init__(self, root, actor: str | None = None, stdin=None, stdout=None):
+        self.root = root
+        self.actor = actor
+        self.stdin = stdin or sys.stdin
+        self.stdout = stdout or sys.stdout
+        self.apps = False             # 0.15.93: the client shows MCP Apps (ops/mcp_apps.py)
+
+    def _send(self, msg: dict) -> None:
+        self.stdout.write(json.dumps(msg, ensure_ascii=False) + "\n")
+        self.stdout.flush()
+
+    def handle(self, msg: dict) -> dict | None:
+        """The answer to one message (None for a notification)."""
+        mid, method, params = msg.get("id"), msg.get("method"), msg.get("params") or {}
+        if method is None or mid is None:                     # a response, or a notification: nothing to answer
+            return None
+
+        def ok(result):
+            return {"jsonrpc": "2.0", "id": mid, "result": result}
+
+        if method == "initialize":
+            client = (params.get("clientInfo") or {}).get("name") or "assistant"
+            if not self.actor:
+                self.actor = "ai:" + str(client).strip().lower().replace(" ", "-")[:40]
+            self.apps = mcp_apps.client_supports(params)
+            caps = {"tools": {}, **({"resources": {}} if self.apps else {})}
+            return ok({"protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": caps,
+                       "serverInfo": {"name": "openpnid", "version": __version__},
+                       "instructions": INSTRUCTIONS + (APPS_INSTRUCTIONS if self.apps else "")})
+        if method == "ping":
+            return ok({})
+        if method == "tools/list":
+            return ok({"tools": tools(self.apps)})
+        if method == "resources/list":
+            return ok({"resources": mcp_apps.resources() if self.apps else []})
+        if method == "resources/read":
+            got = mcp_apps.read(params.get("uri"))
+            if got is None:
+                return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32002, "message": "resource not found: {u}".format(u=params.get("uri"))}}      # i18n: skip
+            return ok(got)
+        if method == "tools/call":
+            name, args = params.get("name"), dict(params.get("arguments") or {})
+            actor = self.actor or "ai:assistant"
+            if not actor.lower().startswith("ai:"):
+                actor = "ai:" + actor
+            if self.apps and name in mcp_apps.APP_NAMES:
+                return ok(mcp_apps.call(self.root, actor, name, args))
+            preview = bool(args.pop("preview", False))
+            res = core.run(self.root, name, args, actor=actor, preview=preview)
+            out = {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False, indent=1)}], "isError": not res.get("ok")}
+            if self.apps:
+                sc = mcp_apps.structured(self.root, name, res)
+                if sc:
+                    out["structuredContent"] = sc
+            return ok(out)
+        return {"jsonrpc": "2.0", "id": mid, "error": {"code": -32601, "message": "method not found: {m}".format(m=method)}}      # i18n: skip
+
+    def serve(self) -> None:
+        for line in self.stdin:
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                msg = json.loads(line)
+            except ValueError:
+                self._send({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "parse error"}})      # i18n: skip
+                continue
+            for one in (msg if isinstance(msg, list) else [msg]):
+                try:
+                    ans = self.handle(one)
+                except Exception as e:        # noqa: BLE001 — the server must answer and stay up
+                    ans = {"jsonrpc": "2.0", "id": one.get("id") if isinstance(one, dict) else None, "error": {"code": -32603, "message": str(e)}}
+                if ans is not None:
+                    self._send(ans)

@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "screw_conveyor": screw conveyor, closed: the trough, the axis and the flights of the screw.
+     Drawn from ISO 10628-2 (conveyors).
+     Units: px of the symbol (80 x 29, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="screw_conveyor" w="80" h="29" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="2" y="0" w="74" h="29"/><fillstroke/>
+    <path><move x="0" y="14.5"/><line x="80" y="14.5"/></path><stroke/>
+    <path><move x="9" y="4"/><line x="14" y="25"/><move x="17" y="4"/><line x="22" y="25"/><move x="25" y="4"/><line x="30" y="25"/><move x="33" y="4"/><line x="38" y="25"/><move x="41" y="4"/><line x="46" y="25"/><move x="49" y="4"/><line x="54" y="25"/><move x="57" y="4"/><line x="62" y="25"/><move x="65" y="4"/><line x="70" y="25"/></path><stroke/>
+  </foreground>
+</shape>

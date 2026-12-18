@@ -1,0 +1,8 @@
+<!-- OpenPnID symbol "drum_horizontal": horizontal drum with dished ends.
+     Drawn from ISO 10628-2 (vessels and tanks).
+     Units: px of the symbol (140 x 46, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="drum_horizontal" w="140" h="46" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="9" y="0"/><line x="131" y="0"/><arc rx="9" ry="23" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="131" y="46"/><line x="9" y="46"/><arc rx="9" ry="23" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="9" y="0"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

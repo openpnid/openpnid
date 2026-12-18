@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "flow_vortex": vortex flowmeter: the meter body with the bluff body and the vortices.
+     Drawn from ISA 5.1 and ISO 14617-6 (flow elements).
+     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flow_vortex" w="30" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="30"/><fillstroke/>
+    <path><move x="7" y="8"/><line x="7" y="22"/><line x="14" y="15"/><close/></path><stroke/>
+    <ellipse x="16.5" y="8.5" w="5" h="5"/><stroke/>
+    <ellipse x="21.5" y="16.5" w="5" h="5"/><stroke/>
+  </foreground>
+</shape>

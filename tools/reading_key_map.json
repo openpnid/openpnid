@@ -1,0 +1,21 @@
+{
+  "_doc": [
+    "OpenPnID class -> the 'type' and 'kind' of a reading file of the P&ID reader of claude-pid-generator (reader/READING.md, A. Banisharif,",
+    "MIT), used by tools/export_reading_key.py. equipment: kind by class (PU by pump_type). valve/fitting: kind by class, HV by valve_type.",
+    "instrument: every class of the instrument codes; the location comes from the bubble (field, dcs for a loop, plc). skip: not an item of",
+    "a reading (a tee is a branch point of a line). A class not listed is an equipment of kind 'other' (said in the summary)."
+  ],
+  "equipment": {"TK": "tank", "CP": "compressor", "FN": "fan", "HE": "heat_exchanger", "HT": "heater", "FLT": "filter", "CY": "cyclone",
+                "AG": "agitator", "PK": "package", "EV": "other", "EW": "other", "DY": "other", "CT": "other", "HP": "other", "MX": "other",
+                "CF": "other", "CNV": "other", "SCL": "other", "DF": "other", "EJ": "other", "MO": "other", "VSD": "other"},
+  "pump": {"centrifugal": "centrifugal_pump", "lobe": "positive_displacement_pump", "gear": "positive_displacement_pump",
+           "progressive cavity": "positive_displacement_pump", "peristaltic": "positive_displacement_pump", "piston": "positive_displacement_pump",
+           "diaphragm": "metering_pump", "liquid ring": "pump", "": "pump"},
+  "valve": {"XV": "on_off_valve", "TV": "control_valve", "PV": "control_valve", "LV": "control_valve", "FV": "control_valve",
+            "CV": "check_valve", "PSV": "relief_valve", "PSE": "rupture_disc", "PCV": "regulator", "RO": "orifice", "STR": "steam_trap",
+            "SR": "strainer", "SMP": "sample_point", "FX": "hose", "SG": "other", "FE": "flow_element", "FQ": "flow_element"},
+  "hand_valve": {"ball": "ball_valve", "gate": "gate_valve", "globe": "globe_valve", "butterfly": "butterfly_valve", "plug": "plug_valve",
+                 "needle": "needle_valve", "diaphragm": "diaphragm_valve", "three-way": "three_way_valve", "": "manual_valve"},
+  "fitting": {"RED": "reducer", "CAP": "blind"},
+  "skip": ["TEE"]
+}

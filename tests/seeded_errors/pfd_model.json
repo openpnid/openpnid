@@ -1,0 +1,431 @@
+{
+  "level": "PFD",
+  "equipment": [
+    {
+      "unit": "30010",
+      "name": "Feed buffer",
+      "id": 1,
+      "sub": [
+        {
+          "class": "TK",
+          "name": "Feed tank",
+          "tag": "30010TK001",
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "inlet",
+              "direction": "in",
+              "description": "Inlet",
+              "size": 50
+            },
+            {
+              "name": "N2",
+              "kind": "nozzle",
+              "role": "outlet",
+              "direction": "out",
+              "description": "Outlet",
+              "size": 50
+            },
+            {
+              "name": "N3",
+              "kind": "nozzle",
+              "role": "vent",
+              "direction": "out",
+              "description": "Vent"
+            },
+            {
+              "name": "N4",
+              "kind": "nozzle",
+              "role": "drain",
+              "direction": "out",
+              "description": "Drain"
+            },
+            {
+              "name": "N9",
+              "kind": "nozzle",
+              "role": "inlet",
+              "direction": "in",
+              "description": "Inlet"
+            },
+            {
+              "name": "N10",
+              "kind": "nozzle",
+              "role": "level_probe",
+              "direction": "bidir",
+              "description": "added for 30010LT001 (by role)"
+            },
+            {
+              "name": "N11",
+              "kind": "nozzle",
+              "role": "temperature_probe",
+              "direction": "bidir",
+              "description": "added for 30010TT001 (by role)"
+            }
+          ]
+        },
+        {
+          "class": "PU",
+          "name": "Feed pump",
+          "tag": "30010PU001",
+          "attrs": {
+            "pump_type": [
+              "centrifugal",
+              null,
+              null,
+              "wip"
+            ]
+          },
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "suction",
+              "direction": "in",
+              "description": "Suction",
+              "size": 50
+            },
+            {
+              "name": "N2",
+              "kind": "nozzle",
+              "role": "discharge",
+              "direction": "out",
+              "description": "Discharge",
+              "size": 40
+            },
+            {
+              "name": "SH1",
+              "kind": "shaft",
+              "role": "shaft",
+              "direction": "in",
+              "description": "Shaft"
+            }
+          ]
+        },
+        {
+          "class": "MO",
+          "name": "Feed pump motor",
+          "tag": "30010MO001",
+          "components": [
+            {
+              "name": "SH1",
+              "kind": "shaft",
+              "role": "shaft_out",
+              "direction": "out",
+              "description": "Shaft (driven)"
+            },
+            {
+              "name": "EL1",
+              "kind": "electrical",
+              "role": "power",
+              "direction": "in",
+              "description": "Power supply"
+            }
+          ],
+          "drives": "30010PU001"
+        },
+        {
+          "class": "LT",
+          "name": "Feed tank level",
+          "tag": "30010LT001",
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "process_connection",
+              "direction": "bidir",
+              "description": "Process connection"
+            },
+            {
+              "name": "SG1",
+              "kind": "signal",
+              "role": "sensor_signal",
+              "direction": "out",
+              "description": "Sensor signal"
+            }
+          ],
+          "mounted_on": "30010TK001:N10"
+        },
+        {
+          "class": "TT",
+          "name": "Feed tank temperature",
+          "tag": "30010TT001",
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "process_connection",
+              "direction": "bidir",
+              "description": "Process connection"
+            },
+            {
+              "name": "SG1",
+              "kind": "signal",
+              "role": "sensor_signal",
+              "direction": "out",
+              "description": "Sensor signal"
+            }
+          ],
+          "mounted_on": "30010TK001:N11"
+        },
+        {
+          "class": "FV",
+          "name": "Feed flow valve",
+          "tag": "30010FV001",
+          "attrs": {
+            "fail_position": [
+              "FC (fail close)",
+              null,
+              null,
+              "wip"
+            ]
+          },
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "inlet",
+              "direction": "in",
+              "description": "Inlet"
+            },
+            {
+              "name": "N2",
+              "kind": "nozzle",
+              "role": "outlet",
+              "direction": "out",
+              "description": "Outlet"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "30010",
+      "name": "Heated tank",
+      "id": 2,
+      "sub": [
+        {
+          "class": "TK",
+          "name": "Heated tank",
+          "tag": "30010TK002",
+          "attrs": {
+            "jacket": [
+              "full jacket",
+              null,
+              null,
+              "wip"
+            ],
+            "jacket_fluid": [
+              "steam",
+              null,
+              null,
+              "wip"
+            ]
+          },
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "inlet",
+              "direction": "in",
+              "description": "Inlet",
+              "size": 40
+            },
+            {
+              "name": "N2",
+              "kind": "nozzle",
+              "role": "outlet",
+              "direction": "out",
+              "description": "Outlet"
+            },
+            {
+              "name": "N3",
+              "kind": "nozzle",
+              "role": "jacket_in",
+              "direction": "in",
+              "description": "Jacket inlet",
+              "size": 25
+            },
+            {
+              "name": "N4",
+              "kind": "nozzle",
+              "role": "jacket_out",
+              "direction": "out",
+              "description": "Jacket outlet",
+              "size": 15
+            },
+            {
+              "name": "N5",
+              "kind": "nozzle",
+              "role": "vent",
+              "direction": "out",
+              "description": "Vent"
+            },
+            {
+              "name": "N6",
+              "kind": "nozzle",
+              "role": "drain",
+              "direction": "out",
+              "description": "Drain"
+            },
+            {
+              "name": "N10",
+              "kind": "nozzle",
+              "role": "inlet",
+              "direction": "in",
+              "description": "Inlet",
+              "size": 25
+            }
+          ]
+        },
+        {
+          "class": "PU",
+          "name": "Transfer pump",
+          "tag": "30010PU002",
+          "attrs": {
+            "pump_type": [
+              "centrifugal",
+              null,
+              null,
+              "wip"
+            ]
+          },
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "suction",
+              "direction": "in",
+              "description": "Suction",
+              "size": 300
+            },
+            {
+              "name": "N2",
+              "kind": "nozzle",
+              "role": "discharge",
+              "direction": "out",
+              "description": "Discharge",
+              "size": 40
+            },
+            {
+              "name": "SH1",
+              "kind": "shaft",
+              "role": "shaft",
+              "direction": "in",
+              "description": "Shaft"
+            }
+          ]
+        },
+        {
+          "class": "MO",
+          "name": "Transfer pump motor",
+          "tag": "30010MO002",
+          "components": [
+            {
+              "name": "SH1",
+              "kind": "shaft",
+              "role": "shaft_out",
+              "direction": "out",
+              "description": "Shaft (driven)"
+            },
+            {
+              "name": "EL1",
+              "kind": "electrical",
+              "role": "power",
+              "direction": "in",
+              "description": "Power supply"
+            }
+          ],
+          "drives": "30010PU002"
+        }
+      ]
+    },
+    {
+      "unit": "30010",
+      "name": "Dosing",
+      "id": 3,
+      "sub": [
+        {
+          "class": "PU",
+          "name": "Dosing pump",
+          "tag": "30010PU003",
+          "attrs": {
+            "pump_type": [
+              "lobe",
+              null,
+              null,
+              "wip"
+            ]
+          },
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "suction",
+              "direction": "in",
+              "description": "Suction",
+              "size": 25
+            },
+            {
+              "name": "N2",
+              "kind": "nozzle",
+              "role": "discharge",
+              "direction": "out",
+              "description": "Discharge",
+              "size": 25
+            },
+            {
+              "name": "SH1",
+              "kind": "shaft",
+              "role": "shaft",
+              "direction": "in",
+              "description": "Shaft"
+            }
+          ]
+        },
+        {
+          "class": "XV",
+          "name": "Dosing valve",
+          "tag": "30010XV001",
+          "attrs": {
+            "fail_position": [
+              "FC (fail close)",
+              null,
+              null,
+              "wip"
+            ]
+          },
+          "components": [
+            {
+              "name": "N1",
+              "kind": "nozzle",
+              "role": "inlet",
+              "direction": "in",
+              "description": "Inlet"
+            },
+            {
+              "name": "N2",
+              "kind": "nozzle",
+              "role": "outlet",
+              "direction": "out",
+              "description": "Outlet"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "_meta": {
+    "version": 24
+  },
+  "_identities": "0.12.5: every tag ('tag', 'tags') and every retired object ('retired') is recorded in this file by the Load",
+  "tag_counters": {
+    "30010FV": 2,
+    "30010LT": 2,
+    "30010MO": 3,
+    "30010PU": 4,
+    "30010TK": 3,
+    "30010TT": 2,
+    "30010XV": 2
+  }
+}

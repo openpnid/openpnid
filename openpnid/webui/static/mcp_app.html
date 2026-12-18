@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenPnID</title>
+<!-- OpenPnID __VERSION__ (point 70, A) — the views of OpenPnID inside the chat of an AI (MCP Apps, ops/mcp_apps.py). One page for every
+     view (__VIEW__ is replaced by the server): proposal, object, sheet, status. Self-contained: no library, nothing from the internet;
+     every text goes in with textContent; the SVG of a sheet is cleaned of scripts and event handlers before it is shown. -->
+<style>
+:root{--bg:#ffffff;--fg:#17222a;--mute:#5a6a75;--line:#d6dee3;--acc:#0369a3;--warn:#a33e03;--ok:#18a303;--card:#f7fbfe;color-scheme:light dark}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d2328;--fg:#e3eaee;--mute:#9aa9b4;--line:#38444d;--acc:#5fb3e6;--warn:#f08a4b;--ok:#6cd46a;--card:#242c32}}
+:root[data-theme="dark"]{--bg:#1d2328;--fg:#e3eaee;--mute:#9aa9b4;--line:#38444d;--acc:#5fb3e6;--warn:#f08a4b;--ok:#6cd46a;--card:#242c32}
+body{margin:0;padding:10px 12px;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,Liberation Sans,Arial,sans-serif}
+h2{font-size:15px;margin:0 0 6px;color:var(--acc)}h3{font-size:13px;margin:10px 0 4px}
+.mute{color:var(--mute);font-size:12px}.tag{font-family:ui-monospace,Liberation Mono,monospace;font-weight:bold;color:var(--acc)}
+.card{border:1px solid var(--line);border-left:4px solid var(--acc);border-radius:4px;padding:8px 10px;background:var(--card);margin:6px 0}
+.card.warn{border-left-color:var(--warn)}.card.ok{border-left-color:var(--ok)}
+ul{margin:4px 0 6px 18px;padding:0}button,a.btn{font:inherit;border:1px solid var(--acc);background:var(--acc);color:#fff;border-radius:3px;padding:3px 12px;cursor:pointer;text-decoration:none}
+button.sec{background:transparent;color:var(--acc)}button:disabled{opacity:.5;cursor:default}
+table{border-collapse:collapse;font-size:12px;width:100%}td,th{border-bottom:1px solid var(--line);padding:2px 6px;text-align:left;vertical-align:top}
+.st-proposed{color:var(--warn)}.st-confirmed{color:var(--ok)}.bar{height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--acc)}
+#svgbox{overflow:auto;max-height:70vh;border:1px solid var(--line);background:#fff;cursor:pointer}#svgbox svg{max-width:none}
+.sel{outline:3px solid var(--warn)}select{font:inherit}
+</style>
+</head>
+<body data-view="__VIEW__">
+<div id="app"><p class="mute">OpenPnID…</p></div>
+<script>
+(function () {
+  "use strict";
+  var VIEW = document.body.getAttribute("data-view");
+  var TAG_RE = /\b\d{5}[A-Z]{2,4}\d{3}\b/;
+  var nextId = 1, waiting = {}, toolName = "", toolArgs = null, ready = false;
+  var app = document.getElementById("app");
+
+  // ------------------------------------------------------------------ the messages with the host (JSON-RPC 2.0 over postMessage)
+  function send(msg) { window.parent.postMessage(msg, "*"); }
+  function request(method, params) {
+    return new Promise(function (resolve, reject) {
+      var id = nextId++;
+      waiting[id] = { resolve: resolve, reject: reject };
+      send({ jsonrpc: "2.0", id: id, method: method, params: params || {} });
+    });
+  }
+  function notify(method, params) { send({ jsonrpc: "2.0", method: method, params: params || {} }); }
+  function callTool(name, args) { return request("tools/call", { name: name, arguments: args || {} }); }
+  function tellModel(text) { request("ui/update-model-context", { content: [{ type: "text", text: text }] }).catch(function () {}); }
+
+  window.addEventListener("message", function (ev) {
+    var m = ev.data;
+    if (!m || m.jsonrpc !== "2.0") return;
+    if (m.id !== undefined && m.id !== null && !m.method) {
+      var w = waiting[m.id];
+      if (w) { delete waiting[m.id]; if (m.error) w.reject(m.error); else w.resolve(m.result); }
+      return;
+    }
+    if (m.method === "ui/notifications/tool-input") { toolArgs = (m.params && m.params.arguments) || {}; return; }
+    if (m.method === "ui/notifications/tool-result") { render(m.params || {}); return; }
+    if (m.method === "ui/notifications/host-context-changed") { context(m.params || {}); return; }
+    if (m.method === "ui/notifications/tool-cancelled") { clear(); app.appendChild(el("p", "mute", "Cancelled.")); return; }
+    if (m.method === "ui/resource-teardown" && m.id !== undefined) { send({ jsonrpc: "2.0", id: m.id, result: {} }); return; }
+  });
+
+  function context(c) {
+    if (c.theme === "dark" || c.theme === "light") document.documentElement.setAttribute("data-theme", c.theme);
+    if (c.toolInfo && c.toolInfo.tool && c.toolInfo.tool.name) toolName = c.toolInfo.tool.name;
+  }
+
+  function size() {
+    var r = document.documentElement.getBoundingClientRect();
+    notify("ui/notifications/size-changed", { width: Math.ceil(r.width), height: Math.ceil(r.height) });
+  }
+
+  // ------------------------------------------------------------------ building the page (texts always as text)
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    return e;
+  }
+  function clear() { while (app.firstChild) app.removeChild(app.firstChild); }
+  function list(items) {
+    var ul = el("ul");
+    (items || []).forEach(function (t) { ul.appendChild(el("li", "", t)); });
+    return ul;
+  }
+  function button(text, cls, fn) {
+    var b = el("button", cls || "", text);
+    b.type = "button";
+    b.addEventListener("click", function () { fn(b); });
+    return b;
+  }
+  function openLink(url) { request("ui/open-link", { url: url }).catch(function () {}); }
+  function dashLink(sc, path, text) {
+    var base = (sc && sc.dashboard) || "";
+    if (!base) return el("span");
+    return button(text || "Open in the dashboard", "sec", function () { openLink(base + (path || "")); });
+  }
+
+  function dataOf(params) {
+    var sc = params.structuredContent;
+    if (sc && sc.result) return sc;
+    try {
+      var t = (params.content || []).filter(function (c) { return c.type === "text"; })[0];
+      return { result: JSON.parse(t.text), dashboard: "" };
+    } catch (e) { return { result: {}, dashboard: "" }; }
+  }
+
+  function render(params) {
+    var sc = dataOf(params);
+    clear();
+    var view = (sc.view || VIEW);
+    if (view === "proposal") proposal(sc);
+    else if (view === "object") object(sc);
+    else if (view === "sheet") sheet(sc);
+    else if (view === "status") status(sc);
+    setTimeout(size, 0);
+  }
+
+  function errorCard(r) {
+    var c = el("div", "card warn");
+    c.appendChild(el("b", "", "Refused: " + ((r.error && r.error.code) || "")));
+    c.appendChild(el("p", "", (r.error && r.error.message) || ""));
+    return c;
+  }
+
+  // ------------------------------------------------------------------ proposal
+  function proposal(sc) {
+    var r = sc.result || {}, op = r.op || sc.op || toolName;
+    app.appendChild(el("h2", "", "OpenPnID — " + op));
+    if (!r.ok) { app.appendChild(errorCard(r)); return; }
+    var c = el("div", "card");
+    if (r.preview) {
+      c.appendChild(el("b", "", "What it would do (nothing is changed yet):"));
+      c.appendChild(list(r.changes && r.changes.length ? r.changes : ["(no change listed)"]));
+      (r.warnings || []).forEach(function (w) { c.appendChild(el("p", "mute", w)); });
+      var acc = button("Accept", "", function (b) {
+        b.disabled = true;
+        var args = {};
+        var src = toolArgs || {};
+        Object.keys(src).forEach(function (k) { if (k !== "preview") args[k] = src[k]; });
+        callTool("app_accept", { op: op, arguments: args }).then(function (res) { done(res, "accepted"); }, failed);
+      });
+      var rej = button("Reject", "sec", function () {
+        tellModel("The user rejected the change previewed with " + op + ": nothing was changed.");
+        clear(); app.appendChild(el("h2", "", "OpenPnID — " + op)); app.appendChild(el("p", "mute", "Rejected: nothing was changed.")); size();
+      });
+      c.appendChild(acc); c.appendChild(document.createTextNode(" ")); c.appendChild(rej);
+    } else if (r.needs_approval && r.proposal) {
+      c.className = "card warn";
+      c.appendChild(el("b", "", "Proposal " + r.request + " waits for you (nothing is changed yet):"));
+      c.appendChild(list(r.changes));
+      c.appendChild(button("Accept", "", function (b) { b.disabled = true; callTool("app_accept", { request: r.request }).then(function (res) { done(res, "accepted"); }, failed); }));
+      c.appendChild(document.createTextNode(" "));
+      c.appendChild(button("Reject", "sec", function (b) { b.disabled = true; callTool("app_reject", { request: r.request }).then(function (res) { done(res, "rejected"); }, failed); }));
+    } else if (r.needs_approval) {
+      c.className = "card warn";
+      c.appendChild(el("b", "", "Request " + r.request + " removes or takes back something: a person approves it in the dashboard."));
+      c.appendChild(list(r.changes));
+      c.appendChild(dashLink(sc, "requests", "Open the requests in the dashboard"));
+    } else {
+      c.className = "card ok";
+      c.appendChild(el("b", "", "Done:"));
+      c.appendChild(list(r.changes && r.changes.length ? r.changes : ["(no change listed)"]));
+      (r.warnings || []).forEach(function (w) { c.appendChild(el("p", "mute", w)); });
+      if (r.session) {
+        c.appendChild(button("Undo", "sec", function (b) {
+          b.disabled = true;
+          callTool("app_undo", { session: r.session }).then(function (res) { done(res, "undo"); }, failed);
+        }));
+      }
+    }
+    app.appendChild(c);
+  }
+
+  function done(res, what) {
+    var sc = (res && res.structuredContent) || {};
+    var r = sc.result || {};
+    if (what === "accepted" && r.ok) tellModel("The user accepted " + (r.op || "the change") + " in the view: " + (r.changes || []).join("; "));
+    if (what === "rejected") tellModel("The user rejected the proposal in the view: nothing was changed.");
+    if (what === "undo" && r.needs_approval) tellModel("The user asked to undo the session " + (r.request ? "(request " + r.request + ")" : "") + ": it waits for their approval in the dashboard.");
+    render(res || {});
+  }
+  function failed(err) { clear(); app.appendChild(errorCard({ error: { code: "host", message: (err && err.message) || String(err) } })); size(); }
+
+  // ------------------------------------------------------------------ object
+  function object(sc) {
+    var r = sc.result || {};
+    if (!r.ok) { app.appendChild(el("h2", "", "OpenPnID")); app.appendChild(errorCard(r)); return; }
+    var d = r.data || {};
+    var h = el("h2"); h.appendChild(el("span", "tag", d.tag)); h.appendChild(document.createTextNode(" " + (d.class || "") + " — " + (d.name || "")));
+    app.appendChild(h);
+    var eq = d.equipment || {};
+    app.appendChild(el("p", "mute", "equipment " + (eq.name || "") + (eq.typical ? " · typical " + eq.typical + " (" + (eq.role || "") + ")" : "") + (d.service ? " · " + d.service : "")));
+    if (d.note) app.appendChild(el("p", "mute", d.note));
+    var f = d.check_findings || [];
+    if (f.length) {
+      var fc = el("div", "card warn"); fc.appendChild(el("b", "", "Check"));
+      fc.appendChild(list(f.map(function (x) { return x.severity + ": " + x.message; }))); app.appendChild(fc);
+    }
+    var attrs = d.attributes || {}, keys = Object.keys(attrs);
+    if (keys.length) {
+      app.appendChild(el("h3", "", "Attributes"));
+      var t = el("table");
+      keys.forEach(function (k) {
+        var a = attrs[k] || {}, tr = el("tr");
+        tr.appendChild(el("td", "", k)); tr.appendChild(el("td", "", (a.value === undefined ? "" : a.value) + (a.uom ? " " + a.uom : "")));
+        tr.appendChild(el("td", "st-" + (a.status || ""), a.status || "")); t.appendChild(tr);
+      });
+      app.appendChild(t);
+    }
+    var comps = d.components || [];
+    if (comps.length) {
+      app.appendChild(el("h3", "", "Nozzles and connections"));
+      var t2 = el("table");
+      comps.forEach(function (c) {
+        var tr = el("tr");
+        tr.appendChild(el("td", "tag", c.name)); tr.appendChild(el("td", "", c.role || c.kind));
+        tr.appendChild(el("td", "", c.state || "")); tr.appendChild(el("td", "", [c.line ? "line " + c.line : "", c.other || c.item || c.host || ""].join(" ").trim()));
+        t2.appendChild(tr);
+      });
+      app.appendChild(t2);
+    }
+    var lines = d.lines || [];
+    if (lines.length) {
+      app.appendChild(el("h3", "", "Lines"));
+      app.appendChild(list(lines.map(function (l) { return l.number + ": " + l.from + " → " + l.to + (l.service ? " (" + l.service + ")" : ""); })));
+    }
+    var p = el("p"); p.appendChild(dashLink(sc, "goto-object?o=" + encodeURIComponent(d.tag || ""))); app.appendChild(p);
+  }
+
+  // ------------------------------------------------------------------ sheet
+  function clean(svg) {
+    var doc = new DOMParser().parseFromString(svg, "image/svg+xml");
+    var root = doc.documentElement;
+    if (!root || root.nodeName.toLowerCase() !== "svg") return null;
+    var bad = root.querySelectorAll("script, iframe, object, embed");
+    for (var i = 0; i < bad.length; i++) bad[i].parentNode.removeChild(bad[i]);
+    var all = root.querySelectorAll("*");
+    for (var j = 0; j < all.length; j++) {
+      var at = all[j].attributes;
+      for (var k = at.length - 1; k >= 0; k--) {
+        var n = at[k].name.toLowerCase(), v = String(at[k].value || "");
+        if (n.indexOf("on") === 0 || ((n === "href" || n === "xlink:href") && !/^#|^data:image\//i.test(v))) all[j].removeAttribute(at[k].name);
+      }
+    }
+    return document.importNode(root, true);
+  }
+
+  function sheet(sc) {
+    app.appendChild(el("h2", "", "OpenPnID — P&ID"));
+    var info = el("p", "mute", "Loading the drawings…"); app.appendChild(info);
+    var pick = el("select"); var box = el("div"); box.id = "svgbox"; var card = el("div");
+    callTool("app_drawing", {}).then(function (res) {
+      var d = ((res && res.structuredContent) || {}).result || {};
+      if (!d.ok) { info.textContent = (d.error && d.error.message) || "?"; size(); return; }
+      if (d.message && !(d.drawings || []).length) { info.textContent = d.message; size(); return; }
+      info.textContent = "Click an object: it goes into the conversation.";
+      (d.drawings || []).forEach(function (x) { var o = el("option", "", x.kind + " · " + x.name + (x.stale ? " (older than the drawing)" : "")); o.value = x.svg; pick.appendChild(o); });
+      pick.addEventListener("change", function () { callTool("app_drawing", { rel: pick.value }).then(function (r2) { showSvg(box, ((r2 && r2.structuredContent) || {}).result || {}); }); });
+      app.insertBefore(pick, info.nextSibling);
+      showSvg(box, d);
+    }, function (e) { info.textContent = (e && e.message) || String(e); size(); });
+    app.appendChild(box); app.appendChild(card);
+    box.addEventListener("click", function (ev) {
+      var t = ev.target, tag = "";
+      for (var n = t; n && n !== box && !tag; n = n.parentNode) { var m = TAG_RE.exec(n.textContent || ""); if (m && (n.textContent || "").length < 80) tag = m[0]; }
+      if (!tag) return;
+      var prev = box.querySelector(".sel"); if (prev) prev.classList.remove("sel");
+      if (t.classList) t.classList.add("sel");
+      tellModel("On the P&ID sheet the user selected " + tag + ".");
+      callTool("app_object", { tag: tag }).then(function (res) {
+        while (card.firstChild) card.removeChild(card.firstChild);
+        var r = ((res && res.structuredContent) || {}).result || {}, dd = r.data || {};
+        var c = el("div", "card");
+        var h = el("b"); h.appendChild(el("span", "tag", tag)); h.appendChild(document.createTextNode(" " + (dd.class || "") + " — " + (dd.name || ""))); c.appendChild(h);
+        if (!r.ok) c.appendChild(el("p", "mute", (r.error && r.error.message) || ""));
+        c.appendChild(el("span", "", " "));
+        c.appendChild(button("Ask about it", "sec", function () { request("ui/message", { role: "user", content: { type: "text", text: "Tell me about " + tag + " (selected on the P&ID)." } }).catch(function () {}); }));
+        card.appendChild(c); size();
+      });
+    });
+  }
+
+  function showSvg(box, d) {
+    while (box.firstChild) box.removeChild(box.firstChild);
+    if (d.message && !d.svg_text) box.appendChild(el("p", "mute", d.message));
+    if (d.svg_text) { var s = clean(d.svg_text); if (s) box.appendChild(s); }
+    size();
+  }
+
+  // ------------------------------------------------------------------ status
+  function status(sc) {
+    var r = sc.result || {};
+    if (!r.ok) { app.appendChild(el("h2", "", "OpenPnID")); app.appendChild(errorCard(r)); return; }
+    var d = r.data || {}, pj = d.project || {};
+    app.appendChild(el("h2", "", "OpenPnID — " + (pj.code || "") + " " + (pj.name || "")));
+    if (d.next && d.next.text) {
+      var c = el("div", "card"); c.appendChild(el("b", "", "Next: ")); c.appendChild(document.createTextNode(d.next.text));
+      if (d.next.page) { c.appendChild(document.createTextNode(" ")); c.appendChild(dashLink(sc, String(d.next.page).replace(/^\//, ""), "Open")); }
+      app.appendChild(c);
+    }
+    (d.alerts || []).forEach(function (a) { app.appendChild(el("p", a.level === "error" ? "card warn" : "mute", a.text)); });
+    var ct = d.counts || {};
+    app.appendChild(el("p", "mute", Object.keys(ct).map(function (k) { return k.replace(/_/g, " ") + " " + ct[k]; }).join(" · ")));
+    (d.progress || []).forEach(function (pg) {
+      var row = el("div"); row.appendChild(el("span", "", pg.label + " — " + pg.done + "/" + pg.total));
+      var bar = el("div", "bar"), i = el("i"); i.style.width = (pg.total ? Math.round(100 * pg.done / pg.total) : 100) + "%"; bar.appendChild(i);
+      row.appendChild(bar); app.appendChild(row);
+    });
+    if ((d.requests_waiting || []).length) app.appendChild(el("p", "card warn", (d.requests_waiting.length) + " request(s) wait for a person in the dashboard."));
+  }
+
+  // ------------------------------------------------------------------ start
+  request("ui/initialize", { protocolVersion: "2026-01-26", appInfo: { name: "openpnid", version: "__VERSION__" },
+                             appCapabilities: { availableDisplayModes: ["inline", "fullscreen"] } })
+    .then(function (res) {
+      ready = true;
+      context((res && res.hostContext) || {});
+      notify("ui/notifications/initialized", {});
+      size();
+    }, function () { notify("ui/notifications/initialized", {}); });
+  if (window.ResizeObserver) new ResizeObserver(size).observe(document.body);
+  window.OpenPnIDApp = { render: render, view: VIEW };
+})();
+</script>
+</body>
+</html>

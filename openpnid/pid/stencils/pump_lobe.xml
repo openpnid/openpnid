@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "pump_lobe": lobe (rotary piston) pump: the casing with two lobe rotors at right angles.
+     Drawn from ISO 10628-2 (pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pump_lobe" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <ellipse x="15" y="13" w="10" h="10"/><stroke/>
+    <ellipse x="25" y="13" w="10" h="10"/><stroke/>
+    <ellipse x="20" y="24" w="10" h="10"/><stroke/>
+    <ellipse x="20" y="34" w="10" h="10"/><stroke/>
+  </foreground>
+</shape>

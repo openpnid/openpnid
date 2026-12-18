@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "vessel_legs": vertical vessel with dished ends, on legs.
+     Drawn from ISO 10628-2 (vessels and tanks).
+     Units: px of the symbol (46 x 140, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="vessel_legs" w="46" h="140" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="97.7"/><line x="0" y="140"/><move x="46" y="97.7"/><line x="46" y="140"/><move x="0" y="140"/><line x="6" y="140"/><move x="40" y="140"/><line x="46" y="140"/></path><stroke/>
+    <path><move x="0" y="11.5"/><arc rx="23" ry="11.5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="46" y="11.5"/><line x="46" y="97.7"/><arc rx="23" ry="11.5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="0" y="97.7"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

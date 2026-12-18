@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "pump_progressive_cavity": progressive cavity (eccentric screw) pump: the casing with the stator and the screw.
+     Drawn from ISO 10628-2 (pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pump_progressive_cavity" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <path><move x="9" y="17"/><line x="41" y="17"/><move x="9" y="33"/><line x="41" y="33"/></path><stroke/>
+    <path><move x="9" y="25"/><curve x1="12.5" y1="17" x2="16.2" y2="17" x3="19.67" y3="25"/><curve x1="23.2" y1="33" x2="26.8" y2="33" x3="30.33" y3="25"/><curve x1="33.9" y1="17" x2="37.5" y2="17" x3="41" y3="25"/></path><stroke/>
+  </foreground>
+</shape>

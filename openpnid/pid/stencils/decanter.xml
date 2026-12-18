@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "decanter": decanter centrifuge (solid bowl, screw): the casing, the bowl, the screw and the axis.
+     Drawn from ISO 10628-2 (centrifuges).
+     Units: px of the symbol (70 x 64, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="decanter" w="70" h="64" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="5.8" y="0" w="64.2" h="63.6"/><fillstroke/>
+    <path><move x="12" y="12"/><line x="54" y="12"/><line x="64" y="22"/><line x="64" y="42"/><line x="54" y="52"/><line x="12" y="52"/><close/></path><stroke/>
+    <path><move x="12" y="32"/><line x="70" y="32"/></path><stroke/>
+    <path><move x="16" y="41"/><line x="21" y="23"/><line x="26" y="41"/><line x="31" y="23"/><line x="36" y="41"/><line x="41" y="23"/><line x="46" y="41"/><line x="51" y="23"/><line x="56" y="39"/></path><stroke/>
+  </foreground>
+</shape>

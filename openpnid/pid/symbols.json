@@ -1,0 +1,3176 @@
+{
+  "instrument_color": "#18a303",
+  "_doc": [
+    "P&ID symbols used by the generator, by OpenPnID class code. SUBSET of cartiglio/catalog/symbols.json (the full catalogue with every",
+    "variant, legend sections and draw.io libraries stays there): the default variant of each class plus the alternates reachable",
+    "through the object's attribute 'symbol' (e.g. PU: type = piston / gear / lobe -> PD_PUMP.gear). Sizes in px (draw.io units).",
+    "nozzles: fractions of the box (0..1); 'service' is a hint used to match the DB nozzle roles (role -> service map below).",
+    "0.11: TEE (junction dot, 3 nozzles) and RED (reducer, 2 nozzles) are 'fitting' symbols drawn on the Lines layer and labelled with the tag; line_style / line_label: the pipe lines generated from the line table (style group from line_styles.json).",
+    "0.12.8: FX (flexible hose; bellows / damper = expansion joint), SG (sight glass); EV variants thin film / wiped film (rotor: SHAFT connection).",
+    "0.13.0: CAP (end cap; type = blind flange: blank).",
+    "0.13.9: EW (rising wiped-film evaporator): own stencil, feed at the bottom, a single outlet (product + vapour) at the top, shaft at the top.",
+    "0.13.18: EW — the steam inlet on the left, opposite to the product and vapour outlet.",
+    "0.13.20: 'roles' ({role: [fx, fy]}) on a symbol or variant — where the nozzle with that role starts; from the symbol review sheet of 2026-11-23 (gen/symbol_review.py). STR: circle, lower half black. TEE: a T. HT: the box of the tracing controller. TK variant 'jacketed agitated' (own stencil).",
+    "0.13.21: XV variants 'three-way ball' and 'three-way globe' (pneumatic three-way valve, own stencils: three ports, piston actuator; a circle = ball, a black disc = plug).",
+    "0.13.25: TK roles 'agitator' — where the agitator object is mounted (top). A vessel that carries an AG object is drawn with its symbol without 'agitated'.",
+    "0.15.1: bubbles 16 px, text 5. 'text_layers': the tag and the name of a symbol are texts of their own on the layers Tags and Names (hideable in draw.io); 'tag'/'name' = style, width, height of the text. A text keeps where you put it against its symbol: it carries the corner of the symbol it was drawn for (p15_anchor) and follows the symbol at the next Generate.",
+    "0.15.1: TK roles level_switch_high (where level_switch is) and level_switch_low (lower): starting places, to review on the symbol review sheet.",
+    "0.15.6: positions of the review of 29/11 applied, then those of the second review (29/11, 23:00); no position for manway, sight glass, light glass (not nozzles) nor for the exhaust of TV/XV.",
+    "0.15.14: drive_style and power_style with elbowEdgeStyle (one elbow, set vertical or horizontal by the side): the motor and the VSD connect on the side that faces the other end.",
+    "0.15.18: every symbol is ours — mxGraph stencils drawn from ISO 10628-2, ISO 14617 and ISA 5.1, source in pid/stencils/*.xml, compiled into 'style' by gen/make_stencils.py (do not edit those styles by hand). 'drawio' (bubbles: drawio, drawio_plc, drawio_loop) = the draw.io shape it replaced: a record for the review sheet, never drawn."
+  ],
+  "style_common": "html=1;whiteSpace=wrap;dashed=0;outlineConnect=0;fontFamily=Liberation Sans;fontSize=8;strokeColor=#1a1a1a;fillColor=#ffffff;",
+  "label_below": "verticalLabelPosition=bottom;verticalAlign=top;align=center;",
+  "text_layers": {
+    "tag": {
+      "style": "text;html=1;align=center;verticalAlign=top;whiteSpace=nowrap;overflow=visible;fontFamily=Liberation Sans;fontSize=8;fontStyle=1;fontColor=#1a1a1a;spacing=0;",
+      "w": 80,
+      "h": 10
+    },
+    "name": {
+      "style": "text;html=1;align=center;verticalAlign=top;whiteSpace=nowrap;overflow=visible;fontFamily=Liberation Sans;fontSize=7;fontColor=#444444;spacing=0;",
+      "w": 80,
+      "h": 9
+    }
+  },
+  "scale_categories": {
+    "_doc": "0.15.34 (point 25 of the list): which symbols share a factor of size (tab Settings › P&ID drawing). A class, or CLASS.variant (it wins over its class); the instruments (bubbles) are always 'instruments'; a class in no list goes by its kind (equipment: packages, in-line: line_accessories, fitting: fittings).",
+    "vessels": [
+      "TK",
+      "EV",
+      "EW",
+      "CY",
+      "FLT.leaf"
+    ],
+    "thermal": [
+      "HE",
+      "HT",
+      "HP",
+      "CT",
+      "DY"
+    ],
+    "machines": [
+      "PU",
+      "CP",
+      "FN",
+      "MX",
+      "EJ",
+      "CF",
+      "CNV",
+      "AG"
+    ],
+    "drives": [
+      "MO",
+      "VSD"
+    ],
+    "packages": [
+      "PK",
+      "DF",
+      "SCL",
+      "FLT",
+      "FLT.bag"
+    ],
+    "valves": [
+      "HV",
+      "CV",
+      "XV",
+      "TV",
+      "PCV",
+      "PV",
+      "LV",
+      "FV",
+      "PSV",
+      "PSE"
+    ],
+    "line_accessories": [
+      "SG",
+      "FX",
+      "SR",
+      "STR",
+      "RO",
+      "SMP",
+      "FE"
+    ],
+    "fittings": [
+      "TEE",
+      "RED",
+      "CAP"
+    ]
+  },
+  "nozzle_style": "ellipse;aspect=fixed;fillColor=#ffffff;strokeColor=#1a1a1a;strokeWidth=1;fontFamily=Liberation Sans;fontSize=5;fontColor=#555555;verticalLabelPosition=bottom;verticalAlign=top;resizable=0;rotatable=0;movable=1;connectable=1;",
+  "nozzle_size": 8,
+  "bubble": {
+    "style": "shape=stencil(fZBBDsIwDARf43uJJT5QyjdQIC6xcJMoSSn8nlQGiXLg5p2V1ysD9sXbRGC6YCcCPIAxHErN80ShnkYmcQ01f1Fzt1fpt9KWRJeq7G4z27OQOi0r3mhhV/0n3lPmuro4APZjzHTNcQ5ONYlwKmulhy50GvTcqP91wBzf4SyiDb5pG36vNqSfwOEF);html=1;strokeColor=@instrument;fontColor=@instrument;fontSize=5;fontFamily=Liberation Sans;fillColor=#ffffff;",
+    "style_plc": "shape=stencil(lVJdE4IgEPw1vBPMNL2b/Y2G9EomBAZQ89+Hc5nSh9bb3d7e7t4A4ZmvhAXCqBY1EL4njEntg2tq0OFoVRGBOO1wtNliW6Wt8BaKgFgrnBQnBTiJSuYKnSxDNYpX4GQYpjwnPDsbBxdnGl1i7wYhRm/IpqjSJ91yFsIOD2WpFNrPUSuGJENVmxYmp90np+eWknrGHa36ZPULORV+S5mS6aJwoYxPjonFdM/vt9I/4q/cupIgFq8PHCH8cjy/Aw==);html=1;strokeColor=@instrument;fontColor=@instrument;fontSize=5;fontFamily=Liberation Sans;fillColor=#ffffff;",
+    "size": [
+      16,
+      16
+    ],
+    "style_loop": "shape=stencil(rVFLDsIgED0N+wqJcV/rNQzKKBMpEKCt3l7I2NhP6srdvE/emwEm6qilB8YrK1tg4sg4RxtT6Fqw6ZzFACpz2TCQutsT1HMoo4drIq6XAeXFACk5zD1gQJX0mK8hYCqqaJioby7APbjOKsKhBPHqSe6KUl4z9HsXxk+fZDSG6qcsGIM+wn8q1vFelkPL1Lp+s+WwyDFoJ96xZsOch2/LeoM8LN80U/TRonkD);html=1;strokeColor=@instrument;fontColor=@instrument;fontSize=5;fontFamily=Liberation Sans;fillColor=#ffffff;",
+    "drawio": "shape=mxgraph.pid2inst.discInst;mounting=field;html=1;strokeColor=@instrument;fontColor=@instrument;fontSize=5;fontFamily=Liberation Sans;fillColor=#ffffff;",
+    "drawio_plc": "shape=mxgraph.pid2inst.progLogCont;mounting=room;html=1;strokeColor=@instrument;fontColor=@instrument;fontSize=5;fontFamily=Liberation Sans;fillColor=#ffffff;",
+    "drawio_loop": "shape=mxgraph.pid2inst.sharedCont;mounting=room;html=1;strokeColor=@instrument;fontColor=@instrument;fontSize=5;fontFamily=Liberation Sans;fillColor=#ffffff;"
+  },
+  "role_service": {
+    "inlet": "IN",
+    "feed": "FEED",
+    "suction": "SUCTION",
+    "outlet": "OUT",
+    "discharge": "DISCHARGE",
+    "vent": "VENT",
+    "overflow": "SIDE_R",
+    "drain": "BOTTOM",
+    "shaft": "SHAFT",
+    "shaft_out": "SHAFT",
+    "power": "POWER",
+    "steam_in": "STEAM",
+    "condensate_out": "CONDENSATE",
+    "heating_in": "STEAM",
+    "heating_out": "CONDENSATE",
+    "vapour": "VAPOUR",
+    "two_phase_out": "OUTLET_2P",
+    "concentrate": "CONCENTRATE",
+    "hot_in": "HOT_IN",
+    "hot_out": "HOT_OUT",
+    "cold_in": "COLD_IN",
+    "cold_out": "COLD_OUT",
+    "jacket_in": "JACKET_IN",
+    "jacket_out": "JACKET_OUT",
+    "seal_liquid": "SEAL_LIQUID",
+    "cw_in": "CW_IN",
+    "cw_out": "CW_OUT",
+    "run_a": "RUN_A",
+    "run_b": "RUN_B",
+    "branch": "BRANCH",
+    "port_1": "RUN_A",
+    "port_2": "RUN_B",
+    "port_3": "BRANCH"
+  },
+  "classes": {
+    "TK": {
+      "symbol": "VESSEL.vertical",
+      "style": "shape=stencil(xVRBcoMwDHyNj2SCTZvpOU2+0VGJAE8dm5HdQH9fM3LTAElJTr1ptatFQraF2voGWhRybeGIQr0KKU/oPZo3g7WPKFId54tnhg3DvFgzBt9iGVItkIZ3g8z4QO4DO30IqUbbBkmHgVU7obaVI6zJfdoD4xYG5RAd3Wnoque69KUvRi+b1YYTQu5ZbrS9KT83elaPzX/mutd9ol+yX2pmbP6Yd/GY+WLnMfhdAW/vkr5vPXm+epr4ApURUpJLxTTNCvoMeu0zcgGCdnbkboBqzKJTVhmoR5TvENuLdJ7crk89b+/Pv3TlPPzrOIt3oTTO482tVtqY+WZjML2LMcVvg9p9Aw==);",
+      "size": [
+        46,
+        140
+      ],
+      "nozzles": [
+        [
+          "TOP",
+          0.5,
+          0
+        ],
+        [
+          "BOTTOM",
+          0.5,
+          0.78
+        ],
+        [
+          "SIDE_L",
+          0,
+          0.5
+        ],
+        [
+          "SIDE_R",
+          1,
+          0.5
+        ]
+      ],
+      "variants": {
+        "jacketed agitated": {
+          "style": "shape=stencil(xVTbboMwDP0aHpGahFH63LX/EYGBaBlBSTbY3y/IWVeng1VTpb0gXw62z3GSTBxdL0fI+K7PxHPGOSt24Rv8Cf19ia50I9QeY62aocGw89a8wKQaH/9XQw9W+SUrTpk4tsZCZ83b0KA/ygW5WK/mfek7f/XFgh/oPuEUZ4RqNVxByz8iWewRodLWIWcjVHDE2gjmUYY5l7NyuTVeemUGTMaclraDPNTJWy07knITwHgbjs32u63BKIcEu0mXb0CD8a09ru2Su3MpolrXjxdUP8Yfqh8j+iVE6VybmrA41/9zSLRNBqu1cfDz7lqldbI/0FqN7oq1oIeGXmkWr0VP3PNq9bXTEWW/MCjXt5BAD9W9J/OGGaeyHQpKrSDUSJtfNaseVDkY6asXQvjOitMn)",
+          "size": [
+            76,
+            140
+          ],
+          "nozzles": [
+            [
+              "FEED",
+              0.3,
+              0.2
+            ],
+            [
+              "BOTTOM",
+              0.5,
+              0.886
+            ],
+            [
+              "JACKET_IN",
+              0.92,
+              0.75
+            ],
+            [
+              "JACKET_OUT",
+              0.92,
+              0.4
+            ],
+            [
+              "SHAFT",
+              0.5,
+              0
+            ]
+          ],
+          "roles": {
+            "inlet": [
+              0.163,
+              0.326
+            ],
+            "outlet": [
+              0.5,
+              0.957
+            ],
+            "vent": [
+              0.163,
+              0.257
+            ],
+            "overflow": [
+              0.812,
+              0.257
+            ],
+            "drain": [
+              0.838,
+              0.887
+            ],
+            "level_probe": [
+              0.243,
+              0.843
+            ],
+            "temperature_probe": [
+              0.203,
+              0.777
+            ],
+            "level_switch_high": [
+              0.764,
+              0.213
+            ],
+            "level_switch_low": [
+              0.923,
+              0.822
+            ],
+            "agitator": [
+              0.5,
+              0.05
+            ],
+            "cip_spray": [
+              0.644,
+              0.193
+            ],
+            "nitrogen": [
+              0.243,
+              0.223
+            ],
+            "psv": [
+              0.812,
+              0.322
+            ],
+            "sample": [
+              0.812,
+              0.633
+            ],
+            "pressure_tap": [
+              0.388,
+              0.193
+            ],
+            "jacket_in": [
+              0.918,
+              0.75
+            ],
+            "jacket_out": [
+              0.918,
+              0.4
+            ],
+            "recycle": [
+              0.837,
+              0.396
+            ],
+            "spare": [
+              0,
+              0.4
+            ]
+          }
+        },
+        "agitated": {
+          "style": "shape=stencil(vVTbbsMgDP0aXqtgkrR97rrfmFhDGzSaZEAv+/sFGbJAlEbbtL1h+/hwOLYgbGdq3gkCWcPPgrAnAnAVxgj1wk/SciuqPtOXb1hbA4Y1hjTPMOamEwfr+7mW/FUJrBir2zdxk5X1PbKphZbWVdmesN2x1eKk20tTYdxxh3Snc3t1yu7Y52/6wCgvVgUmCDwjXMlmBA9Kf4inlK7WDxtYGTcEK2bg2SL9QbVGjBP94cuMo1QKvRxD5sxKxGXfeglAAo+ETEVoN/qBDTYJW7RAtIwWaKLsV8+cKn+/8MrBqceHKdAwBr8Ud/B6whZAAGwfMw6vDYxQxoyDRJjT+IdzXzQkh1T+NpZfZKn8YoExTy3e/Ich/SH9SPoUfm5s/wk=);",
+          "size": [
+            72,
+            140
+          ],
+          "nozzles": [
+            [
+              "FEED",
+              0.25,
+              0.08
+            ],
+            [
+              "BOTTOM",
+              0.5,
+              1
+            ],
+            [
+              "VENT",
+              0.75,
+              0.08
+            ],
+            [
+              "SIDE_L",
+              0,
+              0.5
+            ],
+            [
+              "SIDE_R",
+              1,
+              0.5
+            ],
+            [
+              "SHAFT",
+              0.5,
+              0
+            ]
+          ],
+          "roles": {
+            "inlet": [
+              0.0,
+              0.325
+            ],
+            "outlet": [
+              0.5,
+              1.0
+            ],
+            "vent": [
+              0.915,
+              0.325
+            ],
+            "overflow": [
+              0.99,
+              0.369
+            ],
+            "drain": [
+              0.0,
+              0.5
+            ],
+            "level_probe": [
+              0.221,
+              0.887
+            ],
+            "temperature_probe": [
+              0.77,
+              0.887
+            ],
+            "level_switch_high": [
+              0.0,
+              0.387
+            ],
+            "level_switch_low": [
+              0.347,
+              0.952
+            ],
+            "agitator": [
+              0.5,
+              0.0
+            ],
+            "cip_spray": [
+              0.736,
+              0.326
+            ],
+            "nitrogen": [
+              0.0,
+              0.5
+            ],
+            "psv": [
+              0.999,
+              0.443
+            ],
+            "sample": [
+              0.999,
+              0.675
+            ],
+            "pressure_tap": [
+              0.0,
+              0.733
+            ],
+            "recycle": [
+              0.264,
+              0.326
+            ],
+            "spare": [
+              1,
+              0.55
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.vessels.mixing_reactor"
+        },
+        "jacketed": {
+          "style": "shape=stencil(zVRdc4MgEPw1POoYaE3ynCZ/o3PVU2kIOECj/ffFOTLVMGn68dK329tdWO5Gmdi5DnpkvNBwQiaeGOdndA7V8ytUR/RYh06gB+LWJcGO4OqhIAyux8pHP1gJLwqJcd6aIw6y9tEjdYdW+okVeyZ2jbHYWvOma8I9TMqpOpnzlGwk3zZf0Ynv8e4NQcYPJFdSz+TFH8QT+EKdJEn0y+RlmW9/kuYy5N+p74RPwySGUHwugfY3p7+9IJ4/Xp0MtgrQRgPfXKLYxDJmMEqXWePBS6MXa1JgW8zCWVmjoF1QbkDsZ+2Y6Pbbk4h3p7X+b69K555GrJRxeHPHjVQq3XMorr/N0KL/hdh/AA==);",
+          "size": [
+            76,
+            140
+          ],
+          "nozzles": [
+            [
+              "TOP",
+              0.5,
+              0
+            ],
+            [
+              "BOTTOM",
+              0.5,
+              1
+            ],
+            [
+              "JACKET_IN",
+              1,
+              0.75
+            ],
+            [
+              "JACKET_OUT",
+              1,
+              0.25
+            ],
+            [
+              "SIDE_L",
+              0,
+              0.5
+            ]
+          ],
+          "roles": {
+            "inlet": [
+              0.12,
+              0.106
+            ],
+            "outlet": [
+              0.5,
+              1.0
+            ],
+            "vent": [
+              0.761,
+              0.022
+            ],
+            "overflow": [
+              0.881,
+              0.087
+            ],
+            "drain": [
+              0.801,
+              0.96
+            ],
+            "level_probe": [
+              0.12,
+              0.917
+            ],
+            "temperature_probe": [
+              0.881,
+              0.917
+            ],
+            "level_switch_high": [
+              0.179,
+              0.044
+            ],
+            "level_switch_low": [
+              0.2,
+              0.978
+            ],
+            "agitator": [
+              0.5,
+              0.0
+            ],
+            "cip_spray": [
+              0.62,
+              0.001
+            ],
+            "nitrogen": [
+              0.12,
+              0.294
+            ],
+            "psv": [
+              0.881,
+              0.237
+            ],
+            "sample": [
+              0.881,
+              0.412
+            ],
+            "pressure_tap": [
+              0.12,
+              0.164
+            ],
+            "jacket_in": [
+              0.999,
+              0.15
+            ],
+            "jacket_out": [
+              0.999,
+              0.843
+            ],
+            "recycle": [
+              0.88,
+              0.176
+            ],
+            "spare": [
+              0,
+              0.4
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.vessels.vessel_(dished_ends,_heating-cooling_jacket)"
+        },
+        "horizontal": {
+          "style": "shape=stencil(xVLNboMwDH6aHJFKUk3queteY/LAgLUQIyctbE/fIFMNKpXrbv5+Yn2Obdw5djCgsYcAPRr3bqyt5dp/diz0yyGBz0yWR9XK40Fxp/j4phDigFVS7gZC8OVRlZiEv3GkOi1PKHQolGbVXYw7NyzYCl9DrXiA2TlXPd/mZJO+O2m/H0VLDGM/1OsprLylK3fdIFWGsu0si9k6xVMBE8VCOEEiDptOHqTFIrcpGg/tRooj4rCilyQvkj0+8MUgp33z/82xv43Kc8Q1kYu/vTbkvZ7Fk+X5FDKl5+kudw==);",
+          "size": [
+            140,
+            46
+          ],
+          "nozzles": [
+            [
+              "TOP",
+              0.5,
+              0
+            ],
+            [
+              "BOTTOM",
+              0.5,
+              1
+            ],
+            [
+              "SIDE_L",
+              0,
+              0.5
+            ],
+            [
+              "SIDE_R",
+              1,
+              0.5
+            ]
+          ],
+          "roles": {
+            "inlet": [
+              0.217,
+              0.0
+            ],
+            "outlet": [
+              0.752,
+              1.0
+            ],
+            "vent": [
+              0.674,
+              0.0
+            ],
+            "overflow": [
+              0.065,
+              0.0
+            ],
+            "drain": [
+              0.935,
+              1.0
+            ],
+            "level_probe": [
+              0.065,
+              1.0
+            ],
+            "temperature_probe": [
+              0.0,
+              0.516
+            ],
+            "level_switch_high": [
+              0.935,
+              0.0
+            ],
+            "level_switch_low": [
+              0.935,
+              1.0
+            ],
+            "agitator": [
+              0.522,
+              0.003
+            ],
+            "cip_spray": [
+              0.409,
+              0.003
+            ],
+            "nitrogen": [
+              0.0,
+              0.267
+            ],
+            "psv": [
+              1.0,
+              0.267
+            ],
+            "sample": [
+              1.0,
+              0.5
+            ],
+            "pressure_tap": [
+              0.021,
+              0.104
+            ],
+            "coil_in": [
+              0.0,
+              0.762
+            ],
+            "coil_out": [
+              1.0,
+              0.733
+            ],
+            "recycle": [
+              0.783,
+              0.0
+            ],
+            "spare": [
+              0,
+              0.4
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.vessels.drum_or_condenser"
+        },
+        "separator": {
+          "style": "shape=stencil(zVXLcoMgFP0alzoKGs06TX8jQxWVEcVBjPbvi3N1EjSkQ1fd3cfheO7hoYcvQ0166qGwIy318IeHUNOJvLmJUd0KOba6oLsTtNIY0hrSKA4hJ0NPcwXFO5GMfHEKnUFJ0dCJFWpdw7qaSqaWLr56+FIKSSspxq6AvCcLcolacV+EzbAuSYMUKL+hcFq1eOgT8Jx1T/hNqg1tsqeRgU7O77lN9GmP1sFjDHDguW0bMTRYI7RjJTLXqVzBKAuyBBByt2L2ycwGXwpFFBOdQc6JrKivqfySk8poDROl/VN5HdLm/0Gf6dELfPavBgp/UZdzMVDrrpaM8+POyuUWWL6AkHGVHv5slyncCfjrwcHvNyZ6LcuCduPGTtyxE3fixH04fui8FSxPgBN95CTdjRs7ccdutrhZfjAxDrDbW6eD/QuvS/DTwdcf);",
+          "size": [
+            74,
+            140
+          ],
+          "nozzles": [
+            [
+              "FEED",
+              0,
+              0.5
+            ],
+            [
+              "VAPOUR",
+              0.5,
+              0
+            ],
+            [
+              "LIQUID",
+              0.5,
+              1
+            ]
+          ],
+          "roles": {
+            "inlet": [
+              1.0,
+              0.457
+            ],
+            "light_out": [
+              0.401,
+              0.0
+            ],
+            "heavy_out": [
+              0.368,
+              1.0
+            ],
+            "drain": [
+              0.78,
+              0.913
+            ],
+            "level_probe": [
+              0.0,
+              0.913
+            ],
+            "temperature_probe": [
+              0.0,
+              0.739
+            ],
+            "level_switch_high": [
+              0.78,
+              0.587
+            ],
+            "level_switch_low": [
+              0.78,
+              0.8
+            ],
+            "cip_spray": [
+              0.73,
+              0.044
+            ],
+            "nitrogen": [
+              0.0,
+              0.412
+            ],
+            "psv": [
+              0.78,
+              0.131
+            ],
+            "sample": [
+              0.78,
+              0.653
+            ],
+            "pressure_tap": [
+              0.0,
+              0.588
+            ],
+            "coil_in": [
+              0.0,
+              0.826
+            ],
+            "coil_out": [
+              0.78,
+              0.739
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.vessels.knock-out_drum"
+        }
+      },
+      "roles": {
+        "inlet": [
+          0.0,
+          0.093
+        ],
+        "outlet": [
+          0.5,
+          0.78
+        ],
+        "vent": [
+          0.132,
+          0.022
+        ],
+        "overflow": [
+          1.0,
+          0.069
+        ],
+        "drain": [
+          0.066,
+          0.737
+        ],
+        "level_probe": [
+          0.0,
+          0.676
+        ],
+        "temperature_probe": [
+          0.0,
+          0.533
+        ],
+        "level_switch_high": [
+          1.0,
+          0.137
+        ],
+        "level_switch_low": [
+          1.0,
+          0.719
+        ],
+        "agitator": [
+          0.5,
+          0.0
+        ],
+        "cip_spray": [
+          0.0,
+          0.17
+        ],
+        "nitrogen": [
+          0.0,
+          0.257
+        ],
+        "psv": [
+          1.0,
+          0.267
+        ],
+        "sample": [
+          1.0,
+          0.412
+        ],
+        "pressure_tap": [
+          1.0,
+          0.2
+        ],
+        "coil_in": [
+          0.0,
+          0.865
+        ],
+        "coil_out": [
+          1.0,
+          0.865
+        ],
+        "recycle": [
+          0.868,
+          0.022
+        ],
+        "spare": [
+          0,
+          0.4
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.vessels.vessel_(dished_ends,_legs)"
+    },
+    "PU": {
+      "symbol": "CENT_PUMP.iso",
+      "style": "shape=stencil(fZFRDoMgEERPw69poXgBa6/RUF2VFIEAanv7Qtakool/OzPO7gsSVvlBWCD0osUIhN0JpXYa7bMBHZzspl6oaMV8wZBfUA65FN5CE9CbhZPipQATH5x5wyLbsFakHsDJkFJWE1Z1xkHvzKRb1KCUtD4hfbCwnvhm6hyH0Me6XCqFBFvXigSTptHMm0tXWvDsGCsY321UUm8aPIej518f9t/KotxX4vDnO7LHYf9i0cK/yOof);",
+      "size": [
+        50,
+        50
+      ],
+      "nozzles": [
+        [
+          "SUCTION",
+          0,
+          0.5
+        ],
+        [
+          "DISCHARGE",
+          1,
+          0.5
+        ],
+        [
+          "SHAFT",
+          0.5,
+          1
+        ]
+      ],
+      "variants": {
+        "gear": {
+          "style": "shape=stencil(pZHBDsIgEES/hnsLqcZzrb9h0K6FSIEs1OrfS7NoRBMT421nJrtvAky0QUkPjFdWjsDElnHup9HvB5CY5hTM5DYVSVVKGTwcI3kXiVoeDFASIrozzLqPeUVbBajjkoqOifbkEAZ0k+1JgzHah6XLlRYy4lao73UY3+Xj2hhq8Op+IOp1wdgUjHpVMB7yee33+7z5E5CG92dLFv2h6O4=);",
+          "roles": {
+            "suction": [
+              0.0,
+              0.5
+            ],
+            "discharge": [
+              1.0,
+              0.5
+            ],
+            "seal_flush_in": [
+              0.226,
+              0.083
+            ],
+            "seal_flush_out": [
+              0.752,
+              0.93
+            ],
+            "casing_drain": [
+              0.148,
+              0.865
+            ],
+            "casing_vent": [
+              0.778,
+              0.083
+            ],
+            "relief": [
+              0.978,
+              0.675
+            ],
+            "jacket_in": [
+              0.043,
+              0.325
+            ],
+            "jacket_out": [
+              0.843,
+              0.865
+            ],
+            "pressure_tap_out": [
+              0.935,
+              0.22
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.pumps_-_iso.pump_(gear)"
+        },
+        "piston": {
+          "style": "shape=stencil(fVHLDoMgEPwa7gqa9G7tbzS0buumCARQ278vZE0rmnibmX3MLDDR+F5aYLzQcgAmzoxzOw72atEHoyOLpZn0uiDa51R6C/dA2iQdypsCqvjgzAtm7MIygroHhyFVRctE8zAOns6MuiMOSqH1Kc2bBhaLT8aO4zB+WZajUpRgrbqU9be/FJlBWWUOp8wg4cxgv9zKdGlCg5lWZ/Ays+H1ZpNCvequiuPuCP5G+xARbN81SvTNov0C);",
+          "roles": {
+            "suction": [
+              0.0,
+              0.5
+            ],
+            "discharge": [
+              1.0,
+              0.5
+            ],
+            "seal_flush_in": [
+              0.246,
+              0.083
+            ],
+            "seal_flush_out": [
+              0.752,
+              0.93
+            ],
+            "casing_drain": [
+              0.143,
+              0.865
+            ],
+            "casing_vent": [
+              0.774,
+              0.083
+            ],
+            "relief": [
+              0.978,
+              0.675
+            ],
+            "jacket_in": [
+              0.043,
+              0.307
+            ],
+            "jacket_out": [
+              0.861,
+              0.865
+            ],
+            "pressure_tap_out": [
+              0.904,
+              0.22
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.pumps_-_iso.pump_(gear)"
+        },
+        "lobe": {
+          "style": "shape=stencil(tZJRDsIgEERPw3/Z1RPUeg1D7WqJtBCgVm8vzfIhNTEmpn/MbIY3WRBYh145ElCNaiCBBwHgpsGdjG2TC2kws7uvWPalVMHRObJ3V16r1uRciN7eaNZdzBE99uR1XKbYCKwv1tPV22nsWJMx2oWly4MDGfEs1Pc6Ao75cm0MN3h3PxByXzAkFhBZQuQa8gMANgeUW4LdxgD8F5AO65dPFn9DbF4=);",
+          "roles": {
+            "suction": [
+              0.0,
+              0.5
+            ],
+            "discharge": [
+              1.0,
+              0.5
+            ],
+            "seal_flush_in": [
+              0.204,
+              0.083
+            ],
+            "seal_flush_out": [
+              0.726,
+              0.93
+            ],
+            "casing_drain": [
+              0.161,
+              0.865
+            ],
+            "casing_vent": [
+              0.787,
+              0.083
+            ],
+            "relief": [
+              0.957,
+              0.675
+            ],
+            "jacket_in": [
+              0.043,
+              0.307
+            ],
+            "jacket_out": [
+              0.857,
+              0.865
+            ],
+            "pressure_tap_out": [
+              0.943,
+              0.263
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.pumps_-_din.rotary_piston"
+        },
+        "progressive cavity": {
+          "style": "shape=stencil(nVPRcoMgEPwaXhm5a0x8TpPfyFBDIlNUBtDEvy8OxIqd2LRvt3fL7i0MBPe24loQyBpeC4LvBEB3tT5p016NsFb24lTyXrrBTzztFjibLMAqhdxqUbrQ67mR/EOJMLHOtJ/iJs8uHpFNJYx04xQPBPeX1oirabvmHLBQSmo7bnYPB6LFkKD1dQgco7hUKmww72o+LjNWddvPnIrEiW0XYko2M/IbW2evSSP+RfoH2xffEf4bDzYL1bIzgc1iIqCRMrA04x0izilEBiwYGHFB89ga8EVfwEmVpRfw8IWc7lLfiRFNMKOP1su+iLRYz4vb6Uae5J1e7pnpL0/ni+V/8K3wVfHwBQ==);",
+          "roles": {
+            "suction": [
+              0.0,
+              0.5
+            ],
+            "discharge": [
+              1.0,
+              0.5
+            ],
+            "seal_flush_in": [
+              0.065,
+              0.737
+            ],
+            "seal_flush_out": [
+              0.935,
+              0.737
+            ],
+            "casing_drain": [
+              0.717,
+              0.957
+            ],
+            "casing_vent": [
+              0.696,
+              0.043
+            ],
+            "relief": [
+              0.957,
+              0.304
+            ],
+            "jacket_in": [
+              0.283,
+              0.043
+            ],
+            "jacket_out": [
+              0.304,
+              0.957
+            ],
+            "pressure_tap_out": [
+              0.826,
+              0.13
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.pumps_-_iso.pump_(progressive_cavity)"
+        },
+        "diaphragm": {
+          "style": "shape=stencil(lVJbEsIgEDsN/y20eoBar+GsFltGoEjftxdmUVs+6vi3SXaTzABhRdeA4YQmGhQn7EQoNYMyl0qAaSzUyhFOnVDKE4TNFkJn+K1HbgQr4Co5Kl1v2wefRNWHE6EbbkXvVVYSVtxby2vbDrpCzKUUpvOFZjwIEcsG7dch9BzMhZTYYM0a8GX8pNpxlRRFZZHZc4DKL6cos6AvAdMc8Uwjt4CzQ+Tnhm+TP1oeNy3fsZ87KfRqO032t3+UcEP8QI7CL8PKFw==);",
+          "roles": {
+            "suction": [
+              0.0,
+              0.5
+            ],
+            "discharge": [
+              1.0,
+              0.5
+            ],
+            "seal_flush_in": [
+              0.061,
+              0.733
+            ],
+            "seal_flush_out": [
+              0.939,
+              0.733
+            ],
+            "casing_drain": [
+              0.713,
+              0.957
+            ],
+            "casing_vent": [
+              0.713,
+              0.043
+            ],
+            "relief": [
+              0.957,
+              0.304
+            ],
+            "jacket_in": [
+              0.309,
+              0.043
+            ],
+            "jacket_out": [
+              0.278,
+              0.957
+            ],
+            "pressure_tap_out": [
+              0.843,
+              0.13
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.pumps_-_iso.pump_(diaphragm)"
+        },
+        "peristaltic": {
+          "style": "shape=stencil(rVRdc4MgEPw1POogxGqe0/RvdK4JKlMiDJBo/n1xTlMxk7TO5I29XXbvzg/Cd64BIwijLZwE4e+EMXM+mU8jrHQelJeHUAp8h+SGI2wQ5hQhOCMOHmsXsBK+lEDGeau/RSePfrwi2yZ4+4Hle8J3lbaitvrcHhEbGJTD6aQvQ2c93tui33XsI0NI2AeKlWxn4jwST10+EPNylXrzvJFw+B0Bp5/TQilp3MyPRnbs2bYneDOrpFL3EY82+BYn8TRf2IEND5vaUZ7lk8Bel5U+gV66xGoPXuo2mkSBrUUSvJJKQR1RrhPC3JenzRZ/Nbh2t1mZxm8Co1Ohi3bSROhm+J+IYhFRLhLKKKFcn8CKlPJ4ihcnFOm2eGVAOCy/6lDCPw3f/wA=);",
+          "size": [
+            43,
+            50
+          ],
+          "roles": {
+            "suction": [
+              0.0,
+              0.5
+            ],
+            "discharge": [
+              1.0,
+              0.5
+            ],
+            "seal_flush_in": [
+              0.161,
+              0.792
+            ],
+            "seal_flush_out": [
+              0.949,
+              0.675
+            ],
+            "casing_drain": [
+              0.793,
+              0.826
+            ],
+            "casing_vent": [
+              0.72,
+              0.065
+            ],
+            "relief": [
+              0.975,
+              0.325
+            ],
+            "jacket_in": [
+              0.288,
+              0.065
+            ],
+            "jacket_out": [
+              0.313,
+              0.87
+            ],
+            "pressure_tap_out": [
+              0.819,
+              0.13
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.pumps.peristaltic"
+        },
+        "liquid ring": {
+          "style": "shape=stencil(lVTLdoMgEP0ath6BGM06TX8jh1YaOEWkiEn798WAVrC+djN3XvcyAMDnhhFFAUolqSjALwAh1VbqKvhXy8ur5vJmIRt/uGCWOpeFLmkUfTcOuxPNyZugLtIYXX/SBy+NL+GSUc1NF8UXgM8ftaY3XbeydD4Vgqumo/TtCvyIn8BbpgPQq2/OhXAMxmhJGkZLi3jjWQuj0i6miDFUSwv31jMVWwBF6RPax4D2MaCNi4B27w7NNlJO1zj0ojwJGLIISaxzsGfAnFXV9/GUUzBlQktwOcruxc5lR73zpMBhARqQuQmHBEaUTgMyNycLCw6LE6JsjJd7owTmOzXALCngXg1wzx4g2rWHiQaYD8hmDTAdkG176G/stj3kO6/SuoTpVfpPgjX+3sb03Vgj/uQs5D5efPkF);",
+          "nozzles": [
+            [
+              "SUCTION",
+              0,
+              0.5
+            ],
+            [
+              "DISCHARGE",
+              1,
+              0.5
+            ],
+            [
+              "SHAFT",
+              0.5,
+              1
+            ],
+            [
+              "SEAL_LIQUID",
+              0.5,
+              0
+            ]
+          ],
+          "roles": {
+            "suction": [
+              0.0,
+              0.5
+            ],
+            "discharge": [
+              1.0,
+              0.5
+            ],
+            "ring_liquid": [
+              0.5,
+              0.0
+            ],
+            "seal_flush_in": [
+              0.091,
+              0.208
+            ],
+            "seal_flush_out": [
+              0.661,
+              0.978
+            ],
+            "casing_drain": [
+              0.183,
+              0.891
+            ],
+            "casing_vent": [
+              0.9,
+              0.196
+            ],
+            "relief": [
+              0.791,
+              0.087
+            ],
+            "jacket_in": [
+              0.204,
+              0.087
+            ],
+            "jacket_out": [
+              0.813,
+              0.891
+            ],
+            "pressure_tap_out": [
+              0.043,
+              0.718
+            ],
+            "drain": [
+              0.291,
+              0.957
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.compressors_-_iso.compressor_(ring)"
+        }
+      },
+      "roles": {
+        "suction": [
+          0.0,
+          0.5
+        ],
+        "discharge": [
+          1.0,
+          0.5
+        ],
+        "seal_flush_in": [
+          0.217,
+          0.083
+        ],
+        "seal_flush_out": [
+          0.752,
+          0.93
+        ],
+        "casing_drain": [
+          0.24,
+          0.93
+        ],
+        "casing_vent": [
+          0.796,
+          0.083
+        ],
+        "relief": [
+          0.978,
+          0.675
+        ],
+        "jacket_in": [
+          0.022,
+          0.325
+        ],
+        "jacket_out": [
+          0.826,
+          0.865
+        ],
+        "pressure_tap_out": [
+          0.913,
+          0.22
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.pumps_-_iso.pump_(centrifugal)"
+    },
+    "MO": {
+      "symbol": "MOTOR.ac",
+      "style": "shape=stencil(nVPRbsIwDPyavCKSdIV3xn5jMtTQiLQpSVrg70nkINpMK2xvPvt8PZ9SJjeuhg6ZWLbQIJOfTIjGeGO/YR/K0L9Qs1gSrKcQXId7T70BrIKdRpo4b80JL6ryaUW1NVrl41RumdwcjMWjNX1bEUatVeeilSstpE/cJmjeDhNfSVxpTQ7GXQfDFI88BumnV74oMsEO4ixWjRlGJnkxcSlktqdV+zub81l2lgBfz7PLP2mX875D8Tz5Z5IWXXgk+J+E8ivOPVSRzRN9legJiw/CV5GFIt7Te1z20JM80ytf6L1IIhT5Sw4t+qvk9g4=);",
+      "size": [
+        40,
+        40
+      ],
+      "nozzles": [
+        [
+          "SHAFT",
+          0,
+          0.5
+        ],
+        [
+          "POWER",
+          1,
+          0.5
+        ]
+      ],
+      "drawio": "shape=mxgraph.pid.engines.electric_motor_(ac)"
+    },
+    "VSD": {
+      "symbol": "VSD.box",
+      "style": "rounded=0;fontStyle=1;",
+      "size": [
+        40,
+        24
+      ],
+      "nozzles": [
+        [
+          "POWER_IN",
+          0,
+          0.5
+        ],
+        [
+          "POWER_OUT",
+          1,
+          0.5
+        ],
+        [
+          "SPEED_SP",
+          0.5,
+          0
+        ]
+      ]
+    },
+    "CP": {
+      "symbol": "COMPRESSOR.centrifugal",
+      "style": "shape=stencil(lVLRDsIgDPwaXonSwT5gzt8wOOtGZECATf17WVjiNhONb71er3clEKhCJx0StjOyRwIHwlhje+cxBOtPDZro1XVopU5EmrrnEb7LsFtDGRw2MfdG6ZU8a8xMiN7e8K4ucZYo06FXcWKhJlBdrcfW28FcMkatlQtTsEcWzBbPFfoeh7DjvFxpnRMsu05OYaaqt+PCac8oX5kBBb7ZqJVZKIqSCrGS7AtawEbzw6UQVPxrA5zycqNJxfuyz6tTsX3r1Mq/AOoX);",
+      "size": [
+        50,
+        50
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0,
+          0.5
+        ],
+        [
+          "OUT",
+          1,
+          0.5
+        ],
+        [
+          "SHAFT",
+          0.5,
+          1
+        ]
+      ],
+      "roles": {
+        "suction": [
+          0.0,
+          0.5
+        ],
+        "discharge": [
+          1.0,
+          0.5
+        ],
+        "relief": [
+          0.857,
+          0.865
+        ],
+        "casing_drain": [
+          0.335,
+          0.974
+        ],
+        "water_in": [
+          0.139,
+          0.148
+        ],
+        "water_out": [
+          0.552,
+          0.996
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.compressors_-_iso.compressor_(centrifugal)"
+    },
+    "FN": {
+      "symbol": "FAN.iso",
+      "style": "shape=stencil(rVTLbsMgEPwarsg8m5zT9D9oTGpUYhxw4vTvC4IqBtJYlnKxdnZhdnbkBZCd68QgAW56cZKAvAOMj6L3X5+aImZNhF0OhRvkYYy5q7BKfGoZK2605ltOqh3TFdV30qoxVMkekN3RWPllzaVvI5Zaq8EFFbd4IbX4ydBzOQB/JHKldVQwzw4iiAnRyVxnnTDLWoU4YztfRBtOo1gnKB1PGKXrN1zQJcyf06HtOrpK3kEbl83pg/uoK614gzw3g0O2YEcDOc9HIAzifAiKIC3mIHSRmVfMmMJNYc9dMf5X8kstwpCutAgRSOjSIBvIVjuEthVx7f1M8Gsdqlb279csFmnK9qB7vBWPW/igfCh8Kr5XZP8L);",
+      "size": [
+        50,
+        50
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0,
+          0.5
+        ],
+        [
+          "OUT",
+          1,
+          0.5
+        ],
+        [
+          "SHAFT",
+          0.5,
+          1
+        ]
+      ],
+      "roles": {
+        "inlet": [
+          0.0,
+          0.5
+        ],
+        "outlet": [
+          1.0,
+          0.5
+        ],
+        "drain": [
+          0.5,
+          1.0
+        ],
+        "pressure_tap_out": [
+          0.978,
+          0.387
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.compressors_-_iso.blower,_fan"
+    },
+    "EJ": {
+      "symbol": "EJECTOR.steam",
+      "style": "shape=stencil(lVLLDoIwEPya3qGLomfE/6iySrVQ0lbQv7fNkthiQsJtZ3Z2dvpgUNlWDMh41osOGZwY5/jAq9PGV56eiNtlBNsUCjt4LXGjMFJcFFLHOqOfOMnGzSOyb9FIF7pQM6hu2uDd6FffEEal5GBDkjcNzCs+CVqPw/h5NpdKUYKYHUQIE6pOj9EmSDblx4WZkn0kDr1IzYuFes0a8k3W+1VrfkjVsOpdlOkhy03e5RZvWCbxxe/q/5/FF8vP4Cn6l1B/AQ==);",
+      "size": [
+        50,
+        50
+      ],
+      "nozzles": [
+        [
+          "MOTIVE",
+          0,
+          0.5
+        ],
+        [
+          "SUCTION",
+          0.5,
+          0
+        ],
+        [
+          "DISCHARGE",
+          1,
+          0.5
+        ]
+      ],
+      "roles": {
+        "motive": [
+          0.0,
+          0.5
+        ],
+        "suction_gas": [
+          0.517,
+          1.0
+        ],
+        "discharge": [
+          1.0,
+          0.5
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.compressors_-_iso.compressor_(ejector)"
+    },
+    "HE": {
+      "symbol": "SHELL_TUBE_HX.straight",
+      "style": "shape=stencil(nZPbEoIgEIafhnuEaSavzV7DwaRgQnAAD719MDCZWprd7b+H799lFODMMNJQgKAkNQX4BBBiQ2EYFaKwbekqyBX7UEkgDJoFjaMkpqEXG3Id0ZyUIg4aq9Wd9ryycYRLRjW3vopzgLOr0vSmVSuroLUHITiE7sh/TNTGMgCdI5oLEfzfsw3xq/ioVh0drZKPXq8xweX35oX1FJ3uQacbaBeMJ/x93nHPDsfV62bk5LAHveheZfv4d/aie+PpXDD/Gl0q/B84fwI=);",
+      "size": [
+        100,
+        30
+      ],
+      "nozzles": [
+        [
+          "HOT_IN",
+          0,
+          0.5
+        ],
+        [
+          "HOT_OUT",
+          1,
+          0.5
+        ],
+        [
+          "COLD_IN",
+          0.2,
+          0
+        ],
+        [
+          "COLD_OUT",
+          0.8,
+          1
+        ]
+      ],
+      "variants": {
+        "plate": {
+          "style": "shape=stencil(lZRNcsMgDIVPwx4jxz/rNL1Ghja0ZkpsD6ZJevvCwDS10kbRTno8fZIWSMB2GfRshJKjPhoBT0Kp4bKfnQ5RVFE/Z7GSMudDzqGkepnNa8jaSXurX1wpXIKfPszZHkIpseNgvA3pFXYCtm+TN+9++hwPOfcJpOQluwv/a5URwwj1XNDWudz/tzrrNEqKjtPJXFu1f7X6qXJ2/Nd703gN7oFBRuYbdAyuCzy+XLVZYeu7MyCzau6ul94eRiMzhe456J6DhoaBRmYCXQMDjcwEeiMZaGSm0C0H3XLQTc1AIzOBbisGGpkpdMdBdxx0x/mNHfEbiYsQA3xio5TvPey+AQ==);",
+          "nozzles": [
+            [
+              "HOT_IN",
+              0.07,
+              0
+            ],
+            [
+              "HOT_OUT",
+              0.07,
+              1
+            ],
+            [
+              "COLD_IN",
+              0.93,
+              1
+            ],
+            [
+              "COLD_OUT",
+              0.93,
+              0
+            ]
+          ],
+          "roles": {
+            "hot_in": [
+              0.0,
+              0.0
+            ],
+            "hot_out": [
+              1.0,
+              1.0
+            ],
+            "cold_in": [
+              1.0,
+              0.0
+            ],
+            "cold_out": [
+              0.0,
+              1.0
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.heat_exchangers.heat_exchanger_(plate)"
+        },
+        "condenser": {
+          "style": "shape=stencil(lVLbEoIgEP0a3hXMfDf7D9ItmRAcIK2/D2ZxUptsfNtz4XBmgbDStrwHQhPFOyDsRCittWpAWTB+9sKIbJ4gbJeQ2x5qh9zAjeAXCahYZ/QdRtG4eESoFoxwQWUVYeVVG7gZ/VANYpBS9DZ0eeKBIwa9FijWyfJFnQkSeo7hQkpsMGd7HsqEqdPDz5tYsgqTQs3M6S530GbutNh0T2HRndFtd7EnO2N7eh/+uP3w2eb3pv2wfl9P4Wdj1Rs=);",
+          "size": [
+            60,
+            60
+          ],
+          "nozzles": [
+            [
+              "VAPOUR_IN",
+              0.5,
+              0
+            ],
+            [
+              "CONDENSATE",
+              0.5,
+              1
+            ],
+            [
+              "CW_IN",
+              0,
+              0.5
+            ],
+            [
+              "CW_OUT",
+              1,
+              0.5
+            ]
+          ],
+          "roles": {
+            "tube_in": [
+              0.104,
+              0.5
+            ],
+            "tube_out": [
+              0.887,
+              0.5
+            ],
+            "shell_in": [
+              0.5,
+              0.123
+            ],
+            "shell_out": [
+              0.5,
+              0.887
+            ],
+            "shell_vent": [
+              0.235,
+              0.221
+            ],
+            "shell_drain": [
+              0.735,
+              0.8
+            ],
+            "tube_vent": [
+              0.278,
+              0.8
+            ],
+            "tube_drain": [
+              0.822,
+              0.3
+            ],
+            "tube_t_in": [
+              0.866,
+              0.4
+            ],
+            "tube_p_in": [
+              0.147,
+              0.626
+            ],
+            "tube_t_out": [
+              0.169,
+              0.307
+            ],
+            "tube_p_out": [
+              0.137,
+              0.377
+            ],
+            "shell_t_in": [
+              0.856,
+              0.36
+            ],
+            "shell_t_out": [
+              0.856,
+              0.64
+            ],
+            "shell_p_in": [
+              0.88,
+              0.449
+            ],
+            "shell_p_out": [
+              0.88,
+              0.551
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.heat_exchangers.condenser"
+        }
+      },
+      "roles": {
+        "tube_in": [
+          0.0,
+          0.5
+        ],
+        "tube_out": [
+          1.0,
+          0.5
+        ],
+        "shell_in": [
+          0.2,
+          0.0
+        ],
+        "shell_out": [
+          0.8,
+          1.0
+        ],
+        "shell_vent": [
+          0.757,
+          0.0
+        ],
+        "shell_drain": [
+          0.2,
+          1.0
+        ],
+        "tube_vent": [
+          1.0,
+          0.0
+        ],
+        "tube_drain": [
+          0.0,
+          1.0
+        ],
+        "tube_t_in": [
+          0.0,
+          0.217
+        ],
+        "tube_p_in": [
+          0.0,
+          0.754
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.heat_exchangers.heat_exchanger_(straight_tubes)"
+    },
+    "HT": {
+      "symbol": "ELECTRIC_TRACING.controller",
+      "style": "rounded=0;",
+      "size": [
+        30,
+        20
+      ],
+      "nozzles": [
+        [
+          "POWER",
+          0,
+          0.5
+        ]
+      ],
+      "roles": {
+        "inlet": [
+          0.0,
+          0.5
+        ],
+        "outlet": [
+          1.0,
+          0.267
+        ],
+        "temperature_probe": [
+          0.0,
+          0.183
+        ],
+        "drain": [
+          1.0,
+          1.0
+        ],
+        "vent": [
+          1.0,
+          0.026
+        ]
+      }
+    },
+    "EV": {
+      "symbol": "EVAPORATOR.falling_film",
+      "style": "shape=stencil(lZRBbsMgEEVPw56CnbjLyk2vEREHxygYEFAnuX0hINVDFeTuGObz5g9mjGjvJmY4IlixmSP6iQgZmZRCXY6jkPORL8xoy7y2IRNkU9K8EZziW4p3OWTO8MGnvYVZwU6Sp4zzVl/5TZx9Rgg1cSt8zNIDwh+I9oNWKhwXWjlEvuI27U9suF6s/lbnFNvIJ/iefeS6jxRCUw0GnrsUZm5YlOhRWw5iIWWynU89TRoWO4j5WS98ZaUDVtp1sXCfr5V7IIVQstsKLZQ1KG22QgtlDdqQrdBCWYMWn7d7DW0ryipzTzZDoTQsfp/C9mdCC6O4cvtQ+o7/UZ6HGTZu3Qss24FJaeGkUNDonzF4Fi+HJWylXwk9/AA=)",
+      "size": [
+        68,
+        136
+      ],
+      "nozzles": [
+        [
+          "FEED",
+          0.5,
+          0
+        ],
+        [
+          "STEAM",
+          0.17,
+          0.07
+        ],
+        [
+          "CONDENSATE",
+          0.17,
+          0.6
+        ],
+        [
+          "VAPOUR",
+          0.92,
+          0.87
+        ],
+        [
+          "CONCENTRATE",
+          0.5,
+          1
+        ]
+      ],
+      "variants": {
+        "thin film": {
+          "style": "shape=stencil(tZTRjsIgEEW/htcNhbbis6u/YVDHLVkKDcWqfy/NdLNtja2ku28zw+FymSEQvqkLWQFh1MgSCP8kjEEjK+ukt27vC2X2Z6XLUA7MFQFBMS0wTViXy7qCo8diI52SBw24Untnv+GqTr7bo0wBTvl2lW8J35ytgy9nL+aEeSVbso1K27T2brivO+nenUw/UiwQtkNcK9PDxTJeJJN0OlL/cfcCn9E+altDvxCC3zaEIWjsYh95s01i0lfCFtCrNOLOT/DQtYiynYsF9CrqHTzRg9G8P5bRg6Exr2ud/4sHPt0IPqTT6QHGaWdLtDMa4zunf6idzWjPDCYE498ulPAb5tsH);",
+          "size": [
+            80,
+            120
+          ],
+          "nozzles": [
+            [
+              "FEED",
+              0,
+              0.2
+            ],
+            [
+              "VAPOUR",
+              1,
+              0.15
+            ],
+            [
+              "CONCENTRATE",
+              0.5,
+              1
+            ],
+            [
+              "STEAM",
+              1,
+              0.45
+            ],
+            [
+              "CONDENSATE",
+              1,
+              0.8
+            ],
+            [
+              "SHAFT",
+              0.5,
+              0
+            ]
+          ],
+          "roles": {
+            "feed": [
+              0.0,
+              0.2
+            ],
+            "concentrate": [
+              0.5,
+              1.0
+            ],
+            "vapour": [
+              1.0,
+              0.2
+            ],
+            "heating_in": [
+              1.0,
+              0.365
+            ],
+            "heating_out": [
+              0.0,
+              0.67
+            ],
+            "vent": [
+              0.0,
+              0.087
+            ],
+            "drain": [
+              1.0,
+              0.675
+            ],
+            "temperature_probe": [
+              0.318,
+              0.887
+            ],
+            "pressure_tap": [
+              1.0,
+              0.087
+            ],
+            "cip_spray": [
+              0.742,
+              0.087
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.heat_exchangers.thin-film_evaporator"
+        },
+        "wiped film": {
+          "style": "shape=stencil(tZTRjsIgEEW/htcNhbbis6u/YVDHLVkKDcWqfy/NdLNtja2ku28zw+FymSEQvqkLWQFh1MgSCP8kjEEjK+ukt27vC2X2Z6XLUA7MFQFBMS0wTViXy7qCo8diI52SBw24Untnv+GqTr7bo0wBTvl2lW8J35ytgy9nL+aEeSVbso1K27T2brivO+nenUw/UiwQtkNcK9PDxTJeJJN0OlL/cfcCn9E+altDvxCC3zaEIWjsYh95s01i0lfCFtCrNOLOT/DQtYiynYsF9CrqHTzRg9G8P5bRg6Exr2ud/4sHPt0IPqTT6QHGaWdLtDMa4zunf6idzWjPDCYE498ulPAb5tsH);",
+          "size": [
+            80,
+            120
+          ],
+          "nozzles": [
+            [
+              "FEED",
+              0,
+              0.2
+            ],
+            [
+              "VAPOUR",
+              1,
+              0.15
+            ],
+            [
+              "CONCENTRATE",
+              0.5,
+              1
+            ],
+            [
+              "STEAM",
+              1,
+              0.45
+            ],
+            [
+              "CONDENSATE",
+              1,
+              0.8
+            ],
+            [
+              "SHAFT",
+              0.5,
+              0
+            ]
+          ],
+          "roles": {
+            "feed": [
+              0.0,
+              0.174
+            ],
+            "concentrate": [
+              0.5,
+              1.0
+            ],
+            "vapour": [
+              1.0,
+              0.174
+            ],
+            "heating_in": [
+              1.0,
+              0.347
+            ],
+            "heating_out": [
+              0.0,
+              0.674
+            ],
+            "vent": [
+              0.0,
+              0.087
+            ],
+            "drain": [
+              0.631,
+              0.913
+            ],
+            "temperature_probe": [
+              0.371,
+              0.913
+            ],
+            "pressure_tap": [
+              1.0,
+              0.087
+            ],
+            "cip_spray": [
+              0.761,
+              0.087
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.heat_exchangers.thin-film_evaporator"
+        }
+      },
+      "roles": {
+        "feed": [
+          0.5,
+          0.0
+        ],
+        "concentrate": [
+          0.5,
+          1.0
+        ],
+        "vapour": [
+          0.92,
+          0.87
+        ],
+        "heating_in": [
+          0.174,
+          0.13
+        ],
+        "heating_out": [
+          0.843,
+          0.561
+        ],
+        "vent": [
+          0.843,
+          0.104
+        ],
+        "drain": [
+          0.843,
+          0.957
+        ],
+        "temperature_probe": [
+          0.087,
+          0.87
+        ],
+        "pressure_tap": [
+          0.133,
+          0.648
+        ],
+        "cip_spray": [
+          0.22,
+          0.0
+        ]
+      }
+    },
+    "EW": {
+      "symbol": "EVAPORATOR.rising_wiped_film",
+      "style": "shape=stencil(pZTRcoMgEEW/hncBTeJzmv6GQ5TEnSA4YLT9+2DWtIFpHNq+7d29HO4MsxC+d63oJWGZFp0k/I0wZsGBPlcT9LKpTqC6So6iN1YMxvqx97ZopNsM9YS6WKRwvawH7I3CgjgqiRM3WHOREzTDggDdSgvDPOUHwve10dqfBaMdYe/YO4r6crbmqhvUdoaz7AMJy52fqBj/MdEjcL696wXsi5h9MlYGGpTC0F+nejGHn6vOjPJVkE35fJMC/eQsV5whM6fJ0CJLppZ/TPp47/9GjayrWLpJxkbWVSzPk7GR9TdpdzQZG1pXqTTfpacNvSGXFYE3e02NnGFYX3zvRLQsvohXyrfwz+GHGw==)",
+      "size": [
+        50,
+        170
+      ],
+      "nozzles": [
+        [
+          "SHAFT",
+          0.5,
+          0
+        ],
+        [
+          "OUTLET_2P",
+          1,
+          0.27
+        ],
+        [
+          "STEAM",
+          0,
+          0.48
+        ],
+        [
+          "CONDENSATE",
+          1,
+          0.92
+        ],
+        [
+          "FEED",
+          0.5,
+          1
+        ]
+      ],
+      "roles": {
+        "feed": [
+          0.0,
+          1.0
+        ],
+        "two_phase_out": [
+          1.0,
+          0.261
+        ],
+        "heating_in": [
+          0.0,
+          0.48
+        ],
+        "heating_out": [
+          1.0,
+          0.957
+        ],
+        "vent": [
+          1.0,
+          0.325
+        ],
+        "drain": [
+          1.0,
+          0.675
+        ],
+        "temperature_probe": [
+          1.0,
+          0.13
+        ],
+        "pressure_tap": [
+          0.0,
+          0.13
+        ],
+        "cip_spray": [
+          0.337,
+          0.13
+        ]
+      }
+    },
+    "HP": {
+      "symbol": "HEAT_PUMP.box",
+      "style": "rounded=0;",
+      "size": [
+        60,
+        45
+      ],
+      "nozzles": [
+        [
+          "SOURCE_IN",
+          0,
+          0.25
+        ],
+        [
+          "SOURCE_OUT",
+          0,
+          0.75
+        ],
+        [
+          "SINK_IN",
+          1,
+          0.75
+        ],
+        [
+          "SINK_OUT",
+          1,
+          0.25
+        ],
+        [
+          "POWER",
+          0.5,
+          1
+        ]
+      ]
+    },
+    "CT": {
+      "symbol": "COOLING_TOWER.wet",
+      "style": "shape=stencil(tVTBbsMgDP0arlGCabKcu/Y3JpbSBo2GCFiz/v2InG6Btc2Q2hu2n98ztoHA2ra8F4TmHT8KAq+E0kZrJbvDm9ODMN72wQEjqxzNFs1yMrntRePQd+JG8nclMGKd0R9ikDs3pciuFUa6MQobAuu9NuJg9Ge3Q7vnI3I8HfVpLOsL8wqarZDyjI5JmtAtwn3FMzhUSfDLvc4XM6vv4hfhjdJWzB3+8Hu1vVQKOzOHmLGHixLXJ1FnRVTBdQ2hlOztvK9hm1ggUoQiLJL4Bz19KP2t5Sizugp06M+23BgggyyHpZRoA1maREFDfPlY9jKFPRrDIjuFp7JXKexQprEDeyr7y3324J3/3WB/iH8878IvGDbf);",
+      "size": [
+        50,
+        60
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0.14,
+          0.375
+        ],
+        [
+          "OUT",
+          0,
+          0.92
+        ],
+        [
+          "MAKEUP",
+          1,
+          0.92
+        ]
+      ],
+      "roles": {
+        "water_in": [
+          0.14,
+          0.375
+        ],
+        "water_out": [
+          0.5,
+          1.0
+        ],
+        "make_up": [
+          1.0,
+          0.848
+        ],
+        "blowdown": [
+          0.0,
+          1.0
+        ],
+        "overflow": [
+          0.0,
+          0.848
+        ],
+        "drain": [
+          1.0,
+          1.0
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.misc.cooling_tower_(wet,_induced_draught)"
+    },
+    "DY": {
+      "symbol": "DRYER.generic",
+      "style": "shape=stencil(nZPREoIgEEW/hncEtd7N/oN0TSYUB03r74NZmzQnHHpy93JYrhclPOtr0QFhtBUNEH4ijJVGgrFPK06oxBzbGtuUYiv6DooBtVEYKS4KcKUfjL7BJMth3iLbGowc3CrPCc8qbeBq9L0tse+EI13V6NHZeeC+A857YjefS9gZWSXbBcvTAPj9SjMcBdGpn6b/wxsfhdI9LAVbfMKqpFKY9RL5FWayOmovTeqn16OjdUB8Z/bRT/tsx0G24yDbSZDtDb26mu212OL7s7cS/n88fwE=);",
+      "size": [
+        43,
+        60
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0.5,
+          0
+        ],
+        [
+          "FEED",
+          0,
+          0.5
+        ],
+        [
+          "OUT",
+          1,
+          0.5
+        ]
+      ],
+      "roles": {
+        "product_in": [
+          0.0,
+          0.557
+        ],
+        "product_out": [
+          1.0,
+          0.561
+        ],
+        "gas_in": [
+          0.47,
+          1.0
+        ],
+        "gas_out": [
+          0.47,
+          0.0
+        ],
+        "heating_in": [
+          0.0,
+          0.22
+        ],
+        "heating_out": [
+          1.0,
+          1.0
+        ],
+        "drain": [
+          0.021,
+          1.0
+        ],
+        "temperature_probe": [
+          0.0,
+          0.752
+        ],
+        "pressure_tap": [
+          1.0,
+          0.752
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.driers.drier"
+    },
+    "CY": {
+      "symbol": "CYCLONE.std",
+      "style": "shape=stencil(pZJRDoMgDIZPw7srzgs4dw+mOMkQDDCdtx+kJBOXacze+v98LW2B0NJ2bOAEMsV6TuiFANRzLbXyHnh7Qi/PUHYoiyiZHXjt0BuZEewmY551Rj/4JBoXU4TquBEunNKK0LLVht+NfqoG9cACGaJej6GhF+bFm+ZEEbgiK4VasPkfMIVNGs4JXWzXPh2idxrxr2H50vDBZ1utkBKXvUR+bXPV2KEpTsWKTkvDkdKwUzoZ8Xs8H6z/j7fwK9PqDQ==);",
+      "size": [
+        40,
+        60
+      ],
+      "nozzles": [
+        [
+          "VAPOUR",
+          0.5,
+          0
+        ],
+        [
+          "FEED",
+          0,
+          0.1
+        ],
+        [
+          "BOTTOM",
+          0.5,
+          1
+        ]
+      ],
+      "drawio": "shape=mxgraph.pid.separators.separator_(cyclone)"
+    },
+    "FLT": {
+      "symbol": "FILTER.cartridge",
+      "style": "shape=stencil(rVJLDsIgED0N+wrGxHXVaxiUaUuktJmi1ds7ZDAqxhqNu3kf3htahCqHRvcgZOF1C0KthJSVdQFwu9cY0JqaREn6yKIqGDYMFwnqoYd9YO6k0eqdS+eGgN0BRmtCOmJ9A2hDVNVaqLLqEGrsjt4wxhgkizO7U/7lCU3vIuQmJVvnuP6R7XXcJE5td4J3TTOZhTnrH8zqg5uGe8/rDkYPDRhi0sAhWUbUKIT+hSf6NnE9EXnlu3stv7nXs3m+mDTfNv7J/ZdPVrxm5M+JKH7ian0F);",
+      "size": [
+        30,
+        60
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0,
+          0.5
+        ],
+        [
+          "OUT",
+          1,
+          0.5
+        ],
+        [
+          "VENT",
+          0.5,
+          0
+        ],
+        [
+          "DRAIN",
+          0.5,
+          1
+        ]
+      ],
+      "roles": {
+        "inlet": [
+          0.0,
+          0.5
+        ],
+        "outlet": [
+          1.0,
+          0.343
+        ],
+        "drain": [
+          1.0,
+          1.0
+        ],
+        "vent": [
+          1.0,
+          0.0
+        ],
+        "backwash": [
+          1.0,
+          0.126
+        ],
+        "pressure_tap_in": [
+          0.0,
+          0.67
+        ],
+        "pressure_tap_out": [
+          1.0,
+          0.67
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.filters.liquid_filter_(bag,_candle,_cartridge)",
+      "variants": {
+        "bag": {
+          "style": "shape=stencil(tVTRboMwDPwaHpEgodH23HW/UaVgIFpKUJIV9vczMttIOmCqtLec72LHPkzCj66VPSQs6+QVEv6SMFYr7cGeL7JBgMxAYV4QbAkeZihdD6Wn2E1aJS8aiHHemjcYVOXnK6prwSo/sfyU8GNtLDTWvHcV4V5Oyul0NbfpTSPdY5Tvg1CeEUzYK4m16lbFRRGJpS0R2lmcH4i2Ue4xlaNyqTVeemU6ImdOS9tAinnSWuOIlpQbAPr78FyM7zwt7IPvdF1q42AZwMPPANFDTfNfSuzk1HeFLCggtsyOn/p7+jX/RFBox76nx8ViUyw2tY+Ms5KuhQoj84GMihJPHCbCjeow/HWiIWOARfK1GYad5tvfTiguss0deA5XQPzjBkQeFDvuiu2eA4f+6E52nyP+C2GI/on89Ak=);",
+          "size": [
+            34,
+            54
+          ],
+          "nozzles": [
+            [
+              "IN",
+              0.06,
+              0.3
+            ],
+            [
+              "OUT",
+              0.94,
+              0.8
+            ],
+            [
+              "VENT",
+              0.5,
+              0
+            ],
+            [
+              "DRAIN",
+              0.5,
+              1
+            ]
+          ],
+          "roles": {
+            "inlet": [
+              0.06,
+              0.33
+            ],
+            "outlet": [
+              0.94,
+              0.82
+            ],
+            "drain": [
+              0.5,
+              1.0
+            ],
+            "vent": [
+              0.5,
+              0.0
+            ],
+            "pressure_tap_in": [
+              0.06,
+              0.48
+            ],
+            "pressure_tap_out": [
+              0.94,
+              0.67
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.filters.liquid_filter_(bag,_candle,_cartridge)"
+        },
+        "leaf": {
+          "style": "shape=stencil(xZXbcoMgEIafxktnFDzlOk1fo0PjqkyJOEBj+vbFglMhDQ656d0ePn922WVM8FEOZIIEZSO5QIJfEoQ6yhSINwak055OzSae48z4g/FL6xI5wVmZ2JUISt4ZmIxUgn/ATFtlP6HjAIKqJYtPCT52XEAv+OfYGn8iC7lYF35dqrrZo+1RX8a1XoJeDczouIVRmCbirF3hSQtLo9z4t5TcqEwFV0RRPjpSjIgeUq2Tdoz0TkrOANMmvKr9XVqBwp3s0P/ZSfiOz4xL2Aa08TtcvWHM7MYWeTT8so65syp36DK8K9Uhhq5xuBKnyfsGWyIHaHXEGttrdSAtol/gqMOr9YPq0zP/yEeXhpBTahPsy4Nx4dGu9Jq2dBWU9mBcBaWLyh1HUNqDcR2ULpsIaQ/eka5RhLQH70g3RYS0B+9IH6qIMXrwzhjzrInYPp++W79nnlX23DspoiqNLFQb/g9Ph8wPGJ++AQ==);",
+          "size": [
+            130,
+            50
+          ],
+          "nozzles": [
+            [
+              "FEED",
+              0,
+              0.42
+            ],
+            [
+              "FILTRATE",
+              0.5,
+              0
+            ],
+            [
+              "CAKE",
+              0.5,
+              1
+            ]
+          ],
+          "roles": {
+            "inlet": [
+              0.0,
+              0.42
+            ],
+            "outlet": [
+              0.69,
+              0.0
+            ],
+            "cake_discharge": [
+              0.5,
+              1.0
+            ],
+            "drain": [
+              0.85,
+              0.84
+            ],
+            "vent": [
+              0.31,
+              0.0
+            ],
+            "nitrogen": [
+              0.2,
+              0.0
+            ],
+            "backwash": [
+              0.8,
+              0.0
+            ],
+            "pressure_tap_in": [
+              0.12,
+              0.0
+            ],
+            "pressure_tap_out": [
+              0.88,
+              0.0
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.filters.liquid_filter_(bag,_candle,_cartridge)"
+        }
+      }
+    },
+    "CF": {
+      "symbol": "DECANTER.screw",
+      "style": "shape=stencil(nVTRbsMgDPwaXqMEA9ueu+4/WOItaBQiwtr170vkdi2dFsl98x3H+TAIAZt5tBMK2Qa7QwGvQsoBexsyplIW/kDkU0twJGgUQTtP2Gfi9jY5++6RVuac4hce3JDPW1wYMbm8rMJWwOYjJvxM8TsMhNNiJNsfUuvmmXyOhNsqjVGNrPNAY4gQ8u3s77ynELfsZJc8S7WLe7z262TV7gJ/93kXbtRacdSmVkuWWrGS6HX13Sn/qHsf52pcpbhO7OFpwnqqy9v6T/1oCFMPslsNIbv6kmBdzfIGljewvBXLW7G8Nctb197wwrvGUtx/CYWi7wm2Jw==);",
+      "size": [
+        70,
+        64
+      ],
+      "nozzles": [
+        [
+          "FEED",
+          0.5,
+          0
+        ],
+        [
+          "OUT",
+          1,
+          0.25
+        ],
+        [
+          "SOLIDS",
+          1,
+          0.75
+        ],
+        [
+          "SHAFT",
+          1,
+          0.5
+        ]
+      ],
+      "roles": {
+        "feed": [
+          0.222,
+          0.0
+        ],
+        "heavy_out": [
+          1.0,
+          0.875
+        ],
+        "light_out": [
+          1.0,
+          0.403
+        ],
+        "drain": [
+          0.639,
+          0.994
+        ],
+        "water_in": [
+          0.083,
+          0.198
+        ],
+        "cip_spray": [
+          0.822,
+          0.0
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.centrifuges.centrifuge,_decanter_(screw,_solid_shell)"
+    },
+    "AG": {
+      "symbol": "AGITATOR.propeller",
+      "style": "shape=stencil(vVPLbsIwEPwaXxHxElzOQH+jWshCrJrYOOb199haq4AjaC/ltvPw7GiVCJj3LToSctzhjgQshJS41QGD9V/OW0fGkI9kdJxYhpphy7AeM8Te0Towd0SvcWWIlT54+00n3YT8RHcteR2SCksB8431tPX20DWMHSZnmnb2mLqd+V2lRnn3hYm8WshPthvdvbJPqsIfh9surnkv/7nHIHh/wCb5K9Zn2Z0hAOOzzHk/cZkA9TpPPeZN6iJPlYGDgmtje3p6io025h/PIadF/9ljf4BB//qXxI/iwuotF4lD+e1Giv8oWF4B);",
+      "size": [
+        35,
+        50
+      ],
+      "nozzles": [
+        [
+          "SHAFT",
+          0.5,
+          0
+        ]
+      ],
+      "variants": {
+        "turbine": {
+          "style": "shape=stencil(tVLRDoIwDPyavcMmxnfE3zBFBizOjZQB+vdulkRHAr7oW6937bVNmcj7FjrJeGLgJpk4Ms6hUQ6cxbMbsFTGk9zzE5EiIdgSzGYIfScvjnIjoIJSz3W9Q3uVk6rcXKJMK1G5wIqCiby2KBu0g6kIdxCUIbrZMUx2p7o0o4YPgrMx4ycS69ekK+LdUh235tviuDU/bKt98F6Btv+kMdxpxVlk0a330anTpVGttP7a/98G6e8NfLD8CZ+iPxXFEw==);",
+          "size": [
+            30,
+            50
+          ],
+          "drawio": "shape=mxgraph.pid.agitators.agitator_(turbine)"
+        },
+        "anchor": {
+          "style": "shape=stencil(hVLbbsIwDP2aPHYq8TrxzthvIK+YNlpJKie05e9J5UzQIOibzyX2cRIFO99iT0qXFs+k4FtpjY0JGBwf0Nat48hEeRQNQGArsCoFou+pDsINyAZ/OxLFB3Z/NJpjSEeMbYlNmFXYK9idHFPD7mKPgnucnXN1dsMcbJJzm6+PSlpehUijlf4Re2fsO/vnNvPH4j5LYj7KL3NkffX2fY7MDrkduY6Q/+3Jzcm+SVtOBU7GF+ziyxhnFzfQITdUxD7FqcNmIfmRqH+m0zBYDbfcBVZ3X7nTWOTPHSn5gbC/AQ==);",
+          "size": [
+            33,
+            50
+          ],
+          "drawio": "shape=mxgraph.pid.agitators.agitator_(anchor)"
+        }
+      },
+      "drawio": "shape=mxgraph.pid.agitators.agitator_(propeller)"
+    },
+    "MX": {
+      "symbol": "MIXER.static",
+      "style": "shape=stencil(lVLRDoMgDPwa3hU0Zs/O/cbCtJvNEAwwdX8/CG7Klrj41utd75oCYaVpeQ+EJpJ3QNiRUGost1ifO5xAO+i4MRB5EmAbQ256qG3oDVwjvwgIjLFa3WHExs4jKFvQaD3LKsLKq9Jw0+ohm4C1N6LJFNSz/zNC27sQepqdUYgQv+723G/iq04NsCTlUdIbfsYEypU4TSN1yrbVh0jNik01LfZ4s3yPd7Zr7+zPTVyxXPP30q74flzXCp+NVS8=);",
+      "size": [
+        50,
+        50
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0,
+          0.5
+        ],
+        [
+          "OUT",
+          1,
+          0.5
+        ]
+      ],
+      "roles": {
+        "inlet": [
+          0.0,
+          0.5
+        ],
+        "outlet": [
+          1.0,
+          0.5
+        ],
+        "drain": [
+          1.0,
+          0.996
+        ],
+        "cip_spray": [
+          0.552,
+          0.0
+        ],
+        "ingredient_1": [
+          0.117,
+          0.0
+        ],
+        "ingredient_2": [
+          0.117,
+          0.996
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.mixers.in-line_static_mixer"
+    },
+    "CNV": {
+      "symbol": "CONVEYOR.screw",
+      "style": "shape=stencil(lZTbjoMgEIafhtsGAQ+97rav0bA6W8laMGi1vv1ixo3FbNbO3Zz85g8/yOSpq3ULTHCr78DkBxOiKz2M19LZASbnQyF0R2wVHNMaU3HEVHctlD3WBu2N/mwAO13v3TeMpuqXT4ytwZt+7sozk6cv5+Hm3cNWmPsZJPhzWYCUCTMeacnVn1qYuCxk0zS4/rXa6lnJHN3dAOsmHm1K1CHd4BpjX8aL3fkQrLve13GMuOpfEYmKhsVWQkxOcgJ6c/I76N/2W2jJKWgpKeiCglYJAa0yEppiY0qyMaXYmJFszCg25js27tz/EGyffijhz0iefwA=);",
+      "size": [
+        80,
+        29
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0.1,
+          0
+        ],
+        [
+          "OUT",
+          0.9,
+          1
+        ],
+        [
+          "SHAFT",
+          1,
+          0.5
+        ]
+      ],
+      "roles": {
+        "inlet": [
+          0.1,
+          0.0
+        ],
+        "outlet": [
+          0.9,
+          1.0
+        ],
+        "drain": [
+          0.47,
+          1.0
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.misc.conveyor_(screw,_closed)"
+    },
+    "SCL": {
+      "symbol": "SCALE.load_cells",
+      "style": "rounded=0;",
+      "size": [
+        50,
+        25
+      ],
+      "nozzles": [
+        [
+          "WEIGHT",
+          1,
+          0.35
+        ]
+      ]
+    },
+    "DF": {
+      "symbol": "FILLER.drum",
+      "style": "rounded=0;",
+      "size": [
+        45,
+        60
+      ],
+      "nozzles": [
+        [
+          "PRODUCT",
+          0,
+          0.08
+        ],
+        [
+          "SIGNAL",
+          1,
+          0.08
+        ]
+      ]
+    },
+    "PK": {
+      "symbol": "PACKAGE.box",
+      "style": "rounded=0;dashed=1;dashPattern=4 2;",
+      "size": [
+        120,
+        80
+      ],
+      "nozzles": [
+        [
+          "TOP",
+          0.5,
+          0
+        ],
+        [
+          "BOTTOM",
+          0.5,
+          1
+        ],
+        [
+          "SIDE_L",
+          0,
+          0.5
+        ],
+        [
+          "SIDE_R",
+          1,
+          0.5
+        ]
+      ]
+    },
+    "HV": {
+      "symbol": "MANUAL_VALVE.ball",
+      "style": "shape=stencil(tZLRDoIwDEW/Zu+wLf4A4m+YAUUWCyMbgv69IwXdiPjGW297mt6blInMNaoHxpNOtcDEmXE+KhzhWihEL/xkorZMSDYkuSSpXA/lsG5arQoEmrjBmjtMuhqWFd01YPUwT0XORFYbCzdrHl1FulczOVetGWdPT9pbDr8ixfiFWNRdwG7glP+lY3iN9IFLNA7Chi++JmuNSBlDZC+EPC6FPCAGIOreBUdSGR05Rb+xGmx2/P6+4YvtC/gWPaTI3w==);",
+      "size": [
+        40,
+        24
+      ],
+      "inline": true,
+      "variants": {
+        "gate": {
+          "style": "shape=stencil(tZJRDoMgEERPw79duIG112iorkqKYIBqe/tCVls0af/82xnehJ0A46Xv5YgMCiMHZPzMACapJ7x2MkQb4slMtihI9iRBkJR+xDqsSafkTS85H5y946yasESU6dGpkE55xXjZWoedsw/TkB5lItM02Cnt9KTccvFroxhciNXKZOwOPsFfeguvlT5wra3H3IjDd8lWaU0dc+RXCXFcC3FAjTjsnyda9Fl49QY=);",
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=gate"
+        },
+        "globe": {
+          "style": "shape=stencil(tVLLDsIgEPwarqaFNsazj98wtK6WuJYGsOrfC26rhai3pocywyw7kwwTa9vIDhjPWnkBJjaM815iD/sT6srz3F/diC8ygg1BXhCUtoPajaNGyQqHOeuMPsNNHdwwotoGjHLhVmyZWB+1gZPR1/ZAuJNBGU4X3QdTd5obFj8ixPiOtKjaiTYR5/yvOhaPkd7iGrWFKeEPH5NHhUgZp5JfIYr5UhQzxLCyj3BQ1Rq18ST9X7sYF7kMX7ISEFVnJx7zclFGLpcjHuq1itq1St77btKAdb5DSbS0Vp6ilovtEw==);",
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=globe"
+        },
+        "butterfly": {
+          "style": "shape=stencil(lVLLDsIgEPwarsYC1Xj28RsG7dYS19IAVvv3gtuq1KgxHGB2dofZZJhYuko1wPi0VidgYsU4bxW2sN2dvQdbYhcqgb4QJ6cEK4JcElSugb0fxq1WOwRinLfmCBdd+H5E1xVY7SMr1kwsS2PhYM25Lgg3KnbG18m00diV5vqPuwQxvqFe1PXH3sHkozkVlv8oyx/S4fFcgHZ/pT8tN0tVs68ehEy6xX8WnGoTXGrEvUFjQ5HuuyrjIlPxjNQBUTfuxU02n+SJn8WA+8jkSWLykV78/t2kBedDLkZrjaMSSpResb4B);",
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=butterfly"
+        },
+        "diaphragm": {
+          "style": "shape=stencil(vVPNbsMgDH4ajpkagqreu+41Ji9xEjQCkaFJ+vYjMu1Cpm2n7ebvx9gfAlGdfQ8jCnmwMKConoWUE5gJXxsNY0/QDZGJ8syaOjDsGUrFEPyIdbi3k4Y3g6z4QO4dZ92E1KJtj6TDqlYXUZ1bR9iRu9qG8Qirc60GN62LLdyXBt8yJOQLe422G+/OXMof3bn5Hulhro3zuCVi8blkq43hjFvLdyHU36VQ/xijVNms09N+GFAdISX7kVW6ZXApYNG+IBcgaGezGzFAHRbxlKI10GWSnxHHDV2m01Ls4y+bZam/Jo7F/kFGiv9IdfkA);",
+          "drawio": "shape=mxgraph.pid.valves.diaphragm"
+        },
+        "three-way": {
+          "style": "shape=stencil(vZJNDoIwEIVP0z22XbhHvAapMNjG0pK2gtzeNgMRSHBh1N28mW9+XjKE5V6KDgjNjGiBsBOhtBe6hzJIB1AOYoyZWB6wxjOUEiWjKIXvoApzu1PiogErPjh7g0HVYWpRRoJTIVVZQVjeWAdXZ++mRt2JRKaotX067IF90+JxpQg9I6uVWbAb+EDf0muY8g1caethmYjB68hGaY0el8ieCf47F/yPNo6rVYx+0cY8bG/2JzZisP2ymMLHZ8UT);",
+          "size": [
+            40,
+            32
+          ],
+          "roles": {
+            "port_1": [
+              0.0,
+              0.375
+            ],
+            "port_2": [
+              0.996,
+              0.375
+            ],
+            "port_3": [
+              0.5,
+              1.0
+            ]
+          },
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=threeWay"
+        }
+      },
+      "drawio": "shape=mxgraph.pid2valves.valve;valveType=ball"
+    },
+    "SMP": {
+      "symbol": "SAMPLE_VALVE.needle",
+      "style": "shape=stencil(tVPLDsIgEPwarsaCMd59/IbBdmuJCA1gq38vuG0smNZoNBxgdmd22QkQtrYVr4HQueJnIGxDKG24bGCvAArpE9TnWkwwirBCSOcIua0hd73WCH7oddYZfYJWFK6TCFWBES5k2ZawdakNHI2+qAJxzQMznM66Cbe6oq7rdIsQoTvkSqEG3GwZkbNpdlz5pXQutYVhwB+elyyFlDjjkDI2RG/fH6ZISv9kDMubCAdWrqU2Poj7oxehLONhJS3HXMgW8WCzxbQPq8/ob2z7xggD1vl3mqjSp+tD+JXY9g4=);",
+      "size": [
+        32,
+        20
+      ],
+      "inline": true,
+      "roles": {
+        "inlet": [
+          0.0,
+          0.5
+        ],
+        "outlet": [
+          1.0,
+          0.5
+        ],
+        "actuator_air": [
+          0.5,
+          0.07
+        ]
+      },
+      "drawio": "shape=mxgraph.pid2valves.valve;valveType=needle"
+    },
+    "CV": {
+      "symbol": "CHECK_VALVE.swing",
+      "style": "shape=stencil(lVNdj8IgEPw1vDYtix999vRvGMT1SsTSAFb994Kr3tFLezF9KLM7M93ZUAYr38gOGS9beUIGX4zzXpoet6pBdYwoti5UFyXBhiAXBKXvUIWX1Gm5M0gdH5w94kXvw1Oi2wadDqkLawarg3X47ey53RPuZGKm08n2aagr6Z4fvmWI8Q1xjW5Hua8h3+TcWHziLP6xjoefAJT9d3ss3CxzhckReJ2Rq0Xx4RBe9hk+aGOUNdbFIr0fxoxDJdMzcB/LAHkIXk2niGPP8yB1US8mNVAWM5FrRLEcbksZ63F0HSns35U49CHew4FqeDVjif4UWN8B);",
+      "size": [
+        40,
+        24
+      ],
+      "inline": true,
+      "drawio": "shape=mxgraph.pid2valves.valve;valveType=check"
+    },
+    "PSV": {
+      "symbol": "SAFETY_VALVE.psv",
+      "style": "shape=stencil(vVTLDoIwEPyaXg3sgo+zj98wFYs0VkraivL3liyJQmK1ifG205mdzm4KDNe24o1gkNT8IhhuGIDlpXDdvuWq9QR47kYEIMGKYJYQ5LYRhaOzlhvJD2ros87os7jJoxtaZF0JI13P4pbhutRGnIy+1kfCDe+VfXXR/eXJnfpWMyDHbkiSE2SwI7mSdUg+UfvieROFfKW/TpEGU+QjcboKilOcZWP9PMYcI82TCPNF1K7z3+waJrZZOHE6j9N/fFCF0la8naOUSkXMguPlL4PRJmqE/w/ii+mX6Y/oT4HbBw==);",
+      "size": [
+        23,
+        40
+      ],
+      "inline": true,
+      "roles": {
+        "inlet": [
+          0.402,
+          1.0
+        ],
+        "outlet": [
+          1.0,
+          0.623
+        ],
+        "pilot": [
+          0.364,
+          0.645
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.valves.safety_psv_1"
+    },
+    "PSE": {
+      "symbol": "RUPTURE_DISC.std",
+      "style": "shape=stencil(jVJdD8IgDPw1PC7ZQE189uNvmOrqRpxACnPbv5elM8rU6Fuvdz04ilAbX4NDIXMDVxRqK6Sk1oWW8FBqf4owch0TxZJhzVDlDME7PAXu3YA0HBtkxgeyF+x0GaYRbWokHUZW7YTanC1hRbY1JWMHo3KsrvY23qrnuemkgdGCkZB71jbafNXK1UycGj8i/eU8E79Zx+IZgLO/0t/CLRLXuSlQXEJOk3bNLA0J7DPotc/IBgjamuQdGqAKs+iSnRuoEsp3iO6lXUxun6719jQ/wsZivtzY4s+mdnc=);",
+      "size": [
+        15,
+        30
+      ],
+      "inline": true,
+      "drawio": "shape=mxgraph.pid.fittings.rupture_disc"
+    },
+    "PCV": {
+      "symbol": "REGULATOR.self_acting",
+      "style": "shape=stencil(tZPdboMwDIWfJpdUkDD6AF33GpULBqKlBDnhZ2+/oASNMA1t03bn43y2jwlh4mJa6JHxtIMHMvHMOO8JjRkIb4TVUMquuY2gRsdwh02eyVMvWy9F7iWYHkvrcyOQhLsKdcaSfsVJVjaUyK5FknY5FVcmLrUmbEgPXeV1Dwu5RA+9DE9nXxcGv3mVZV4y/uJhJbsNnGUnEfPnQz5uzsUOLpU2uE244MNnLZXya26Rr/bI41npn+6xa75ez78s8lNvn/hih0devu/j6bApUOkkBbZYLVDAwweaE5ilSUhbsFJ30dUooAYT1yepFTTRkZkQ+006/JTrwudTcejtN7fhgv2LcSn/mMX1HQ==);",
+      "size": [
+        40,
+        34
+      ],
+      "inline": true,
+      "roles": {
+        "inlet": [
+          0.0,
+          0.5
+        ],
+        "outlet": [
+          1.0,
+          0.5
+        ],
+        "pilot": [
+          0.283,
+          0.5
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.valves.pressure_reducing_valve"
+    },
+    "STR": {
+      "symbol": "STEAM_TRAP.std",
+      "style": "shape=stencil(hVLtDsIgDHwafi6Z8Ag636PZuo2IKyno8O0FWTT1I2YJa++4awsosw8zeFS6nZU5KK11m5ecrjKF4LGPFRttwqHCITKdcLVD3OR2mZFtLKzplNmPxDgxXZah5uic9aHUS1Ww+d9E9lZctnbcnK1ztfwT8lDaKNGZrj9r7IQNcJ8pToJrWe5tUwPJhoYpQrS0CFsHPGGTfZrRwSSosCL6TzjJ8b721TsKr8ly8BquTN6TI87a+n/olTY7KN+fU8rB+61kqD4D090B)",
+      "size": [
+        20,
+        20
+      ],
+      "inline": true,
+      "roles": {
+        "inlet": [
+          0.5,
+          0.0
+        ],
+        "outlet": [
+          0.5,
+          1.0
+        ],
+        "bypass_in": [
+          0.0,
+          0.5
+        ],
+        "bypass_out": [
+          1.0,
+          0.5
+        ]
+      }
+    },
+    "SR": {
+      "symbol": "STRAINER.basket",
+      "style": "shape=stencil(rVTbcoMgEP0aH80gJo3vafobnY2uyoSIAzTavy/O6lQwmmamb3s5HM5ygCg9mRpajDhr4IZR+h5xfgFzRftprAbRoHYV1+6ol75RWo8ppxRMi7ml2h20gItE6jgWdcVOFHZcIpoatbBDNz1H6alUGiutvpqC8hYG5BDd1H0Q1tM6RnzflCXjxhH/ILB0UtfAfB+AfeZppr9RB+gn3IHqbJP6uOPbcJ+bZ7vsFfpwzhDtgt/DJ9/m7TVjQtVsU8RC9IvwBR507lI94hM24XVgZx9DL0yslQUrVONtLkFXGDumuJRQeS3TIbazcjKyPZ59oS6XyuDqIZdCyuVBF2BqLFxlDOb7eiBHZFE3rjxFJMIVwju8Zl6SePr3m2YE4CdWHH0fsn+1gXk28MO2sOBOHTZnfvIMHrrDlhzhv+ZK9NWm5x8=);",
+      "size": [
+        36,
+        32
+      ],
+      "inline": true,
+      "roles": {
+        "inlet": [
+          0.0,
+          0.563
+        ],
+        "outlet": [
+          0.991,
+          0.563
+        ],
+        "drain": [
+          0.5,
+          1.0
+        ],
+        "vent": [
+          0.815,
+          0.0
+        ],
+        "pressure_tap": [
+          0.207,
+          0.098
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.piping.basket_strainer"
+    },
+    "RO": {
+      "symbol": "ORIFICE.restriction",
+      "style": "shape=stencil(lVLRDoIwDPyavRLTafYBiL9hKhRZhG0ZE/Tv3VKMQkKUt17verl2EzLvG3QkYGewIyGPAsB6XeuSzq7FEBmI5MiMYtQwgj1D7B2VgXsDeo2Xdhrrg7c3GnUVphFtGvI6JFYWQua19XT19m4qxg6TMlWdHVKqB8/t2O85QwJOrG21WdWqDBbqubPa4Kx+OMfiswDv/k2vLSezw4YQS/X7Ff5NEYvl1WOLf4EsXg==);",
+      "size": [
+        7,
+        24
+      ],
+      "inline": true,
+      "roles": {
+        "inlet": [
+          0.022,
+          0.148
+        ],
+        "outlet": [
+          0.999,
+          0.148
+        ]
+      },
+      "drawio": "shape=mxgraph.pid.fittings.orifice_plate"
+    },
+    "FX": {
+      "symbol": "FLEXIBLE.hose",
+      "style": "shape=stencil(lZLdDoIwDIWfZpcmbsVErhFfw0wdsgiMjB/x7R05C8oSAt717Gt72maMkiaXtWJiX8lSMToxIbJCDfpaqEtuGkeEgy+QaA+ZQ/IjpGxqdWvx1kurpSsGaVprnuql760v0VWurG5HSimjJDNWPazpqjt0LcfMMSpNP441oM4bv6EIiokzcgtdLebyQ5A8bxz90zlaae2C7wLY/RdvWy4Omt46i2QO7o/+9nLHoQfhhxKei4AT9ORG2+xCPx7P/SjwmzgFN1vwW7mZC8I/4p7waSn9AA==);",
+      "size": [
+        40,
+        18
+      ],
+      "inline": true,
+      "variants": {
+        "bellows": {
+          "style": "shape=stencil(rZTZDoIwEEW/pq/GLoA+u/yGqVKlLi0pCPj3FgcXSKRO4ttM5/Z0bnJTwhdFJnNF2NTIiyJ8SRhTTS5Noa3ZHK02pT/x4xpmYgptBi2NoZVFrnYlnFXSabk9K5gUpbMnVeu07K5okymnH1S+Inyxt04dnL2aFPpctsq2utiqXayBe93Dt15H2Bq0Z22+ap9LvsR9sMCQRQDti7cB8P45/s2cGF1hhtBS2vc2icblAsNOUGyUR8Zx7BjDnqPYnCHYYtzkX9JBGSIeAfEgHzTCBSRET3B0nNFBRsL0GEWf4+iDmAToIuA0EBRfDL9NfwQ/OV/dAQ==);",
+          "size": [
+            40,
+            16
+          ],
+          "drawio": "shape=mxgraph.pid.piping.expansion_joint"
+        },
+        "damper": {
+          "style": "shape=stencil(rZTZDoIwEEW/pq/GLoA+u/yGqVKlLi0pCPj3FgcXSKRO4ttM5/Z0bnJTwhdFJnNF2NTIiyJ8SRhTTS5Noa3ZHK02pT/x4xpmYgptBi2NoZVFrnYlnFXSabk9K5gUpbMnVeu07K5okymnH1S+Inyxt04dnL2aFPpctsq2utiqXayBe93Dt15H2Bq0Z22+ap9LvsR9sMCQRQDti7cB8P45/s2cGF1hhtBS2vc2icblAsNOUGyUR8Zx7BjDnqPYnCHYYtzkX9JBGSIeAfEgHzTCBSRET3B0nNFBRsL0GEWf4+iDmAToIuA0EBRfDL9NfwQ/OV/dAQ==);",
+          "size": [
+            40,
+            16
+          ],
+          "drawio": "shape=mxgraph.pid.piping.expansion_joint"
+        }
+      },
+      "drawio": "shape=mxgraph.pid.piping.flexible_hose"
+    },
+    "SG": {
+      "symbol": "SIGHT_GLASS.std",
+      "style": "shape=stencil(lVPbEoIgEP0a3gXSqWez32goUZjwMkBafx/M2iQ0Wr7t2XM4uwsLorkRrOeIJC1rOKJHRIiRtbDnWjFjHHLUCHmaARQA8R4gMz2/WsgNTEt2URwYY3V346Ms7XREtoJraT1LC0TzqtO81t29LQH3zCt91HSDb+oB5xLwe059AELkBFol20UtTiNxaPwe6S/nSPzDOuzjsOqM18WhMck2ONN1sQs+dw7PNae5UrI3y43iYD9wtB9ZVKySSn3XWHpzvAtKpatjem7eF902pwviVXQp+Bm0eAE=);",
+      "size": [
+        36,
+        18
+      ],
+      "inline": true,
+      "drawio": "shape=mxgraph.pid.fittings.viewing_glass"
+    },
+    "TV": {
+      "symbol": "CONTROL_VALVE.globe.diaphragm",
+      "style": "shape=stencil(tVTRboMwDPyaPFKVhHbtc9f+RuWCgWgpQU4G7O8X5kxr0FpNmioeyPku9jmRI9TBtdCjkOsOrijUq5ByADPguTH2gudKQ98SNNcQD6KRFcWaYZtCcD2W/jsJabgYZMZ5sm846srHLbprkbSfWXUU6lBbwobse1cx7mFWzqurHWZ7E++TsdQHwzxCIU+sNrq7r5Yvq91CHxY/pdjlLX3Pxu6xC6AyQIriXDJNUb5lOGUwaZeR9eC17ZiLmQxQg1lIk9UGmoRyI2J/E85jNkZKPnZWGuvw7gHU2pi/H8LiKjar7T8vI9Wn8uKZnRRPbqV4Qi8OhgTPqtIaSyHI/69aQqoc5m9REo3RvbvxGJrepF2plUqmfp8M/X6R8HeXhM6H0V70tpz2EOJnSB0/AQ==);",
+      "size": [
+        40,
+        40
+      ],
+      "inline": true,
+      "variants": {
+        "butterfly": {
+          "style": "shape=stencil(nVTRcoMgEPwaHnUiaJL3NP2NzMWcypSIcxBN/r5Y6DTQxrQdH2TZZVk5DyZ2poMBGV/1cEYmXhjnI6gRD8eLtUiNuh1OEoaOoD07zgknrypXHnYxBDNgbT+NSMJRoWeMJf2GkzzZsET2HZK0Myv2TOwaTdiSvvQnjweYlfPorMc54tWv42Grm4dFgIy/erWS/WM13+TbRO8GX1v5lPf0oxjb5RRAtYMUxAX3NAX52sNrBldpMtIWrNS954KTAmoxczZZo6CNKDMhDnfTRXDzSPDlZLXSBh8eQCOV+v0hJKWo8vViMWJ5mSaLvcs/mpdP3P9Z53XkKjaLGUQZZ95+y/wkhYExwnM5aq00uUn//jBmXBQwP4k7KiUHcxeo2ORV3ABVLqJGrqI+rhLDn38HQmNdtybflTawm/K3i9i/Aw==);",
+          "roles": {
+            "inlet": [
+              0.0,
+              0.696
+            ],
+            "outlet": [
+              1.0,
+              0.696
+            ],
+            "actuator_air": [
+              0.5,
+              0.087
+            ]
+          },
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=butterfly;actuator=diaph"
+        },
+        "ball": {
+          "style": "shape=stencil(tVTbboMwDP2aPFKVhHV979rfqFwwEC0lUZIB+/sFOd0IGtWkiTcfnxP7ODcmTq4Fg4zvO7gjE2+M8x5Uj9cbKHWtJJjWQnMP6aAZSFDsCbYpBGew9I8aVsJNITHOW/2Og6x8XCK7Fq30EyvOTJxqbbGx+qOrCBuYlFN01/3kbqR1PLb6JJhHyPiF1Ep262r+ujsu9CH4aUUu5/SajeNzF2DLAG0U55xoG+UHgmMGo3SZ1R681B1xsZIC22AWymS1giah3IBoZuk8ViMk+HNnpdIOVzeglkr9fRMWR/GyO/zzMFJ9Ki+2nKTYeJRig1lQKWncrElepKbyh6khvYZtCr8L/t4mBMu3GVL0Z4jzFw==);",
+          "roles": {
+            "inlet": [
+              0.0,
+              0.696
+            ],
+            "outlet": [
+              1.0,
+              0.696
+            ],
+            "actuator_air": [
+              0.5,
+              0.109
+            ]
+          },
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=ball;actuator=diaph"
+        }
+      },
+      "roles": {
+        "inlet": [
+          0.0,
+          0.696
+        ],
+        "outlet": [
+          1.0,
+          0.696
+        ],
+        "actuator_air": [
+          0.5,
+          0.109
+        ]
+      },
+      "drawio": "shape=mxgraph.pid2valves.valve;valveType=globe;actuator=diaph"
+    },
+    "PV": {
+      "alias": "TV"
+    },
+    "FV": {
+      "alias": "TV"
+    },
+    "LV": {
+      "alias": "TV"
+    },
+    "XV": {
+      "symbol": "ON_OFF_VALVE.ball.piston",
+      "style": "shape=stencil(tVTLbsMgEPwarpZ5xGnPafobEUlIjUoMAmq3f18QsZvFcpFb5cayszszywPRnWu5EYjUHb8KRF8QIT1XvTgcuVIHI53XXdgLgCFlWZ3CFobcGXHyYwMr+VGJlHHe6ncxyLO/lciuFVb6mKV7RHcXbcWb1R/dOcWGR2RcXXUfpX2mOnKj+krhc7VJMSKvCa5ktwwn2+opw4fFD1eSeZ+20dDUDlPQDoOhYAaGgknGdJFKzQmWjGZURaPbArzgc3HesG8zmx+UweoCHHaneNQ56aa/9qc0K2CzgoyBrWVoigx/HCUcDd5UzT+vLsRD+HgQE/iktBOLLtbdTfZgK+wBXoRS0rj7B8agKDyKGuD7XfecwyL/ysJW+l/p/hs=);",
+      "size": [
+        40,
+        40
+      ],
+      "inline": true,
+      "variants": {
+        "three-way ball": {
+          "style": "shape=stencil(tVNBDoMgEHwNdwRrvFv7D1PXSkrFgK36+0KWVjE2qU29kJ3dYWZCWMIzUxctEEZrwo+EsTi1h4W9hxRhYVo4d9irxAAltk2n1RV6UXb+umhq0KJzU54TnlVKw0Wre1Mi1k6F0QHZEUOZESENrKMEoVeOcHryukJKNH+32sKFcNVNPWAyecmOazpSNJ+pLJ1TbTFZfOm90PvVOqSGTJ7MmWepDKxH3vBk8S654/2DLz5UnP4luJ+tq24LDlKK1swTH8IYPNwBum0HbLHcONvCFef5Ew==)",
+          "size": [
+            40,
+            48
+          ],
+          "roles": {
+            "port_1": [
+              0.0,
+              0.583
+            ],
+            "port_2": [
+              0.999,
+              0.583
+            ],
+            "port_3": [
+              0.5,
+              1.0
+            ],
+            "actuator_air": [
+              0.5,
+              0.0
+            ]
+          }
+        },
+        "three-way globe": {
+          "style": "shape=stencil(tVRbDoIwEDxN/6FtSP993IPAKo2VkhYFbm/rVqUEoxgJCezsDjMDYSFsY6u8AUKTirAtoZQLd3KwCzBBmNsGihZ7B9lDiW3bGn2CTpZtuF3WFRjZ+inbEbY5aANHoy91idh4FZr0yE4pygwIk8g6zRAG5RSn+6ArlULzZ6vJfQhfnfUVXiYP2WFOR8n6PZWKMdUVL4svvSd6v1rH1JjJsjGzUNrCfOQFr4yvkpuvH3zyQXHxl+BhNq+6LLhvFVpp4+TwepcklKW5P8bKoJRs7Pjpsjgyj/ZFROsiPmyLK6a76Vr4M2C7Gw==)",
+          "size": [
+            40,
+            48
+          ],
+          "roles": {
+            "port_1": [
+              0.0,
+              0.583
+            ],
+            "port_2": [
+              0.999,
+              0.583
+            ],
+            "port_3": [
+              0.5,
+              1.0
+            ],
+            "actuator_air": [
+              0.5,
+              0.0
+            ]
+          }
+        },
+        "butterfly": {
+          "style": "shape=stencil(nVTbcoMgEP0aXh25eOlzmvxGhiRrZUrEAWKavy8WbQMZQ834IAtnz9k9uiC6MS3vAZG842dA9B0RMnA5wP5wsRZ0I2/7XhirOnfgUFcPYbkP2zDkpoejnVm04AcJ/sRYrT7hKk52ShFdC1rY8ZRuEd00SsOHVpfu5OOej8hxdVbDWN+XzyOT1M2Hb1nhY0R2Hi5FtwwnVVZHeLf40/Jl3h/rsaFfOkwDOhyYgllgCiaRUiOkfBRYajSSSjZaJeCJPhf9DnnLDD8tg+UJeMhO8VznlFBn5VN+SqME+pAQKbC1CmVS4UUrQ2twkSgkhM/GLrTJVpKzBPuLLZahc9Vzp1lYc73WaMMHiAfsqKTSbtO/f4iR+834+ETsIKXozf3IVdGnJ0VGgxEvggkv/jXgGtz1qSHqK77v3Ja/ien2Gw==);",
+          "roles": {
+            "inlet": [
+              0.0,
+              0.691
+            ],
+            "outlet": [
+              1.0,
+              0.691
+            ],
+            "actuator_air": [
+              1.0,
+              0.152
+            ]
+          },
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=butterfly;actuator=singActing"
+        },
+        "solenoid": {
+          "style": "shape=stencil(tVTBjsIgEP0ark2Bant33d8waHFLFksDterfSwNYhm5jk403ZuYNb94wDKI707COI5K37MIR/UKEDEwO/HBkUh6MkrxVorZeC7m5eJE7s4EmMx0/9eEKLdhRchcxvVa//Cbq3qeItuFa9GOU7hHdnZXmP1pd29rZHRuR4+mihrG4u8sjnurhTLxxJiLfDi1Fu4wmZVYleHuYqFyVcViPel7XYQLJQU/wFvQEFwnTWUg5JzBsgHbUKHv11DCcpRcutqgAVRZZ2qPTVTs89gnUJwQ7ZNxJkBY8D5JC6AziPZu3vFGO91SQl9CUt0x5I0ioJF8hOCXGdKa5hMwRgsIHfxHjGfHb6TK9nfs1j5qOfbb95+BDPISH/zw1UCrDF4X9PdlLSooPSyk+oIVLKToTkWD4x+zvrOAyIHAZkFXLwB7SPWhdbj3T/RM=);",
+          "roles": {
+            "inlet": [
+              0.0,
+              0.696
+            ],
+            "outlet": [
+              1.0,
+              0.696
+            ]
+          },
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=ball;actuator=solenoid"
+        },
+        "motor": {
+          "style": "shape=stencil(tVTbjsIgEP0aXhsL1Muz6/6GQR0tkZYG2Kp/L82IFrResvFtDnPmdhggbG5L0QCho1pUQNgPobQVqoXlTjhYVtpp44+8/4BOPkJYxlDYBtYuxBspVgrQY53RezjIjbuEyLoEI13nZQvC5lttYGf0X71B3IiO2VmVbrvOjhhHL6VOCPMJQkJ/ka1kPcymk2ya8L1xK4Vd9t2glGxsL2NO4/qRLPk4kiXAa7atVOq+hhVtjHta+dQ3zfKMJwmHVAqVQ5fsqUoJu/hE0ln2gs4/yc2ft/3isgxYv6jwjkDJFhXZ+J97FPNjengeV/JaaQuDgz3ekqFJ+JdH4V+YxRvpe/dH+AexxRk=);",
+          "roles": {
+            "inlet": [
+              0.0,
+              0.696
+            ],
+            "outlet": [
+              1.0,
+              0.696
+            ]
+          },
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=gate;actuator=motor"
+        },
+        "ball": {
+          "style": "shape=stencil(tVTLbsMgEPwarpZ5xGnPafobEUlIjUoMAmq3f18QsZvFcpFb5cayszszywPRnWu5EYjUHb8KRF8QIT1XvTgcuVIHI53XXdgLgCFlWZ3CFobcGXHyYwMr+VGJlHHe6ncxyLO/lciuFVb6mKV7RHcXbcWb1R/dOcWGR2RcXXUfpX2mOnKj+krhc7VJMSKvCa5ktwwn2+opw4fFD1eSeZ+20dDUDlPQDoOhYAaGgknGdJFKzQmWjGZURaPbArzgc3HesG8zmx+UweoCHHaneNQ56aa/9qc0K2CzgoyBrWVoigx/HCUcDd5UzT+vLsRD+HgQE/iktBOLLtbdTfZgK+wBXoRS0rj7B8agKDyKGuD7XfecwyL/ysJW+l/p/hs=);",
+          "size": [
+            40,
+            40
+          ],
+          "roles": {
+            "inlet": [
+              0.009,
+              0.691
+            ],
+            "outlet": [
+              0.987,
+              0.691
+            ],
+            "actuator_air": [
+              0.996,
+              0.17
+            ]
+          },
+          "drawio": "shape=mxgraph.pid2valves.valve;valveType=ball;actuator=singActing"
+        }
+      },
+      "roles": {
+        "inlet": [
+          0.009,
+          0.691
+        ],
+        "outlet": [
+          0.987,
+          0.691
+        ],
+        "actuator_air": [
+          0.996,
+          0.17
+        ]
+      },
+      "drawio": "shape=mxgraph.pid2valves.valve;valveType=ball;actuator=singActing"
+    },
+    "FE": {
+      "symbol": "FLOWMETER.magnetic",
+      "style": "shape=stencil(jVLREoIgEPwaXhuBasZnq99oSE9lQnCAtP4+CBsFJ6c39nZvb+FAtDAt6wGRTLIOED0hQmqhxmvHGgmWlw47cgwMzQJsY8hMD6UNtYFpzm4CAmOsVncYeWWnFi5b0Nx6lp4RLWqlodHqIauAtTci2TOoJ/9XhLazIHKZnLkQYfyyatgQ40VAZz0Hxbt9Ytgzz/lTpz4mU8g8Cklw0ia4/CnON7X4EInxcVP9HfyXdSJehXaH+brrV9RgrFtc0pHu0pXC56LnNw==);",
+      "size": [
+        30,
+        30
+      ],
+      "inline": true,
+      "variants": {
+        "coriolis": {
+          "style": "shape=stencil(tVPLTsMwEPwaH4MSW0B7LuU30JJukhWuHa1NE/4eRzZqbInwErednfHsSxbq4AYYUcjawBmFehBSdtpOT61lsppcwIGcIqPqCIccghux9TF3ASZ41hgZ59m+4EQnn56QGZDJL6w6CnXoLGPP9tWcIubFSNZzVCf/twxt9yLkY3ImrWP5dXaEpZMlOtsLXiuprFJzW5hpMivx/vfifaEFbgPkpL2LLCdxMp4rmMlVbD14siZbhgbusQouVaehzyg3IY6rdJPcIvqAn/SVz1CIv5hY3m+rQ3A9w/dP1MifNFGq683Fq3zx8uY/V9/stlsrBtn9aZshKP9YSMVPr47v);",
+          "drawio": "shape=mxgraph.pid.flow_sensors.coriolis"
+        },
+        "vortex": {
+          "style": "shape=stencil(nZLREoIgEEW/htdGIat3q99oSNdkQnCA1P4+GGgUmpymt7271z0XEJFSt7QHhDNBO0DkiDBuuBwvg1QGJqvsaPR9knnZxpLqHirjewNVjF45+Ik2St5hZLUJnzDRgmLGTckJkbKRCm5KPkTttXKLcDZ5d9j/jNR6FoTPYTPj3OOX3Z66JK7q5AAzaR+RDskuzsRXr6tXzPk2cudF4q641FFCW8whPw8AnLNeLwG7TRGHf+twUUV0Tyn/BwLOE8KM/BNhi/Thbcv/h+T0Ag==);",
+          "drawio": "shape=mxgraph.pid.flow_sensors.vortex"
+        },
+        "oval gear": {
+          "style": "shape=stencil(jZHBDoIwEES/pnfoouGO+BumygKNlZJtBf17S5ZEl4N668y087atgir0ZkSls8HcUMFBad06P5/8ZNypQ0PJSOnMEWQse5Z5ydKEES+RvcmQNWeHnIRI/oqzbeJ6xA49ko1LCrWCqvWEHfn70LCmpUhnD9694p5CfZ9F6ePabJ1j/KeLztkx4BsBArETiLwQiC3hj/Z8L+q1qC/lBYqf9Wmxfa9k8Q9C/QI=);",
+          "size": [
+            30,
+            18
+          ],
+          "drawio": "shape=mxgraph.pid.flow_sensors.positive_displacement"
+        }
+      },
+      "drawio": "shape=mxgraph.pid.flow_sensors.magnetic"
+    },
+    "CALC": {
+      "bubble": "plc"
+    },
+    "TEE": {
+      "symbol": "JUNCTION.tee",
+      "style": "shape=stencil(jZBRDsIgDIZP0/dJk11gznsQ6YRMgQC6eXvBYjaMD76Q/u3Xvy2AQ9TSE4hOAx5BiIPIT5ZLK2X0dE6cm8xKitMxBTfTYlSq7cZqCiaVKo6Aw+QCXYK7W8Xay0KW6OYeZezKfR37PVn1b3Vi8GrsDvws9ItsLft/LVuwDqhkDraV+dp97fu8nOL/xPEF);strokeWidth=2",
+      "size": [
+        12,
+        12
+      ],
+      "nozzles": [
+        [
+          "RUN_A",
+          0,
+          0.5
+        ],
+        [
+          "RUN_B",
+          1,
+          0.5
+        ],
+        [
+          "BRANCH",
+          0.5,
+          1
+        ]
+      ],
+      "fitting": true
+    },
+    "RED": {
+      "symbol": "FITTING.reducer_conc",
+      "style": "shape=stencil(lZHBDsIgDIafhvtCL97nfA2DrHONDJbCpr69kC5x7GDirf//fw1tUdDG0cyodOPNhArOSmvGfrHIVxu8RZ+YbDYz8ZQYGpFjLU2c0SbxVsNkbg4liYnDA5/Up62F/IhMqaTQKWiHwHjnsPhe9GwKWaoprGW2l/RtL70rpfRFWEd+x0INn/6BS/2DrmE4zmFdiLg3cvHdaCDn5CAH5HiEbMnXQPcB);",
+      "size": [
+        30,
+        30
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0,
+          0.5
+        ],
+        [
+          "OUT",
+          1,
+          0.5
+        ]
+      ],
+      "fitting": true,
+      "variants": {
+        "eccentric": {
+          "style": "shape=stencil(pZFBEsIgDEVPw76CN6j1Gg7SVDJS6ATa6u2FSdW2Czfu8v9/GZIgVB2tHkDIyusehDoJKQna0QBdwBjwidBkLwMzp6piaVmWukgdBzCJvUkT6qsDTmKicIcZ27S0oLdAmEqqGqHqLhDcKIy+ZT3oQpaqD1MZ7cF9y8PPjRLyzKxDv2LVH/Dh+JPewu/9P7BxIcLayMV3ow6d44PskP0RssU/o5oX);",
+          "size": [
+            30,
+            22
+          ],
+          "drawio": "shape=mxgraph.pid.piping.eccentric_reducer"
+        }
+      },
+      "drawio": "shape=mxgraph.pid.piping.concentric_reducer"
+    },
+    "CAP": {
+      "symbol": "FITTING.end_cap",
+      "style": "shape=stencil(bZHdDoMgDIWfhksTlWTZvXPv0WlVMhRSmD9vP0jdJmY3pN9pOTkUISs3gEVR5hOMKORNlGUDNpxBWpivTANTcWEEZ7HxrM1ACh4aueM8mScuqvX7FTUNSMrHrqyFrDpD2JN5TS2zhTgZq9HMMcvK93L22xIS5Z1ngZqAtCYhaUtwzWBVLiPjwSszJUYaqMcsuGSdhj5puQXRHuRid/sX67OPb65GG4dHIRS/F3ZKa17QaeS8lCDx18j6DQ==);",
+      "size": [
+        8,
+        16
+      ],
+      "nozzles": [
+        [
+          "IN",
+          0,
+          0.5
+        ]
+      ],
+      "fitting": true,
+      "variants": {
+        "blind": {
+          "style": "shape=stencil(fVHbDoIwDP2avRrcYvwAxP8oUmRxsGWboH9vR73ATMge2nN6O+2EKkMHDoUsBuhRqJOQsjZ6aMgSOTFzZNQxkgVDCA4vkbkRvIbaIEdC9PaGk27iu0QPHXodU1RVQpWt9Xj19k5zZuwgZSavt2NS8+A6tTtwx+dKiJBnzialG9kfod90cn6TWOQyHGBc4VYbc7HGeiLZzm2FVHtIL+uOxmgXFnqKlZpi46T5Xmnyvz6PIdLhso3yWxLFf6qqFw==);",
+          "size": [
+            7,
+            20
+          ],
+          "roles": {
+            "process_connection": [
+              0.499,
+              1.0
+            ]
+          },
+          "drawio": "shape=mxgraph.pid.piping.blank"
+        }
+      },
+      "drawio": "shape=mxgraph.pid.piping.cap"
+    }
+  },
+  "signal_style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;dashed=1;dashPattern=6 3;strokeColor=@instrument;strokeWidth=1;endArrow=blockThin;endFill=1;endSize=4;fontSize=6;fontColor=@instrument;fontFamily=Liberation Sans;labelBackgroundColor=#ffffff;",
+  "tap_size": 6,
+  "tap_style": "ellipse;aspect=fixed;fillColor=#000000;strokeColor=#000000;fontFamily=Liberation Sans;fontSize=5;fontColor=#555555;verticalLabelPosition=bottom;verticalAlign=top;resizable=0;rotatable=0;connectable=1;",
+  "nozzle_closed": "fillColor=#1a1a1a;",
+  "drive_style": "edgeStyle=elbowEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#1a1a1a;strokeWidth=0.5;",
+  "power_style": "edgeStyle=elbowEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;dashed=1;dashPattern=8 3 2 3;strokeColor=#1a1a1a;strokeWidth=0.5;",
+  "mount_style": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;strokeColor=#000000;strokeWidth=0.75;",
+  "mount_style_instrument": "edgeStyle=orthogonalEdgeStyle;rounded=0;html=1;endArrow=none;startArrow=none;dashed=1;dashPattern=6 3;strokeColor=@instrument;strokeWidth=0.75;",
+  "line_style": "edgeStyle=orthogonalEdgeStyle;rounded=0;orthogonalLoop=1;jettySize=auto;html=1;endArrow=none;startArrow=none;jumpStyle=arc;jumpSize=8;fontFamily=Liberation Sans;fontSize=7;labelBackgroundColor=#ffffff;",
+  "terminal_style": "shape=step;perimeter=stepPerimeter;size=0.2;html=1;whiteSpace=wrap;fontFamily=Liberation Sans;fontSize=7;strokeColor=#1a1a1a;fillColor=#f2f2f2;spacingLeft=4;"
+}

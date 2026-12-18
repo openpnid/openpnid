@@ -1,0 +1,14 @@
+<!-- OpenPnID symbol "pump_peristaltic": peristaltic (hose) pump: the casing on its stand, the hose and the rotor with three rollers.
+     Drawn from ISO 10628-2 (pumps).
+     Units: px of the symbol (43 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pump_peristaltic" w="43" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="9" y="41"/><line x="5" y="50"/><line x="38" y="50"/><line x="34" y="41"/></path><stroke/>
+    <ellipse x="0" y="2" w="43" h="43"/><fillstroke/>
+    <path><move x="6" y="23.5"/><arc rx="15.5" ry="15.5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="0" x="37" y="23.5"/></path><stroke/>
+    <ellipse x="18.5" y="20.5" w="6" h="6"/><stroke/>
+    <ellipse x="17.5" y="8.5" w="8" h="8"/><stroke/>
+    <ellipse x="27.03" y="25" w="8" h="8"/><stroke/>
+    <ellipse x="7.97" y="25" w="8" h="8"/><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,61 @@
+%%{init: {"theme": "neutral", "er": {"layoutDirection": "TB"}}}%%
+erDiagram
+  typical ||--o{ typical_object : "oggetti master (ruolo)"
+  typical ||--o{ typical_port : port
+  typical |o--o{ equipment : "istanza (typical_code, n)"
+  behaviour ||--o{ sub_equipment : comportamento
+  equipment ||--o{ equipment_state : attraversa
+  plant_state ||--o{ equipment_state : ""
+  sub_equipment ||--o{ setpoint : "has_setpoint"
+  plant_state ||--o{ setpoint : "per stato"
+  sub_equipment ||--o{ alarm : "has_alarm"
+  plant_state ||--o{ alarm : "per stato"
+  sub_equipment ||--o{ threshold : "has_threshold"
+  plant_state ||--o{ threshold : "per stato"
+  sub_equipment ||--|| control_loop : controller
+  sub_equipment ||--o{ control_loop : "pv"
+  control_loop ||--o{ loop_output : uscite
+  sub_equipment ||--o{ loop_output : attuatore
+  sub_equipment ||--o{ interlock : "bersaglio (can_be_interlocked)"
+  interlock ||--o{ interlock_term : "logica: gruppi AND, termini OR"
+  sub_equipment |o--o{ interlock_term : "allarme / soglia / switch / on-off"
+  plant_state |o--o{ interlock_term : "state:X"
+  interlock |o--o{ interlock_term : "IL-x come termine"
+  project_user ||--o{ rasci : "R A S C I per deliverable PDP"
+  cell ||--o{ unit : contiene
+  unit ||--o{ equipment : contiene
+  equipment ||--o{ sub_equipment : contiene
+  unit ||--o{ sub_equipment : "unit del tag"
+  unit ||--o{ tag_sequence : contatore
+  equipment_model |o--o{ sub_equipment : modello
+  sub_equipment ||--o{ component : contiene
+  sub_equipment ||..o{ attr : "owner (polimorfico)"
+  equipment_model ||..o{ attr : "owner (polimorfico)"
+  component ||..o{ attr : "owner (polimorfico)"
+  unit |o--o{ stream : "from/to BFD"
+  terminal |o--o{ stream : "from/to"
+  equipment |o--o{ stream : "from/to PFD"
+  stream ||--o{ stream_value : "valori registrati (PFD)"
+  operating_case ||--o{ stream_value : "per caso"
+  stream_property ||..o{ stream_value : "proprietà, uom"
+  stream ||--o{ stream_composition : composizione
+  operating_case ||--o{ stream_composition : "per caso"
+  substance ||--o{ stream_composition : "frazione massica"
+  equipment ||--o{ utility_consumption : consuma
+  utility ||--o{ utility_consumption : "di cosa"
+  operating_case ||--o{ utility_consumption : "per caso"
+  diagram ||--o{ diagram_node : "layout iniziale"
+  pipe_class ||--o{ pipe_class_dn : "tubo per DN (0.11)"
+  pipe_class |o..o{ line : "classe (0.11)"
+  line_service |o..o{ line : "servizio: stile"
+  sub_equipment |o--o{ line : "from/to bocchello (TEE, RED, equipment)"
+  terminal |o--o{ line : "from/to limite di batteria"
+  equipment |o--o{ line : "from/to porta di istanza"
+  stream |o--o{ line : "valori suggeriti (x frazione)"
+  line ||--o{ line_value : "valori per caso"
+  operating_case ||--o{ line_value : "per caso"
+  line ||--o{ line_inline : "oggetti in linea (valvole)"
+  sub_equipment ||--o{ line_inline : "appartiene alla linea"
+  line ||--o{ line_tap : "prese T1, T2… (0.13)"
+  sub_equipment |o--o| line_tap : "oggetto montato sulla presa"
+  sub_equipment |o--o{ sub_equipment : "montato sul bocchello di (0.13)"

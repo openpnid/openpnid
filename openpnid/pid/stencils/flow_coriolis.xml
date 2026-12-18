@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "flow_coriolis": Coriolis mass flowmeter: the meter body with the bent tube.
+     Drawn from ISA 5.1 and ISO 14617-6 (flow elements).
+     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flow_coriolis" w="30" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="30"/><fillstroke/>
+    <path><move x="3" y="15"/><line x="9" y="15"/><line x="9" y="9"/><arc rx="6" ry="5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="21" y="9"/><line x="21" y="15"/><line x="27" y="15"/></path><stroke/>
+    <path><move x="12" y="15"/><line x="12" y="10"/><arc rx="3" ry="2.5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="18" y="10"/><line x="18" y="15"/></path><stroke/>
+  </foreground>
+</shape>

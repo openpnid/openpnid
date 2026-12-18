@@ -1,0 +1,8 @@
+<!-- OpenPnID symbol "reducer_eccentric": eccentric reducer (flat side up).
+     Drawn from ISO 10628-2.
+     Units: px of the symbol (30 x 22, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="reducer_eccentric" w="30" h="22" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="30" y="0"/><line x="30" y="14"/><line x="0" y="22"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

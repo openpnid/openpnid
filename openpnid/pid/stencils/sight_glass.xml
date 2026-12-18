@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "sight_glass": sight glass on the line, between flanges.
+     Drawn from ISO 10628-2.
+     Units: px of the symbol (36 x 18, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="sight_glass" w="36" h="18" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="3"/><line x="0" y="15"/><move x="36" y="3"/><line x="36" y="15"/><move x="0" y="9"/><line x="10" y="9"/><move x="26" y="9"/><line x="36" y="9"/></path><stroke/>
+    <ellipse x="10" y="1" w="16" h="16"/><fillstroke/>
+    <path><move x="14" y="5"/><line x="22" y="13"/></path><stroke/>
+  </foreground>
+</shape>

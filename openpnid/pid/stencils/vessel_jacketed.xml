@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "vessel_jacketed": vertical vessel with dished ends and a heating/cooling jacket.
+     Drawn from ISO 10628-2 (vessels and tanks).
+     Units: px of the symbol (76 x 140, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="vessel_jacketed" w="76" h="140" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="9.1" y="18"/><line x="0" y="18"/><line x="0" y="122"/><line x="9.1" y="122"/><move x="66.9" y="18"/><line x="76" y="18"/><line x="76" y="122"/><line x="66.9" y="122"/></path><stroke/>
+    <path><move x="9.1" y="12.5"/><arc rx="28.9" ry="12.5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="66.9" y="12.5"/><line x="66.9" y="127.5"/><arc rx="28.9" ry="12.5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="9.1" y="127.5"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,101 @@
+id,symbol,quantity,description
+1,-,dimensionless,"No unit (ratio, count, index)"
+2,%,dimensionless,Percent
+3,% span,dimensionless,Percent of the instrument span (0-100 % of range)
+4,% rate,dimensionless,Percent of the rated value
+5,ppm,dimensionless,Parts per million
+6,ONOFF,state,"On/off state of an active device (0 = off, 1 = on)"
+7,°C,temperature,Degree Celsius
+8,K,temperature,Kelvin (also used for temperature differences)
+9,°F,temperature,Degree Fahrenheit
+10,bar(a),pressure (absolute),Bar absolute
+11,mbar(a),pressure (absolute),Millibar absolute (vacuum)
+12,kPa(a),pressure (absolute),Kilopascal absolute
+13,Pa(a),pressure (absolute),Pascal absolute (high vacuum)
+14,bar(g),pressure (gauge),Bar gauge (relative to atmosphere)
+15,mbar(g),pressure (gauge),Millibar gauge
+16,kPa(g),pressure (gauge),Kilopascal gauge
+17,psi(g),pressure (gauge),Pound per square inch gauge
+18,Pa,pressure difference,"Pascal (SI), difference or differential pressure"
+19,kPa,pressure difference,"Kilopascal, difference or differential pressure"
+20,MPa,pressure difference,"Megapascal, difference or differential pressure"
+21,bar,pressure difference,"Bar, difference or differential pressure (e.g. pressure drop)"
+22,mbar,pressure difference,"Millibar, difference or differential pressure"
+23,mmH2O,pressure difference,"Millimetre of water column, difference (e.g. filter or fan pressure)"
+24,g,mass,Gram
+25,kg,mass,Kilogram
+26,t,mass,Tonne (1000 kg)
+27,kg/h,mass flow,Kilogram per hour
+28,kg/s,mass flow,Kilogram per second
+29,t/h,mass flow,Tonne per hour
+30,g/h,mass flow,Gram per hour
+31,mL,volume,Millilitre
+32,L,volume,Litre
+33,m3,volume,Cubic metre
+34,m3/h,volume flow,"Cubic metre per hour, at operating conditions"
+35,L/h,volume flow,Litre per hour
+36,L/min,volume flow,Litre per minute
+37,Nm3/h,normal volume flow,"Normal cubic metre per hour (0 °C, 1.01325 bar(a)): not interchangeable with m3/h without pressure and temperature"
+38,kg/m3,density,Kilogram per cubic metre
+39,g/cm3,density,Gram per cubic centimetre
+40,g/L,density,Gram per litre (= kg/m3)
+41,kg/L,density,Kilogram per litre
+42,t/m3,density,Tonne per cubic metre (bulk density of solids)
+43,g/m3,mass concentration,Gram per cubic metre (e.g. dust or vapour in a gas)
+44,mg/m3,mass concentration,Milligram per cubic metre
+45,mg/Nm3,mass concentration,Milligram per normal cubic metre (emissions)
+46,% w/w,mass fraction,"Percent by mass (e.g. moisture, solvent content)"
+47,mPa·s,dynamic viscosity,Millipascal second (= cP)
+48,Pa·s,dynamic viscosity,Pascal second
+49,cP,dynamic viscosity,Centipoise (= mPa·s)
+50,P,dynamic viscosity,Poise (= 0.1 Pa·s)
+51,mm2/s,kinematic viscosity,Square millimetre per second (= cSt)
+52,St,kinematic viscosity,Stokes (= 1 cm2/s)
+53,cSt,kinematic viscosity,Centistokes (= mm2/s)
+54,mSt,kinematic viscosity,Millistokes (= 0.1 mm2/s)
+55,µm,length,Micrometre
+56,mm,length,Millimetre
+57,m,length,Metre
+58,DN,nominal size,"Nominal diameter of a pipe or nozzle (EN ISO 6708), a designation, not a length"
+59,Ra µm,surface roughness,Arithmetic mean roughness Ra in micrometres
+60,mm2,area,Square millimetre
+61,m2,area,Square metre
+62,m/s,velocity,Metre per second
+63,J,energy,Joule (SI)
+64,kJ,energy,Kilojoule
+65,MJ,energy,Megajoule
+66,kWh,energy,Kilowatt hour
+67,W,power,Watt
+68,kW,power,Kilowatt
+69,MW,power,Megawatt
+70,kVA,apparent power,Kilovolt-ampere (electrical apparent power)
+71,W/m2,heat flux,Watt per square metre
+72,W/cm2,heat flux,Watt per square centimetre (e.g. surface load of an electric heater)
+73,W/m2K,heat transfer coefficient,Watt per square metre kelvin
+74,m2K/W,fouling resistance,Square metre kelvin per watt
+75,W/mK,thermal conductivity,Watt per metre kelvin
+76,kJ/kgK,specific heat capacity,Kilojoule per kilogram kelvin
+77,kJ/kg,specific enthalpy,Kilojoule per kilogram
+78,N,force,Newton
+79,kN,force,Kilonewton
+80,N·m,torque,Newton metre
+81,A,electric current,Ampere
+82,mA,electric current,Milliampere (e.g. 4-20 mA signal)
+83,V,voltage,Volt
+84,V DC,voltage,"Volt, direct current"
+85,V AC,voltage,"Volt, alternating current"
+86,kV,voltage,Kilovolt
+87,Hz,frequency,Hertz
+88,rpm,rotational speed,Revolutions per minute
+89,s,time,Second
+90,min,time,Minute
+91,h,time,Hour
+92,d,time,Day
+93,°,angle,"Degree of angle (e.g. nozzle orientation, valve opening angle)"
+94,dB(A),sound level,A-weighted sound pressure level
+95,µS/cm,electrical conductivity,Microsiemens per centimetre
+96,mS/cm,electrical conductivity,Millisiemens per centimetre
+97,S/m,electrical conductivity,Siemens per metre (SI)
+98,mS/m,electrical conductivity,Millisiemens per metre
+99,µS/m,electrical conductivity,Microsiemens per metre
+100,pH,acidity,pH value

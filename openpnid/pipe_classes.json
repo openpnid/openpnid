@@ -1,0 +1,333 @@
+{
+  "_doc": [
+    "15P library of pipe classes (0.11, D2 of 2026-11-04). `openpnid pipeclass import A1 ...` copies a class into the project's piping_model.json ('pipe_classes'); the project copy is the one that counts. A user library lives in ~/.local/share/openpnid/pipe_classes/*.json (same format).",
+    "code: short, no meaning of its own (like the line number); everything else is an attribute.",
+    "Units: od_mm / wall_mm in mm (the inside diameter is computed, od - 2 wall, never stored); limits = [[T °C, P max bar(g)], ...],",
+    "interpolated linearly, outside the first/last point = no data (warning); surface_finish_ra_um in µm.",
+    "services: codes of line_styles.json allowed in the class (check: class compatible with the service).",
+    "verify against EN ISO 1127 / EN 10220 and the derating tables of EN 1092-1 (material group) before an issue.",
+    "status provisional: dimensions are typical commercial values (EN ISO 1127 / EN 10220) and the P-T limits are typical flange deratings (EN 1092-1) — verify before an issue."
+  ],
+  "status": "provisional",
+  "classes": [
+    {
+      "code": "A1",
+      "description": "Stainless steel AISI 304, PN10 — process and utilities",
+      "material": "AISI 304 / 1.4301",
+      "tube_standard": "EN 10217-7 welded, dimensions EN ISO 1127",
+      "joining": "butt welding (TIG)",
+      "connection": "flanges EN 1092-1 PN10, 1.4301",
+      "gasket": "PTFE (FDA) — product lines with oil: no EPDM",
+      "surface_finish_ra_um": null,
+      "rating": "PN10",
+      "limits": [
+        [
+          -10,
+          10.0
+        ],
+        [
+          20,
+          10.0
+        ],
+        [
+          50,
+          9.6
+        ],
+        [
+          100,
+          8.3
+        ],
+        [
+          150,
+          7.6
+        ],
+        [
+          200,
+          7.1
+        ],
+        [
+          250,
+          6.7
+        ]
+      ],
+      "services": [
+        "PROD",
+        "PV",
+        "CHEM",
+        "PW",
+        "DW",
+        "CWS",
+        "CWR",
+        "CHS",
+        "CHR",
+        "HWS",
+        "HWR",
+        "VAC",
+        "N2",
+        "IA",
+        "PA",
+        "VE",
+        "DR"
+      ],
+      "hygienic": false,
+      "dn": {
+        "15": {
+          "od_mm": 21.3,
+          "wall_mm": 1.6
+        },
+        "20": {
+          "od_mm": 26.9,
+          "wall_mm": 1.6
+        },
+        "25": {
+          "od_mm": 33.7,
+          "wall_mm": 2.0
+        },
+        "32": {
+          "od_mm": 42.4,
+          "wall_mm": 2.0
+        },
+        "40": {
+          "od_mm": 48.3,
+          "wall_mm": 2.0
+        },
+        "50": {
+          "od_mm": 60.3,
+          "wall_mm": 2.0
+        },
+        "65": {
+          "od_mm": 76.1,
+          "wall_mm": 2.0
+        },
+        "80": {
+          "od_mm": 88.9,
+          "wall_mm": 2.0
+        },
+        "100": {
+          "od_mm": 114.3,
+          "wall_mm": 2.0
+        },
+        "125": {
+          "od_mm": 139.7,
+          "wall_mm": 2.6
+        },
+        "150": {
+          "od_mm": 168.3,
+          "wall_mm": 2.6
+        }
+      },
+      "note": "limits: PROVISIONAL derating of the flanges (EN 1092-1, material group of the flanges) — typical values, verify against the standard before an issue; the tube itself is not the limit at these sizes"
+    },
+    {
+      "code": "A2",
+      "description": "Stainless steel AISI 304, PN16 — process and utilities",
+      "material": "AISI 304 / 1.4301",
+      "tube_standard": "EN 10217-7 welded, dimensions EN ISO 1127",
+      "joining": "butt welding (TIG)",
+      "connection": "flanges EN 1092-1 PN16, 1.4301",
+      "gasket": "PTFE (FDA) — product lines with oil: no EPDM",
+      "surface_finish_ra_um": null,
+      "rating": "PN16",
+      "limits": [
+        [
+          -10,
+          16.0
+        ],
+        [
+          20,
+          16.0
+        ],
+        [
+          50,
+          15.3
+        ],
+        [
+          100,
+          13.3
+        ],
+        [
+          150,
+          12.2
+        ],
+        [
+          200,
+          11.3
+        ],
+        [
+          250,
+          10.7
+        ]
+      ],
+      "services": [
+        "PROD",
+        "PV",
+        "CHEM",
+        "PW",
+        "DW",
+        "CWS",
+        "CWR",
+        "CHS",
+        "CHR",
+        "HWS",
+        "HWR",
+        "VAC",
+        "N2",
+        "IA",
+        "PA",
+        "SC",
+        "VE",
+        "DR"
+      ],
+      "hygienic": false,
+      "dn": {
+        "15": {
+          "od_mm": 21.3,
+          "wall_mm": 1.6
+        },
+        "20": {
+          "od_mm": 26.9,
+          "wall_mm": 1.6
+        },
+        "25": {
+          "od_mm": 33.7,
+          "wall_mm": 2.0
+        },
+        "32": {
+          "od_mm": 42.4,
+          "wall_mm": 2.0
+        },
+        "40": {
+          "od_mm": 48.3,
+          "wall_mm": 2.0
+        },
+        "50": {
+          "od_mm": 60.3,
+          "wall_mm": 2.0
+        },
+        "65": {
+          "od_mm": 76.1,
+          "wall_mm": 2.0
+        },
+        "80": {
+          "od_mm": 88.9,
+          "wall_mm": 2.0
+        },
+        "100": {
+          "od_mm": 114.3,
+          "wall_mm": 2.0
+        },
+        "125": {
+          "od_mm": 139.7,
+          "wall_mm": 2.6
+        },
+        "150": {
+          "od_mm": 168.3,
+          "wall_mm": 2.6
+        }
+      },
+      "note": "limits: PROVISIONAL derating of the flanges (EN 1092-1, material group of the flanges) — typical values, verify against the standard before an issue; the tube itself is not the limit at these sizes"
+    },
+    {
+      "code": "B1",
+      "description": "Carbon steel, PN40 — steam and condensate",
+      "material": "P235GH / 1.0345",
+      "tube_standard": "EN 10216-2 seamless, dimensions EN 10220",
+      "joining": "butt welding",
+      "connection": "flanges EN 1092-1 PN40, P250GH",
+      "gasket": "spiral wound 316L / graphite",
+      "surface_finish_ra_um": null,
+      "rating": "PN40",
+      "limits": [
+        [
+          -10,
+          40.0
+        ],
+        [
+          20,
+          40.0
+        ],
+        [
+          50,
+          39.2
+        ],
+        [
+          100,
+          37.1
+        ],
+        [
+          150,
+          35.2
+        ],
+        [
+          200,
+          33.3
+        ],
+        [
+          250,
+          30.6
+        ],
+        [
+          300,
+          27.6
+        ]
+      ],
+      "services": [
+        "LS",
+        "MS",
+        "SC"
+      ],
+      "hygienic": false,
+      "dn": {
+        "15": {
+          "od_mm": 21.3,
+          "wall_mm": 2.0
+        },
+        "20": {
+          "od_mm": 26.9,
+          "wall_mm": 2.3
+        },
+        "25": {
+          "od_mm": 33.7,
+          "wall_mm": 2.6
+        },
+        "32": {
+          "od_mm": 42.4,
+          "wall_mm": 2.6
+        },
+        "40": {
+          "od_mm": 48.3,
+          "wall_mm": 2.6
+        },
+        "50": {
+          "od_mm": 60.3,
+          "wall_mm": 2.9
+        },
+        "65": {
+          "od_mm": 76.1,
+          "wall_mm": 2.9
+        },
+        "80": {
+          "od_mm": 88.9,
+          "wall_mm": 3.2
+        },
+        "100": {
+          "od_mm": 114.3,
+          "wall_mm": 3.6
+        },
+        "125": {
+          "od_mm": 139.7,
+          "wall_mm": 4.0
+        },
+        "150": {
+          "od_mm": 168.3,
+          "wall_mm": 4.5
+        },
+        "200": {
+          "od_mm": 219.1,
+          "wall_mm": 6.3
+        }
+      },
+      "note": "limits: PROVISIONAL derating of the flanges (EN 1092-1, material group of the flanges) — typical values, verify against the standard before an issue; the tube itself is not the limit at these sizes"
+    }
+  ]
+}

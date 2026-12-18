@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "pressure_reducing_valve": pressure reducing valve: small inlet body, large outlet body, self-acting dome.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 34, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pressure_reducing_valve" w="40" h="34" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="11"/><line x="11.3" y="17"/><line x="0" y="23"/><close/></path><fillstroke/>
+    <path><move x="40" y="0"/><line x="11.3" y="17"/><line x="40" y="34"/><close/></path><fillstroke/>
+    <path><move x="11.3" y="17"/><line x="11.3" y="6"/></path><stroke/>
+    <path><move x="5" y="6"/><arc rx="6.3" ry="4" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="17.6" y="6"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

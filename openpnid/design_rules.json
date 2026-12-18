@@ -1,0 +1,2274 @@
+{
+  "_doc": [
+    "OpenPnID — the design rules: what the review of the P&ID checks (openpnid review). Good practice, not consistency: the Check says",
+    "whether the model holds together, the review says whether the plant is designed as a careful engineer would expect. A finding is an",
+    "observation for a person to accept (with a reason) or confirm: the review changes nothing.",
+    "Indexed by class: 'classes' > a class code (or several, separated by spaces) > rule id > the rule. The id is the code of the finding:",
+    "it never changes.",
+    "Three levels, like the roles: this file (standard), <roles library folder>/catalog/design_rules.json (the user's or a company's",
+    "library, Settings > Program > roles library) and 00_management/design_rules.json of the project. A level writes only its",
+    "differences: a new rule (with its type), fields of a rule that exists (they win field by field), 'disable': [ids], 'enable': [ids].",
+    "The old project file 00_management/review_rules.json ({disable, rules: [...]}, a rule replaces the standard one) is still read.",
+    "Fields: type, severity (info | warning | error), title, why (our own words, never copied from a standard), variant (words of the",
+    "variant: symbol, type, valve_type…), where {attribute: [words]} (the rule applies to the items whose attribute holds one of the words;",
+    "an item without it is checked too, with a note — unless where_filled: true), unless {attribute: [words]} (the rule is met when the",
+    "attribute holds one of the words), fix (how to act through the operations: {tag}, {role}, {attr} replaced), draft: true (written",
+    "by us, not yet reviewed by an engineer), asks + covers (rule type confirm).",
+    "Types: along_line (from the item along the lines downstream/upstream through 'through', an item of 'expect' before another",
+    "equipment item); component_role / needs_role (a component with each role of 'roles'); needs_alarm (an alarm of 'types');",
+    "needs_attr (a value for each of 'attrs'); needs_mounted (an item of 'expect' on one of its nozzles); line_spec (an in-line object as",
+    "its line and pipe class); relief_before_closing (downstream, a relief device of 'relief' — PSV, PSE — before the first valve that",
+    "can close, of 'closing'); relief_setting (the set pressure of that relief device against the attribute 'attr' of the item);",
+    "needs_instrument (on the equipment the lines reach upstream/downstream ('side'), an item of 'expect' mounted, or with an alarm of",
+    "'alarm_types'); forbids (downstream before the next equipment, no item of 'classes'); attr_limit (the attribute 'attr' against",
+    "'max'/'min', or against the attribute 'limit_attr' of the same item; with no limit given it asks to confirm); confirm (\"checked?\":",
+    "open until a person confirms; a change of an attribute of 'covers' opens it again); text_only (for an AI's review only: never a",
+    "finding of the program).",
+    "A datum that is missing gives 'not verifiable' with what is missing, never a pass.",
+    "Class key '*': every class (the rule safety-value-changed: a value with a safety requirement changed after its reference — type safety_changed, open until a person confirms)."
+  ],
+  "classes": {
+    "PU": {
+      "pump-check-valve": {
+        "type": "along_line",
+        "severity": "warning",
+        "where": {
+          "pump_type": [
+            "centrifugal"
+          ]
+        },
+        "direction": "downstream",
+        "expect": [
+          "CV"
+        ],
+        "through": [
+          "RED",
+          "TEE",
+          "FX",
+          "SG"
+        ],
+        "title": "no check valve on the discharge",
+        "why": "a centrifugal pump that stops lets the liquid flow back through it",
+        "exceptions": "a single pump with nothing that can push back on its discharge (no other pump, no static head); a metering pump with its own check valve",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-02"
+        }
+      },
+      "pump-suction-isolation": {
+        "type": "along_line",
+        "severity": "warning",
+        "direction": "upstream",
+        "expect": [
+          "HV",
+          "XV"
+        ],
+        "through": [
+          "RED",
+          "TEE",
+          "FX",
+          "SG",
+          "STR",
+          "FLT"
+        ],
+        "title": "no isolation valve on the suction",
+        "why": "the pump cannot be taken out for maintenance without emptying what feeds it",
+        "see": [
+          "API 610",
+          "API 686"
+        ],
+        "exceptions": "a pump that draws from a tank of its own, always emptied with it",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-01"
+        }
+      },
+      "pump-discharge-isolation": {
+        "type": "along_line",
+        "severity": "warning",
+        "direction": "downstream",
+        "expect": [
+          "HV",
+          "XV"
+        ],
+        "through": [
+          "RED",
+          "TEE",
+          "FX",
+          "SG",
+          "CV"
+        ],
+        "title": "no isolation valve on the discharge",
+        "why": "the pump cannot be taken out for maintenance without emptying the line it feeds",
+        "exceptions": "a single pump with nothing that can push back on its discharge",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-02"
+        }
+      },
+      "pd-pump-relief": {
+        "type": "relief_before_closing",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "pump_type": [
+            "lobe",
+            "gear",
+            "progressive cavity",
+            "peristaltic",
+            "piston"
+          ]
+        },
+        "where_filled": true,
+        "unless": {
+          "relief_valve": [
+            "integrated"
+          ]
+        },
+        "title": "no relief device before {closing}",
+        "why": "a positive displacement pump against a closed valve raises the pressure until something gives way: a relief valve on the pump, or a PSV before the first valve that can close, protects it",
+        "fix": "attrs_set tag={tag} attrs={\"relief_valve\": \"integrated\"} if the pump has its own relief valve (see its datasheet); otherwise a PSV on the discharge before the valve",
+        "see": [
+          "API 674",
+          "API 675",
+          "API 676"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-04"
+        }
+      },
+      "pd-pump-relief-setting": {
+        "type": "relief_setting",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "pump_type": [
+            "lobe",
+            "gear",
+            "progressive cavity",
+            "peristaltic",
+            "piston"
+          ]
+        },
+        "where_filled": true,
+        "attr": "relief_set_pressure",
+        "title": "{device} set at {value}, the relief set pressure of the pump is {mine}",
+        "why": "the relief device that protects the pump has to open at the pressure the pump and the line are made for"
+      },
+      "pd-pump-no-throttling": {
+        "type": "forbids",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "pump_type": [
+            "lobe",
+            "gear",
+            "progressive cavity",
+            "peristaltic",
+            "piston"
+          ]
+        },
+        "where_filled": true,
+        "classes": [
+          "FV"
+        ],
+        "title": "{found} throttles the flow of a positive displacement pump",
+        "why": "the flow of a positive displacement pump is set by its speed (a variable speed drive), not by a valve: throttling only raises the pressure",
+        "see": [
+          "API 674",
+          "API 675"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-10"
+        }
+      },
+      "centrifugal-dry-run": {
+        "type": "needs_instrument",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "pump_type": [
+            "centrifugal"
+          ]
+        },
+        "where_filled": true,
+        "side": "upstream",
+        "expect": [
+          "LS",
+          "LT",
+          "FS",
+          "PS"
+        ],
+        "alarm_types": [
+          "L",
+          "LL"
+        ],
+        "title": "nothing stops it running dry ({where})",
+        "why": "a centrifugal pump that runs without liquid ruins its seal in minutes: a low level on what feeds it (or a flow or pressure switch) has to stop it",
+        "see": [
+          "API 610",
+          "API 682",
+          "IEC 61511"
+        ],
+        "exceptions": "a pump fed by a header or a line that cannot run empty",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-02"
+        }
+      },
+      "centrifugal-min-flow": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "where": {
+          "pump_type": [
+            "centrifugal"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "flow"
+        ],
+        "title": "minimum flow to be checked",
+        "asks": "Can it run against a closed valve? Minimum flow checked (a recirculation or a minimum flow line)?",
+        "why": "a centrifugal pump at no flow heats the liquid inside it until it vaporises",
+        "exceptions": "a pump whose discharge can never be closed or throttled while it runs",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-05"
+        }
+      },
+      "liquid-ring-supply": {
+        "type": "role_on_line",
+        "severity": "warning",
+        "draft": true,
+        "variant": [
+          "liquid ring"
+        ],
+        "roles": [
+          "ring_liquid"
+        ],
+        "title": "no line to the {role} nozzle",
+        "why": "a liquid ring pump without the supply of its ring liquid does not pull vacuum and overheats"
+      },
+      "pump-npsh-judgement": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "NPSH margin",
+        "asks": "Is the NPSH available above the pump's NPSH required with a margin — short suction line, few fittings, the liquid level above the pump, the vapour pressure at the highest temperature?",
+        "why": "a pump that cavitates erodes its impeller and loses flow; the program cannot compute it from the P&ID, a reviewer can judge it"
+      },
+      "pump-suction-strainer": {
+        "type": "along_line",
+        "severity": "info",
+        "draft": true,
+        "title": "no strainer on the suction",
+        "why": "debris left in new piping, or solids the product carries, wreck an impeller or the close clearances of a positive displacement pump",
+        "direction": "upstream",
+        "expect": [
+          "SR",
+          "FLT"
+        ],
+        "through": [
+          "RED",
+          "TEE",
+          "FX",
+          "SG",
+          "HV",
+          "XV"
+        ],
+        "exceptions": "slurries and products with solids that a strainer would hold back; a temporary strainer used only at start-up (say so)",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-03"
+        }
+      },
+      "pump-suction-reducer": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "reducer at the suction",
+        "why": "a concentric reducer on a horizontal suction traps a pocket of vapour at its top, which the pump then swallows",
+        "asks": "Where the suction line changes size before the pump, is the reducer eccentric with the flat side up?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-06"
+        }
+      },
+      "pump-discharge-gauge": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "discharge pressure gauge to be checked",
+        "why": "a pump whose discharge pressure nobody can read cannot be checked against its curve, nor its check valve tested",
+        "asks": "Is there a pressure gauge on the discharge, between the pump and its check valve?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "PMP-07"
+        }
+      }
+    },
+    "TK": {
+      "tank-vent-drain": {
+        "type": "component_role",
+        "severity": "warning",
+        "roles": [
+          "vent",
+          "drain"
+        ],
+        "title": "no {role} nozzle",
+        "why": "a vessel that cannot breathe collapses or bursts; one that cannot be drained cannot be cleaned or inspected",
+        "fix": "component_add item={tag} role={role}",
+        "exceptions": "a vessel that drains completely through its outlet to a lower vessel and breathes through a line that is always open (say so)",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VD-01"
+        }
+      },
+      "tank-jacket-nozzles": {
+        "type": "component_role",
+        "severity": "warning",
+        "where": {
+          "jacket": [
+            "dimple",
+            "half pipe",
+            "full jacket",
+            "limpet coil"
+          ]
+        },
+        "where_filled": true,
+        "roles": [
+          "jacket_in",
+          "jacket_out"
+        ],
+        "title": "jacket without its {role} nozzle",
+        "why": "the heating or cooling fluid of the jacket has to come in and go out somewhere: its lines start from these nozzles",
+        "fix": "component_add item={tag} role={role}"
+      },
+      "tank-level-measurement": {
+        "type": "needs_mounted",
+        "severity": "info",
+        "expect": [
+          "LT",
+          "LS",
+          "LI",
+          "LE"
+        ],
+        "title": "no level instrument mounted",
+        "why": "a vessel whose level nobody measures is filled and emptied blind",
+        "fix": "item_add class=LT, then mount_by_role item=<new tag> host={tag}",
+        "exceptions": "a small vessel that is always full or always empty by design",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-01, SYS-01"
+        },
+        "confidence": "medium"
+      },
+      "steam-trap-jacket": {
+        "type": "along_line",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "jacket_fluid": [
+            "steam"
+          ]
+        },
+        "where_filled": true,
+        "direction": "downstream",
+        "expect": [
+          "STR"
+        ],
+        "through": [
+          "RED",
+          "TEE",
+          "FX",
+          "SG",
+          "HV",
+          "XV",
+          "CV"
+        ],
+        "title": "no steam trap on the condensate of the jacket",
+        "why": "without a steam trap the steam blows through the jacket and the heat is lost; with condensate held back the jacket floods",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-02"
+        }
+      },
+      "vacuum-vessel-design": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "variant": [
+          "separator"
+        ],
+        "unless": {
+          "design_pressure": [
+            "FV",
+            "full vacuum"
+          ],
+          "relief_device": [
+            "vacuum breaker"
+          ]
+        },
+        "covers": [
+          "design_pressure",
+          "relief_device"
+        ],
+        "title": "vacuum design to be checked",
+        "asks": "Designed for full vacuum, or protected by a vacuum breaker?",
+        "why": "a vessel under vacuum that is not made for it collapses; the program cannot tell yet which vessels run under vacuum, so it asks on the separators",
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-16"
+        }
+      },
+      "vessel-overpressure-judgement": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "overpressure cases",
+        "asks": "Can the vessel be closed in? Is every overpressure case (fire, blocked outlet, a failed control valve, a heating left on) covered by a relief device or by its design pressure?",
+        "why": "the relief device is chosen for the worst case: a reviewer goes through them with the P&ID in front"
+      },
+      "vessel-entry-isolation": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "positive isolation for entry to be checked",
+        "why": "a valve can leak: whoever enters a vessel or works hot on it needs a blind or a removed spool, not a closed valve",
+        "where": {
+          "manway": [
+            "DN"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "manway"
+        ],
+        "asks": "Can the vessel be positively isolated (blinds, spools) for entry and hot work?",
+        "see": [
+          "OSHA 29 CFR 1910.146"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "ISO-02"
+        }
+      },
+      "double-block-bleed": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "double block and bleed to be checked",
+        "why": "where one leaking valve would let a flammable or toxic fluid reach people or another system, two valves with a bleed between them are needed",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "flammable"
+        ],
+        "asks": "Where a single valve is not enough (flammable or toxic fluid, a utility that must not be contaminated), double block and bleed?",
+        "see": [
+          "API 6D"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "ISO-03"
+        }
+      },
+      "gas-space-pressure": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "local pressure to be checked",
+        "why": "whoever opens a vessel needs to see first whether there is pressure in it",
+        "where": {
+          "operating_pressure": [
+            ""
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "operating_pressure"
+        ],
+        "asks": "Is there a local pressure gauge on the gas space of the vessel?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-03"
+        }
+      },
+      "remote-isolation": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "remote isolation to be checked",
+        "why": "a large flammable inventory that cannot be isolated from afar keeps feeding a fire",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "volume_total"
+        ],
+        "asks": "Large flammable inventory: can it be isolated remotely (an XV on the outlet)?",
+        "confidence": "medium",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-12"
+        }
+      },
+      "two-valve-drains": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "two valves on drains to be checked",
+        "why": "a light liquid that flashes through a drain freezes the valve open: a second valve closes it",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "flammable"
+        ],
+        "asks": "Flammable light liquid: two valves in series on the drains?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-13"
+        }
+      },
+      "atmospheric-tank-breathing": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "breathing and overfill to be checked",
+        "why": "a tank at atmospheric pressure collapses if it cannot breathe in, bursts if it cannot breathe out, spills if it overfills",
+        "where": {
+          "design_pressure": [
+            "atm"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "relief_device"
+        ],
+        "asks": "Atmospheric tank: does it breathe (vent, breather valve) and is it protected against overfilling (high level, overflow)?",
+        "see": [
+          "API 2000",
+          "API 2350",
+          "NFPA 30"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-15"
+        }
+      },
+      "utility-backflow-hazardous": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "backflow into a utility to be checked",
+        "why": "a flammable or toxic fluid that flows back into a utility network reaches every user of it",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "flammable"
+        ],
+        "asks": "Flammable or toxic fluid: double block and bleed, or a blind, on the utility connections?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "UTL-02"
+        }
+      },
+      "second-barrier-vents": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "second barrier on vents and drains to be checked",
+        "why": "a single valve on a vent or drain of a hazardous fluid is one mistake from a release",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "flammable"
+        ],
+        "asks": "Flammable or toxic fluid: a second barrier (valve, plug, blind) on every vent and drain?",
+        "see": [
+          "ASME B31.3"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VD-03"
+        }
+      },
+      "vortex-breaker": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "vortex breaker on the outlet to a pump",
+        "why": "a vortex at the outlet draws gas into the pump suction",
+        "asks": "Does the outlet nozzle that feeds a pump have a vortex breaker?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VSL-01"
+        }
+      },
+      "drum-elevation": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "elevation of a vessel that feeds a pump",
+        "why": "the height of the liquid above the pump is its NPSH: it must be written",
+        "asks": "Is the elevation of the vessel that feeds a pump written (NPSH)?",
+        "see": [
+          "API 610"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VSL-02"
+        }
+      },
+      "compressor-knock-out": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "knock-out drum before a compressor",
+        "why": "liquid in a compressor breaks it: the drum before it must trip it on high-high level",
+        "asks": "Knock-out drum before a compressor: does it trip the compressor on high-high level?",
+        "see": [
+          "API 617",
+          "API 618"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VSL-03"
+        }
+      },
+      "water-boot": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "boot for free water",
+        "why": "free water in a hydrocarbon vessel collects at the bottom and needs its own draw-off",
+        "asks": "Free water: is there a boot with its draw-off and interface control?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VSL-04"
+        }
+      }
+    },
+    "HE": {
+      "exchanger-vent-drain": {
+        "type": "component_role",
+        "severity": "info",
+        "roles": [
+          "shell_vent",
+          "shell_drain"
+        ],
+        "title": "no {role} nozzle",
+        "why": "air in the shell spoils the heat transfer, liquid left in it freezes or corrodes",
+        "fix": "component_add item={tag} role={role}",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VD-01"
+        }
+      },
+      "exchanger-thermal-relief": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "covers": [
+          "exchanger_type"
+        ],
+        "title": "thermal relief to be checked",
+        "asks": "Relief for thermal expansion on the side that can be closed in full of liquid checked?",
+        "why": "liquid closed in between two valves and heated by the other side raises the pressure until the exchanger leaks or bursts",
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "REL-04, TR-08"
+        }
+      },
+      "steam-trap-exchanger": {
+        "type": "along_line",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "hot_fluid": [
+            "steam"
+          ]
+        },
+        "where_filled": true,
+        "direction": "downstream",
+        "expect": [
+          "STR"
+        ],
+        "through": [
+          "RED",
+          "TEE",
+          "FX",
+          "SG",
+          "HV",
+          "XV",
+          "CV"
+        ],
+        "title": "no steam trap on the condensate",
+        "why": "without a steam trap the steam blows through and the heat is lost; with condensate held back the exchanger floods",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-02"
+        }
+      },
+      "exchanger-both-sides": {
+        "type": "needs_attr",
+        "severity": "info",
+        "draft": true,
+        "title": "no {attr}",
+        "why": "an exchanger has two fluids and two sets of design conditions: without both, neither side can be specified or protected",
+        "attrs": [
+          "hot_fluid",
+          "cold_fluid",
+          "design_pressure_hot",
+          "design_pressure_cold"
+        ],
+        "see": [
+          "TEMA"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "HX-01"
+        }
+      },
+      "kettle-level-overflow": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "kettle reboiler level",
+        "why": "in a kettle reboiler the level that matters is behind the overflow weir: measured elsewhere it says nothing about the bundle",
+        "asks": "Kettle reboiler: is the level controlled on the overflow side of the weir?",
+        "confidence": "medium",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "HX-02"
+        }
+      },
+      "condenser-vent": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "non-condensables vent",
+        "why": "gas that does not condense collects in a condenser and blankets the surface until it stops working",
+        "variant": [
+          "condenser"
+        ],
+        "asks": "Does the condenser have a vent for what does not condense?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "HX-04"
+        }
+      },
+      "air-cooler-fans": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "fans of an air cooler",
+        "why": "an air cooler is controlled and protected through its fans: their speed, louvres and status",
+        "asks": "Air cooler: fan control and status (running, vibration) shown?",
+        "see": [
+          "API 661"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "HX-05"
+        }
+      },
+      "coolant-return-temperature": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "coolant return temperature",
+        "why": "the return temperature of the coolant shows whether the exchanger works or fouls",
+        "asks": "Is the coolant return temperature measured (at least locally)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-06"
+        }
+      },
+      "tube-rupture": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "tube rupture to be checked",
+        "why": "a burst tube puts the high-pressure side into the low-pressure side: that side must withstand it or be relieved",
+        "where": {
+          "exchanger_type": [
+            "shell & tube",
+            "tube in tube"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "design_pressure_hot",
+          "design_pressure_cold"
+        ],
+        "asks": "If a tube or plate breaks, is the low-pressure side designed for it or protected by a relief device?",
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-07"
+        }
+      }
+    },
+    "LT": {
+      "level-high-alarm": {
+        "type": "needs_alarm",
+        "severity": "warning",
+        "types": [
+          "H",
+          "HH"
+        ],
+        "title": "level transmitter without a high alarm",
+        "why": "nobody is told before the vessel overflows",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-01"
+        }
+      }
+    },
+    "PT": {
+      "pressure-high-alarm": {
+        "type": "needs_alarm",
+        "severity": "info",
+        "types": [
+          "H",
+          "HH",
+          "L",
+          "LL"
+        ],
+        "title": "pressure transmitter without any alarm",
+        "why": "a measurement nobody is warned about is only a number on a screen",
+        "draft": true
+      }
+    },
+    "XV TV PV LV FV": {
+      "actuated-valve-fail-position": {
+        "type": "needs_attr",
+        "severity": "warning",
+        "attrs": [
+          "fail_position"
+        ],
+        "title": "no {attr}",
+        "why": "on loss of air or signal the valve must go where the process is safe: it has to be decided, not left to the supplier",
+        "fix": "attrs_set tag={tag} attrs={\"fail_position\": \"FC\"} — FC (fail close) or FO (fail open): decide from the service, where the process is safe",
+        "see": [
+          "ISA-75",
+          "ISA-5.1"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "CV-01"
+        }
+      }
+    },
+    "HV XV TV PV LV FV CV PCV RO STR SR SMP FE FQ FT FI FX SG": {
+      "inline-line-spec": {
+        "type": "line_spec",
+        "severity": "warning",
+        "check": [
+          "dn",
+          "rating",
+          "connection",
+          "material"
+        ],
+        "title": "not as the line: {finding}",
+        "why": "an in-line object of another size, rating, connection or material than its line and its pipe class does not fit, or does not hold the line"
+      }
+    },
+    "EV": {
+      "falling-film-viscosity": {
+        "type": "attr_limit",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "evaporator_type": [
+            "falling film"
+          ]
+        },
+        "where_filled": true,
+        "attr": "viscosity_out",
+        "limit_attr": "viscosity_max",
+        "covers": [
+          "viscosity_out",
+          "operating_vacuum"
+        ],
+        "title": "viscosity {value} over the limit {max}",
+        "asks": "Product viscosity at operating temperature checked against the evaporator supplier's limit?",
+        "why": "a falling film breaks up when the product is too viscous: the tubes dry out and foul. The limit is the supplier's, it changes from model to model"
+      },
+      "falling-film-wetting": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "where": {
+          "evaporator_type": [
+            "falling film"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "feed_flow"
+        ],
+        "title": "wetting of the tubes to be checked",
+        "asks": "Minimum wetting rate of the tubes checked (feed flow, or a recirculation)?",
+        "why": "below the minimum wetting rate the film tears and the tubes burn the product"
+      },
+      "steam-trap-evaporator": {
+        "type": "along_line",
+        "severity": "warning",
+        "draft": true,
+        "where": {
+          "heating_medium": [
+            "steam"
+          ]
+        },
+        "where_filled": true,
+        "direction": "downstream",
+        "expect": [
+          "STR"
+        ],
+        "through": [
+          "RED",
+          "TEE",
+          "FX",
+          "SG",
+          "HV",
+          "XV",
+          "CV"
+        ],
+        "title": "no steam trap on the condensate",
+        "why": "without a steam trap the steam blows through the heating side and the heat is lost; with condensate held back the surface floods",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-02"
+        }
+      }
+    },
+    "AG": {
+      "agitator-low-level": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "stop on low level to be checked",
+        "asks": "Does the agitator stop on low level (interlock), where the impeller would run in air?",
+        "why": "an impeller that runs out of the liquid shakes the shaft and the seal; whether it matters depends on the agitator"
+      }
+    },
+    "*": {
+      "safety-value-changed": {
+        "type": "safety_changed",
+        "severity": "warning",
+        "title": "safety value {key} changed after {ref}",
+        "asks": "Safety value {key} changed after {ref} ({from} → {to}: {reason}) — checked against the requirement?",
+        "why": "a value a safety study asked for was changed: whoever answers for the study has to see it and confirm it still holds"
+      },
+      "instrument-tag-letters": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "instrument letters",
+        "why": "the letters of an instrument say what it measures and what it does: wrong letters mislead whoever reads the P&ID",
+        "asks": "Do the letters of each instrument tag say what it measures and what it does?",
+        "see": [
+          "ISA-5.1"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "INS-01"
+        }
+      },
+      "unique-tags": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "unique tags",
+        "why": "two objects with one tag get each other's data, wiring and maintenance",
+        "asks": "Is every tag used once?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "INS-02"
+        }
+      },
+      "sis-independent": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "safety functions independent of control",
+        "why": "a safety function that uses the same sensor, controller or valve as the control loop fails together with it",
+        "asks": "Do the safety functions use their own sensors, logic solver and final elements, apart from the control loops?",
+        "see": [
+          "IEC 61511"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "INS-06"
+        }
+      },
+      "alarms-with-action": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "alarms and trips with their action",
+        "why": "an alarm that says nothing about what to do, or a trip whose action is not written, cannot be checked or tested",
+        "asks": "Does every alarm and trip say what it does (the reaction of the system, the action of the operator)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "INS-07"
+        }
+      },
+      "isolate-for-maintenance": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "isolation for maintenance",
+        "why": "what is maintained while the plant runs needs valves to cut it out, or the whole plant stops for it",
+        "asks": "Can every object maintained during operation (spares, filters, instruments, control valves) be isolated?",
+        "see": [
+          "OSHA 29 CFR 1910.147"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "ISO-01"
+        }
+      },
+      "battery-limit-isolation": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "block valve and blind at the battery limits",
+        "why": "the plant must be separable from what is outside it, for commissioning, maintenance and emergencies",
+        "asks": "Is there a block valve, and a place for a blind, on every line at the battery limit?",
+        "confidence": "medium",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "ISO-04"
+        }
+      },
+      "line-data-complete": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "line data complete",
+        "why": "a line without its size, class and design conditions cannot be bought, built or checked",
+        "asks": "Does every line have its number, size, pipe class, service and design conditions?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "LIN-01"
+        }
+      },
+      "line-real-ends": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "line ends",
+        "why": "a line that starts or ends nowhere is a line nobody will build right",
+        "asks": "Does every line start and end at a nozzle, a battery limit or another line?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "LIN-02"
+        }
+      },
+      "line-numbers-unique": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "unique line numbers",
+        "why": "two lines with one number get each other's data",
+        "asks": "Is every line number used once?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "LIN-03"
+        }
+      },
+      "spec-break": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "spec break where the class changes",
+        "why": "where the pipe class changes the material, rating or connection change too: the drawing has to say where",
+        "asks": "Is there a spec break wherever the pipe class changes along a route?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "LIN-04"
+        }
+      },
+      "reducer-where-size-changes": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "reducer where the size changes",
+        "why": "a change of size without a reducer is a joint nobody can make",
+        "asks": "Is there a reducer wherever the size changes, against a nozzle too?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "LIN-05"
+        }
+      },
+      "flow-notes": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "routing notes",
+        "why": "some lines must slope, have no pockets or be as short as possible: only a note on the P&ID tells the piping designer",
+        "asks": "Are the routing requirements (slope, no pockets, free draining, minimum length) written where they matter?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "LIN-06"
+        }
+      },
+      "overpressure-causes": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "every overpressure cause safeguarded",
+        "why": "a relief device is chosen for the worst case: every cause (blocked outlet, fire, a failed control valve, a heating left on) needs its answer",
+        "asks": "Has every cause of overpressure of each system a safeguard (relief device, design pressure, independent trip)?",
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "SYS-02"
+        }
+      },
+      "fail-positions-agree": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "fail positions agree",
+        "why": "on a loss of air or power every valve goes to its fail position at once: together they must leave the plant safe",
+        "asks": "Taken together, do the fail positions of the valves leave the plant safe on a loss of air or power?",
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "SYS-03"
+        }
+      },
+      "start-stop-connections": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "start-up, shutdown and maintenance connections",
+        "why": "a plant has to be filled, purged, emptied and cleaned: without the connections for it, hoses and improvisation do it",
+        "asks": "Are the connections to fill, purge, empty, clean and test the plant there (nitrogen, water, CIP, drains)?",
+        "confidence": "medium",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "SYS-04"
+        }
+      },
+      "trip-complete": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "trips complete and independent",
+        "why": "a trip with a missing sensor, logic or final element does nothing the day it is needed",
+        "asks": "Has every trip its sensor, its logic and its final element — and are the safety ones independent of control?",
+        "see": [
+          "IEC 61511"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "SYS-05"
+        }
+      },
+      "product-sampling": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "every product can be sampled",
+        "why": "a product nobody can sample cannot be checked against its specification",
+        "asks": "Can every product and every critical intermediate be sampled (SMP)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "SYS-06"
+        }
+      },
+      "equipment-family": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "rules for every equipment",
+        "why": "a class of equipment without its rules is reviewed by nobody",
+        "asks": "Is there equipment whose class has no design rule here? Review it by hand.",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "SYS-07"
+        }
+      },
+      "steam-main-drains": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "drains on the steam mains",
+        "why": "condensate left in a steam main is thrown along by the steam and hits like a hammer",
+        "asks": "Are the steam mains drained (drip legs with traps) at low points, ends and risers?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-01"
+        }
+      },
+      "reaction-stop": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "independent ways to stop a reaction",
+        "why": "a reaction that runs away is stopped only by means that do not depend on what failed",
+        "asks": "Does a reacting inventory have independent ways to stop the reaction (feed cut, quench, cooling, relief)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-11"
+        }
+      },
+      "burner-management": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "burner management",
+        "why": "a burner without its management system can light into a furnace full of fuel",
+        "asks": "Combustion equipment: is there a burner management system?",
+        "see": [
+          "NFPA 85",
+          "NFPA 86"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-14"
+        }
+      },
+      "fuel-air-cross-limits": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "fuel and air together",
+        "why": "more fuel than air makes unburnt fuel; the two are controlled together, the air leading up and the fuel leading down",
+        "asks": "Fired equipment: are fuel and air controlled together, cross-limited?",
+        "see": [
+          "NFPA 85"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-21"
+        }
+      },
+      "interface-control": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "interface of two liquid phases",
+        "why": "with two liquid phases the level that matters is the interface between them",
+        "asks": "Two liquid phases: is the interface measured and controlled?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-19"
+        }
+      },
+      "freeze-tracing": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "lines that can freeze",
+        "why": "a line that freezes bursts, or stops the plant the morning after",
+        "asks": "Lines and instruments that can freeze or solidify: traced and insulated (attribute tracing)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-20"
+        }
+      },
+      "utility-connection": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "permanent utility connection",
+        "why": "a utility joined to the process can be filled by the process: a check valve and a block valve keep them apart",
+        "asks": "Permanent utility connections to the process: a check valve and a block valve?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "UTL-01"
+        }
+      },
+      "hose-connections": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "intermittent utilities by hose",
+        "why": "a utility used now and then and hard piped stays joined to the process all the time",
+        "asks": "Utilities used now and then (purge, flushing): hose connections rather than hard piping?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "UTL-03"
+        }
+      },
+      "line-vents-drains": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "high-point vents and low-point drains",
+        "why": "a line that cannot be vented or drained cannot be filled, emptied or tested",
+        "asks": "High-point vents and low-point drains on the lines (the heights are not in the model)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VD-02"
+        }
+      },
+      "drain-systems": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "drains to the right system",
+        "why": "a drain into the wrong system mixes what must not mix (solvent into a water drain, acid into the sewer)",
+        "asks": "Does every drain go to the system that can take what it drains (closed drain, oily water, sewer)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VD-04"
+        }
+      },
+      "column-pressure-control": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "column pressure control",
+        "why": "the pressure of a column decides its separation: how it is controlled must be named",
+        "asks": "Column: is the pressure control scheme named (flooded condenser, hot vapour bypass, inert gas…)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "COL-01"
+        }
+      },
+      "column-tray-numbers": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "trays of the nozzles",
+        "why": "a nozzle on a column means nothing without the tray it is at",
+        "asks": "Column: does each nozzle name its tray?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "COL-02"
+        }
+      },
+      "column-dp": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "differential pressure across the column",
+        "why": "the pressure drop of a column shows flooding before anything else does",
+        "asks": "Column: is the differential pressure measured?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "COL-03"
+        }
+      },
+      "column-temperature-profile": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "temperature profile",
+        "why": "temperatures along the column show where the separation happens",
+        "asks": "Column: are there temperature points along it?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "COL-04"
+        }
+      },
+      "column-relief-system": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "column and overhead as one relief system",
+        "why": "column, condenser, drum and reboiler are one pressure system: relieved together, without a valve that can close between them",
+        "asks": "Column, condenser, reflux drum and reboiler treated as one relief system?",
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "COL-05"
+        }
+      }
+    },
+    "TV PV LV FV": {
+      "control-valve-block-bypass": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "block valves and bypass to be checked",
+        "why": "a control valve without block valves cannot be taken out while the plant runs; a bypass keeps the process going meanwhile, where it must",
+        "covers": [
+          "valve_type"
+        ],
+        "asks": "Block valves on both sides of the control valve, and a bypass where the process must keep running during its maintenance?",
+        "exceptions": "a plant that stops to maintain the valve; services where a bypass would be a hazard (say why)",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "CV-02"
+        }
+      },
+      "control-valve-bleed": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "bleed between the block valves",
+        "why": "between two closed block valves the liquid stays trapped and under pressure: it must be emptied before the valve is opened",
+        "asks": "Where the control valve has block valves, is there a bleed or drain between them?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "CV-03"
+        }
+      },
+      "control-valve-accessories": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "accessories of the control valve",
+        "why": "the loop works only if the valve has what it needs: air supply, positioner, solenoid, limit switches where the logic reads them",
+        "asks": "Are the positioner, the solenoid, the limit switches and the air supply the loop and the interlocks rely on shown?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "CV-05"
+        }
+      },
+      "control-valve-bypass-sizing": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "bypass as the control valve",
+        "why": "a bypass smaller than the valve cannot carry the flow; one of a lower rating is the weak point of the line",
+        "asks": "Is the bypass of the control valve sized and rated like the valve itself?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "CV-06"
+        }
+      }
+    },
+    "XV": {
+      "safety-valve-no-bypass": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "no bypass around a safety valve",
+        "why": "a bypass around a valve of a safety function defeats the function the day someone opens it",
+        "asks": "Does a valve of a safety function have a bypass? If so, is it sealed shut and under a permit?",
+        "see": [
+          "IEC 61511"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "CV-04"
+        }
+      }
+    },
+    "HE EV": {
+      "steam-condensate-pot": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "condensate pot on large steam users",
+        "why": "a large steam user that throttles its steam can stall a trap; a condensate pot with level control keeps it drained",
+        "asks": "On a large steam user, is the condensate drained by a trap or by a pot with level control — and is the choice written down?",
+        "confidence": "medium",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "HX-03"
+        }
+      },
+      "steam-stall": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "stall of a temperature-controlled exchanger",
+        "why": "when the control valve throttles the steam the pressure inside can fall below the condensate return: the trap stops and the exchanger floods",
+        "asks": "On a steam exchanger with temperature control, can it stall? Pump-trap or a pot with level control?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-05"
+        }
+      }
+    },
+    "PT PI PS PDT PDS LT LS LI AT": {
+      "instrument-root-valve": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "root valve to be checked",
+        "why": "an instrument without a valve between it and the process cannot be changed without stopping the plant",
+        "covers": [
+          "mounting"
+        ],
+        "asks": "Is there a root valve between the process and the instrument?",
+        "exceptions": "hygienic instruments mounted flush, whose removal stops the line anyway (say so)",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "INS-03"
+        }
+      }
+    },
+    "TT TI TE TS": {
+      "temperature-thermowell": {
+        "type": "needs_attr",
+        "severity": "info",
+        "draft": true,
+        "title": "no {attr}",
+        "why": "a temperature element straight in the process cannot be changed without opening the line",
+        "attrs": [
+          "thermowell"
+        ],
+        "exceptions": "surface and clamp-on sensors; hygienic sensors made to be removed with the line empty",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "INS-04"
+        }
+      }
+    },
+    "LOOP": {
+      "loop-complete": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "loop complete",
+        "why": "a loop without its measurement, its controller or its final element controls nothing",
+        "asks": "Does every loop have its measurement, its controller and its final element?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "INS-05"
+        }
+      }
+    },
+    "HV": {
+      "normal-valve-position": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "normal position of the valves that matter",
+        "why": "a valve that must stay open (or closed) and does not say so gets closed (or opened) by someone",
+        "asks": "Do the valves whose position matters say it (NO, NC, LO, LC, CSO, CSC)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "ISO-05"
+        }
+      },
+      "no-gate-throttling": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "no gate valve to throttle",
+        "why": "a gate valve half open is eroded by the flow and no longer shuts",
+        "asks": "Is a gate valve used to throttle?",
+        "see": [
+          "API 600",
+          "API 602"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-01"
+        }
+      },
+      "throttling-globe": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "globe valves to throttle",
+        "why": "a valve that throttles must be made for it",
+        "asks": "Is a manual valve that throttles a globe (or a needle valve in small sizes)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-02"
+        }
+      },
+      "plug-valve-use": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "plug valves",
+        "why": "a plug valve wipes its seat: good on sticky or dirty products and to divert",
+        "asks": "Dirty, sticky or diverting services: plug valves considered?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-05"
+        }
+      },
+      "needle-small": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "needle valves only small",
+        "why": "a needle valve has a tiny passage: only for small sizes, instruments and sampling",
+        "asks": "Needle valves only on small lines (instruments, sampling)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-07"
+        }
+      },
+      "full-bore-isolation": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "full bore where it matters",
+        "why": "a reduced bore stops a pig, adds pressure drop and keeps dirt",
+        "asks": "Full-bore isolation where flow, cleaning or pigging need it?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-09"
+        }
+      }
+    },
+    "TK HE EV EW": {
+      "relief-path": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "relief path to be checked",
+        "why": "every object that holds pressure must say how it is protected: its own relief device, one on the system, or a design pressure no cause can exceed",
+        "where": {
+          "design_pressure": [
+            ""
+          ]
+        },
+        "where_filled": true,
+        "unless": {
+          "relief_device": [
+            "PSV",
+            "rupture",
+            "vacuum breaker",
+            "breather"
+          ]
+        },
+        "covers": [
+          "design_pressure",
+          "relief_device"
+        ],
+        "asks": "How is it protected against overpressure: its own relief device, one elsewhere on the system, or a design pressure above every cause?",
+        "see": [
+          "ASME BPVC VIII",
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "REL-01"
+        }
+      }
+    },
+    "PSV PSE": {
+      "relief-no-closing-valve": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "nothing closes between a relief device and what it protects",
+        "why": "a valve closed under a relief device leaves the equipment unprotected",
+        "asks": "Is there a valve between the relief device and what it protects, or on its outlet? If so, is it locked open?",
+        "see": [
+          "ASME BPVC VIII",
+          "API 520"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "REL-02"
+        }
+      }
+    },
+    "PSV": {
+      "relief-discharge-safe": {
+        "type": "needs_attr",
+        "severity": "info",
+        "draft": true,
+        "title": "no {attr}",
+        "why": "a relief device discharges at the worst moment: where it goes must be safe for people and for the plant",
+        "attrs": [
+          "discharge_to"
+        ],
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "REL-03"
+        }
+      },
+      "relief-inlet-spare": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "relief inlet and spare",
+        "why": "a relief valve with a long inlet chatters; one that must be serviced while the plant runs needs a spare",
+        "asks": "Is the inlet line of the relief valve short? Where it is serviced on line, is there a spare with interlocked valves?",
+        "see": [
+          "API 520"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "REL-06"
+        }
+      }
+    },
+    "PSE": {
+      "rupture-disc-telltale": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "telltale under the disc",
+        "why": "between a rupture disc and its relief valve a small leak builds pressure and the disc no longer bursts where it should",
+        "asks": "Rupture disc before a relief valve: is there a pressure gauge or switch with a vent between them?",
+        "see": [
+          "API 520"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "REL-05"
+        }
+      }
+    },
+    "STR": {
+      "steam-trap-station": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "trap station to be checked",
+        "why": "a trap that cannot be isolated, protected from dirt and tested is changed by guesswork",
+        "unless": {
+          "strainer_integrated": [
+            "yes"
+          ]
+        },
+        "covers": [
+          "strainer_integrated",
+          "monitoring"
+        ],
+        "asks": "Has the steam trap its isolation valves, a strainer and a way to test it (sight glass or test valve)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-03"
+        }
+      },
+      "steam-trap-type": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "type of trap",
+        "why": "the type of trap decides how it drains, how it fails and whether it holds up condensate",
+        "asks": "Is the trap type right for the duty (float on a heat exchanger, thermodynamic on a main)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-04"
+        }
+      },
+      "check-after-trap": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "check valve after a trap that lifts",
+        "why": "condensate that lifts or joins a common return flows back when the trap closes",
+        "unless": {
+          "check_valve_integrated": [
+            "yes"
+          ]
+        },
+        "asks": "Does a trap that lifts its condensate or joins a common return have a check valve after it?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "STM-06"
+        }
+      }
+    },
+    "HE EV HT": {
+      "heat-input-controlled": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "heat input controlled",
+        "why": "heat that nobody regulates goes on until something boils or burns",
+        "asks": "Is the heat input controlled from a process variable (temperature, pressure)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-04"
+        }
+      },
+      "heat-input-cutoff": {
+        "type": "text_only",
+        "severity": "warning",
+        "draft": true,
+        "title": "heat cut off on high pressure or temperature",
+        "why": "a heating left on is one of the classic causes of overpressure: it must stop on high pressure or temperature",
+        "asks": "Is the heat input cut off on high temperature or pressure, apart from its control loop?",
+        "see": [
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-05"
+        }
+      }
+    },
+    "PU CP": {
+      "seal-system-hazardous": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "seal system to be checked",
+        "why": "a machine that leaks a flammable or toxic fluid through its seal hurts people: the seal system must be chosen and shown",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "seal_type",
+          "seal_flush"
+        ],
+        "asks": "Flammable or toxic fluid: is the seal system (double seal, flush plan, sealless) chosen and shown?",
+        "see": [
+          "API 682"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-09"
+        }
+      }
+    },
+    "DY CY FLT CNV MX": {
+      "dust-explosion": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "dust explosion to be checked",
+        "why": "a cloud of combustible dust in a closed space explodes: the equipment must be protected against it",
+        "where": {
+          "atex_zone": [
+            "21",
+            "22"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "atex_zone"
+        ],
+        "asks": "Combustible dust: explosion protection (venting, suppression, isolation) and bridging of the solids considered?",
+        "see": [
+          "NFPA 652",
+          "NFPA 68",
+          "NFPA 69"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-17"
+        }
+      }
+    },
+    "FLT SR HE": {
+      "fouling-dp": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "no differential pressure across it",
+        "why": "equipment that fouls tells it only through its pressure drop",
+        "asks": "Does equipment that fouls (filters, strainers, exchangers) show its differential pressure?",
+        "confidence": "medium",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-18"
+        }
+      }
+    },
+    "HV XV": {
+      "ball-valve-cavity": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "ball valves and their cavity",
+        "why": "liquid trapped in the body of a closed ball valve can be heated and rise in pressure",
+        "asks": "Ball valves: is the cavity relieved where a trapped liquid can heat up?",
+        "see": [
+          "API 6D",
+          "API 607"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-03"
+        }
+      },
+      "butterfly-use": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "butterfly valves",
+        "why": "a butterfly valve is light and cheap but does not shut tight on dirty or hot services",
+        "asks": "Butterfly valves only on large, clean, low-pressure services?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-04"
+        }
+      },
+      "diaphragm-pinch-use": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "diaphragm and pinch valves",
+        "why": "a diaphragm or pinch valve keeps the product away from the body: good on corrosive, hygienic and slurry services",
+        "asks": "Corrosive, hygienic or slurry services: diaphragm or pinch valves considered?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-06"
+        }
+      }
+    },
+    "CV": {
+      "check-valve-type": {
+        "type": "text_only",
+        "severity": "info",
+        "draft": true,
+        "title": "type of check valve",
+        "why": "the wrong check valve slams, chatters or lets the flow back",
+        "asks": "Is the type of check valve right for the flow and the hazard (swing, lift, dual plate, nozzle)?",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "VLV-08"
+        }
+      }
+    }
+  }
+}

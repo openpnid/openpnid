@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "fan": fan (blower): the casing with a three-blade impeller.
+     Drawn from ISO 10628-2 (compressors and fans).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="fan" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <path><move x="25" y="22"/><quad x1="31" y1="15" x2="25" y2="6"/><quad x1="19" y1="15" x2="25" y2="22"/><close/></path><fillstroke/>
+    <path><move x="27.6" y="26.5"/><quad x1="30.66" y1="35.2" x2="41.45" y2="34.5"/><quad x1="36.66" y1="24.8" x2="27.6" y2="26.5"/><close/></path><fillstroke/>
+    <path><move x="22.4" y="26.5"/><quad x1="13.34" y1="24.8" x2="8.55" y2="34.5"/><quad x1="19.34" y1="35.2" x2="22.4" y2="26.5"/><close/></path><fillstroke/>
+    <ellipse x="22" y="22" w="6" h="6"/><fillstroke/>
+  </foreground>
+</shape>

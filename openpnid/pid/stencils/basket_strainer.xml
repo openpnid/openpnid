@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "basket_strainer": basket strainer: housing with the basket (dashed) on the line.
+     Drawn from ISO 10628-2.
+     Units: px of the symbol (36 x 32, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="basket_strainer" w="36" h="32" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="12"/><line x="0" y="24"/><move x="36" y="12"/><line x="36" y="24"/><move x="0" y="18"/><line x="7.2" y="18"/><move x="28.8" y="18"/><line x="36" y="18"/></path><stroke/>
+    <path><move x="7.2" y="0"/><line x="28.8" y="0"/><line x="28.8" y="20"/><arc rx="10.8" ry="12" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="7.2" y="20"/><close/></path><fillstroke/>
+    <dashed dashed="1"/><dashpattern pattern="2 2"/>
+    <path><move x="11" y="4"/><line x="11" y="20"/><arc rx="7" ry="8" x-axis-rotation="0" large-arc-flag="0" sweep-flag="0" x="25" y="20"/><line x="25" y="4"/></path><stroke/>
+    <dashed dashed="0"/>
+  </foreground>
+</shape>

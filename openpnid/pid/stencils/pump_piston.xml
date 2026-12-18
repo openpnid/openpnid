@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "pump_piston": piston (reciprocating) pump: the casing with the piston and its rod.
+     Drawn from ISO 10628-2 (pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pump_piston" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <rect x="13" y="14" w="8" h="22"/><stroke/>
+    <path><move x="21" y="25"/><line x="40" y="25"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "drier": drier (tray drier): the chamber with its trays.
+     Drawn from ISO 10628-2 (driers).
+     Units: px of the symbol (43 x 60, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="drier" w="43" h="60" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="7" y="0"/><line x="36" y="0"/><line x="43" y="10"/><line x="43" y="60"/><line x="0" y="60"/><line x="0" y="10"/><close/></path><fillstroke/>
+    <path><move x="5" y="20"/><line x="30" y="20"/><move x="13" y="30"/><line x="38" y="30"/><move x="5" y="40"/><line x="30" y="40"/><move x="13" y="50"/><line x="38" y="50"/></path><stroke/>
+  </foreground>
+</shape>

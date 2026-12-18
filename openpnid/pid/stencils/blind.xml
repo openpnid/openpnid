@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "blind": blind (spade) with its handle.
+     Drawn from ISO 10628-2.
+     Units: px of the symbol (7 x 20, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="blind" w="7" h="20" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="3.5" y="7"/><line x="3.5" y="20"/></path><stroke/>
+    <save/>
+    <fillcolor color="#1a1a1a"/>
+    <ellipse x="0" y="0" w="7" h="7"/><fillstroke/>
+    <restore/>
+  </foreground>
+</shape>

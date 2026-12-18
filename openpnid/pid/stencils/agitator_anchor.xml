@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "agitator_anchor": anchor agitator: the shaft and the anchor.
+     Drawn from ISO 10628-2 (agitators).
+     Units: px of the symbol (33 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="agitator_anchor" w="33" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="16.5" y="0"/><line x="16.5" y="48"/></path><stroke/>
+    <path><move x="1.5" y="28"/><line x="1.5" y="38"/><arc rx="15" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="0" x="31.5" y="38"/><line x="31.5" y="28"/></path><stroke/>
+  </foreground>
+</shape>

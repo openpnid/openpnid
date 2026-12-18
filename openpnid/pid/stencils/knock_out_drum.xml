@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "knock_out_drum": knock-out drum: vertical vessel with a demister pad and the side inlet.
+     Drawn from ISO 10628-2 (vessels and tanks) and ISO 10628-2 (separators).
+     Units: px of the symbol (74 x 140, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="knock_out_drum" w="74" h="140" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="57.7" y="64"/><line x="74" y="64"/><move x="71" y="59"/><line x="71" y="69"/></path><stroke/>
+    <path><move x="0" y="12"/><arc rx="28.85" ry="12" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="57.7" y="12"/><line x="57.7" y="128"/><arc rx="28.85" ry="12" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="0" y="128"/><close/></path><fillstroke/>
+    <rect x="0" y="22" w="57.7" h="10"/><stroke/>
+    <path><move x="0" y="32"/><line x="10" y="22"/><line x="20" y="32"/><line x="30" y="22"/><line x="40" y="32"/><line x="50" y="22"/><line x="57.7" y="29.7"/><move x="0" y="22"/><line x="10" y="32"/><line x="20" y="22"/><line x="30" y="32"/><line x="40" y="22"/><line x="50" y="32"/><line x="57.7" y="24.3"/></path><stroke/>
+  </foreground>
+</shape>

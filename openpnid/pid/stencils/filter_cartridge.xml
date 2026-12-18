@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "filter_cartridge": liquid filter (bag, candle, cartridge): the housing, the plate and the element (dashed).
+     Drawn from ISO 10628-2 (filters).
+     Units: px of the symbol (30 x 60, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="filter_cartridge" w="30" h="60" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="60"/><fillstroke/>
+    <path><move x="0" y="12"/><line x="30" y="12"/></path><stroke/>
+    <dashed dashed="1"/><dashpattern pattern="3 2"/>
+    <path><move x="9" y="12"/><line x="9" y="46"/><line x="21" y="46"/><line x="21" y="12"/></path><stroke/>
+    <dashed dashed="0"/>
+  </foreground>
+</shape>

@@ -1,0 +1,13 @@
+<!-- OpenPnID symbol "pump_liquid_ring": liquid ring vacuum pump: the casing, the ring of liquid (dashed) and the eccentric impeller.
+     Drawn from ISO 10628-2 (compressors and vacuum pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pump_liquid_ring" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <dashed dashed="1"/><dashpattern pattern="3 2"/>
+    <ellipse x="6" y="6" w="38" h="38"/><stroke/>
+    <dashed dashed="0"/>
+    <ellipse x="21" y="16" w="8" h="8"/><stroke/>
+    <path><move x="29" y="20"/><line x="38" y="20"/><move x="27.83" y="22.83"/><line x="34.19" y="29.19"/><move x="25" y="24"/><line x="25" y="33"/><move x="22.17" y="22.83"/><line x="15.81" y="29.19"/><move x="21" y="20"/><line x="12" y="20"/><move x="22.17" y="17.17"/><line x="15.81" y="10.81"/><move x="25" y="16"/><line x="25" y="7"/><move x="27.83" y="17.17"/><line x="34.19" y="10.81"/></path><stroke/>
+  </foreground>
+</shape>

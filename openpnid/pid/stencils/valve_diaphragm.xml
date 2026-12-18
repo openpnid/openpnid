@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "valve_diaphragm": diaphragm valve: valve body with the dome of the diaphragm.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_diaphragm" w="40" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="20" y="12"/><line x="0" y="24"/><close/></path><fillstroke/>
+    <path><move x="40" y="0"/><line x="20" y="12"/><line x="40" y="24"/><close/></path><fillstroke/>
+    <path><move x="14" y="8.4"/><arc rx="6" ry="6" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="26" y="8.4"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,109 @@
+{
+  "_doc": [
+    "OpenPnID — the project with errors put in on purpose (B3): a small drying demo (15P-DRY) whose model files are next to this one.",
+    "tests/test_seeded_errors.py makes a new project, copies the four models into it, loads them, runs the Check and the review and",
+    "looks for each seeded error below. 'check': a finding of the Check that names 'tag' or 'line' and holds 'contains' (the Check has",
+    "no codes yet: the English text is the stablest handle it has). 'review': the key of the finding (rule id | tag | role or attribute).",
+    "found: false = the program does not see this error yet (why: the reason). The test fails when a found error is no longer found, and",
+    "when one marked false is found: then this file is updated with it (and the CHANGELOG says the new count)."
+  ],
+  "errors": [
+    {
+      "id": "S01",
+      "what": "nozzle without a DN: the outlet 30010TK002:N2 (every other nozzle on a line has its size)",
+      "where": "check",
+      "tag": "30010TK002",
+      "contains": "N2",
+      "found": false,
+      "why": "no rule looks at the size of a nozzle that carries a line"
+    },
+    {
+      "id": "S02",
+      "what": "line 0005 without a pipe class",
+      "where": "check",
+      "line": "0005",
+      "contains": "pipe_class",
+      "found": true
+    },
+    {
+      "id": "S03",
+      "what": "line 0004 with DN 300, not in pipe class A1",
+      "where": "check",
+      "line": "0004",
+      "contains": "is not in pipe class",
+      "found": true
+    },
+    {
+      "id": "S04",
+      "what": "temperature transmitter 30010TT001 with a low alarm and no high alarm",
+      "where": "check",
+      "tag": "30010TT001",
+      "contains": "high alarm",
+      "found": false,
+      "why": "the design rule of a missing high alarm is written for LT (level-high-alarm), not for TT"
+    },
+    {
+      "id": "S05",
+      "what": "control valve 30010FV001 in no control loop",
+      "where": "check",
+      "tag": "30010FV001",
+      "contains": "loop",
+      "found": false,
+      "why": "the Check lists it only among the objects without an interlock; no rule asks for the loop of a control valve"
+    },
+    {
+      "id": "S06",
+      "what": "pump 30010PU003 without a motor",
+      "where": "check",
+      "tag": "30010PU003",
+      "contains": "without a motor",
+      "found": true
+    },
+    {
+      "id": "S07",
+      "what": "battery limit BL-SPARE connected to nothing",
+      "where": "check",
+      "contains": "terminal BL-SPARE is not connected",
+      "found": true,
+      "note": "the same warning is given for the battery limits that do have lines (it looks at the streams of the BFD/PFD, not at the lines)"
+    },
+    {
+      "id": "S08",
+      "what": "interlock IL-PU2-TEMP on 30010TT001.HH, an alarm that is not defined",
+      "where": "check",
+      "tag": "30010TT001",
+      "contains": "IL-PU2-TEMP",
+      "found": true
+    },
+    {
+      "id": "S09",
+      "what": "nozzle 30010TK001:N9 (a second inlet) on no line",
+      "where": "check",
+      "tag": "30010TK001",
+      "contains": "N9",
+      "found": false,
+      "why": "the count of connected nozzles is for the classes whose nozzles are all needed; a spare inlet of a tank is not reported"
+    },
+    {
+      "id": "S10",
+      "what": "lobe pump 30010PU003 without a relief device before the valve that can close (draft rule)",
+      "where": "review",
+      "key": "pd-pump-relief|30010PU003",
+      "found": true
+    },
+    {
+      "id": "S11",
+      "what": "centrifugal pump 30010PU002 fed by a tank with nothing against dry running (draft rule)",
+      "where": "review",
+      "key": "centrifugal-dry-run|30010PU002",
+      "found": true
+    },
+    {
+      "id": "S12",
+      "what": "steam jacket of 30010TK002 without a steam trap on its condensate (draft rule)",
+      "where": "review",
+      "key": "steam-trap-jacket|30010TK002",
+      "found": true
+    }
+  ]
+}

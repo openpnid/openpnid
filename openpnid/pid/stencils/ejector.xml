@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "ejector": ejector (jet pump): the body with the motive nozzle and the diffuser.
+     Drawn from ISO 10628-2 (compressors and vacuum pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="ejector" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <path><move x="3" y="19"/><line x="22" y="24"/><move x="3" y="31"/><line x="22" y="26"/><move x="28" y="23"/><line x="47" y="17"/><move x="28" y="27"/><line x="47" y="33"/></path><stroke/>
+  </foreground>
+</shape>

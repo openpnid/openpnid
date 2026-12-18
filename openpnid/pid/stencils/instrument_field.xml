@@ -1,0 +1,8 @@
+<!-- OpenPnID symbol "instrument_field": discrete instrument, field mounted: a circle.
+     Drawn from ISA 5.1.
+     Units: px of the symbol (16 x 16, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="instrument_field" w="16" h="16" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="16" h="16"/><fillstroke/>
+  </foreground>
+</shape>

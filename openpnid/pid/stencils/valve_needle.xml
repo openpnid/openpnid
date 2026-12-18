@@ -1,0 +1,13 @@
+<!-- OpenPnID symbol "valve_needle": needle valve: valve body with the needle.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (32 x 20, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_needle" w="32" h="20" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="16" y="10"/><line x="0" y="20"/><close/></path><fillstroke/>
+    <path><move x="32" y="0"/><line x="16" y="10"/><line x="32" y="20"/><close/></path><fillstroke/>
+    <save/>
+    <fillcolor color="#1a1a1a"/>
+    <path><move x="14" y="1.4"/><line x="18" y="1.4"/><line x="16" y="10"/><close/></path><fillstroke/>
+    <restore/>
+  </foreground>
+</shape>

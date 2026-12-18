@@ -1,0 +1,521 @@
+{
+ "_doc": [
+  "Project Delivery Process template (stage-gate) for the Gantt — same content as cartiglio/catalog/pdp_template.json without the criteria.",
+  "targets: expected completion % of each deliverable at the end of each phase (20 started, 50 concepts included, 90 ready for review, 100 signed off)."
+ ],
+ "phases": [
+  {
+   "id": "0",
+   "title": "Ideation"
+  },
+  {
+   "id": "1",
+   "title": "Scope definition"
+  },
+  {
+   "id": "2A",
+   "title": "Process alternatives"
+  },
+  {
+   "id": "2B",
+   "title": "Process definition"
+  },
+  {
+   "id": "3",
+   "title": "Basic engineering"
+  },
+  {
+   "id": "4",
+   "title": "Detail engineering and construction"
+  },
+  {
+   "id": "5",
+   "title": "Start-up and monitoring"
+  }
+ ],
+ "categories": [
+  "Project data",
+  "Process documentation",
+  "Drawings",
+  "Equipment",
+  "Instrumentation and control",
+  "Spare parts",
+  "Other",
+  "Project services"
+ ],
+ "deliverables": [
+  {
+   "id": "capacity",
+   "title": "Production / facility capacity",
+   "category": "Project data",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 100
+   }
+  },
+  {
+   "id": "plant_location",
+   "title": "Plant Location",
+   "category": "Project data",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 100
+   }
+  },
+  {
+   "id": "soils_hydrology",
+   "title": "Soils and hydrology",
+   "category": "Project data",
+   "targets": {
+    "2A": 20,
+    "2B": 50,
+    "3": 100
+   }
+  },
+  {
+   "id": "facility_scope",
+   "title": "Facility Scope",
+   "category": "Project data",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 90,
+    "3": 100
+   }
+  },
+  {
+   "id": "process_data",
+   "title": "Process Data",
+   "category": "Process documentation",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 90,
+    "3": 100
+   }
+  },
+  {
+   "id": "operating_conditions",
+   "title": "Operating Conditions",
+   "category": "Process documentation",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 90,
+    "3": 100
+   }
+  },
+  {
+   "id": "startup_shutdown",
+   "title": "Start-up and Shutdown Conditions",
+   "category": "Process documentation",
+   "targets": {
+    "2A": 20,
+    "2B": 50,
+    "3": 100
+   }
+  },
+  {
+   "id": "waste_streams",
+   "title": "Waste Stream Management",
+   "category": "Process documentation",
+   "targets": {
+    "2A": 20,
+    "2B": 90,
+    "3": 100
+   }
+  },
+  {
+   "id": "operating_costs",
+   "title": "Operating Cost Estimates",
+   "category": "Process documentation",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 90,
+    "3": 100
+   }
+  },
+  {
+   "id": "bfd",
+   "title": "Block Flow Diagrams",
+   "category": "Drawings",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 100
+   }
+  },
+  {
+   "id": "pfd",
+   "title": "Process Flow Diagrams",
+   "category": "Drawings",
+   "targets": {
+    "2A": 50,
+    "2B": 100
+   }
+  },
+  {
+   "id": "pid",
+   "title": "Piping and instrument diagrams (P&IDs)",
+   "category": "Drawings",
+   "targets": {
+    "2B": 20,
+    "3": 100
+   }
+  },
+  {
+   "id": "equipment_arrangement",
+   "title": "Equipment Arrangement Drawings",
+   "category": "Drawings",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "area_classification",
+   "title": "Area Classifications",
+   "category": "Drawings",
+   "targets": {
+    "2A": 20,
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "plot_plans",
+   "title": "Plot Plans",
+   "category": "Drawings",
+   "targets": {
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "piping_design",
+   "title": "Piping Design",
+   "category": "Drawings",
+   "targets": {
+    "2B": 20,
+    "3": 90
+   }
+  },
+  {
+   "id": "mechanical",
+   "title": "Mechanical Discipline Drawings",
+   "category": "Drawings",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "electrical",
+   "title": "Electrical Discipline Drawings",
+   "category": "Drawings",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "architectural",
+   "title": "Architectural Drawings",
+   "category": "Drawings",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "civil_structural",
+   "title": "Civil/Structural/Site Drawings",
+   "category": "Drawings",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "tie_ins",
+   "title": "Tie-ins",
+   "category": "Drawings",
+   "targets": {
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "equipment_list",
+   "title": "Process/Utility Equipment List",
+   "category": "Equipment",
+   "targets": {
+    "1": 20,
+    "2A": 20,
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "relief_philosophy",
+   "title": "Relief Philosophy and RV Calculations",
+   "category": "Equipment",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "equipment_datasheets",
+   "title": "Equipment Specs and Data Sheets",
+   "category": "Equipment",
+   "targets": {
+    "2B": 20,
+    "3": 90
+   }
+  },
+  {
+   "id": "material_selection",
+   "title": "Material Selection Report",
+   "category": "Equipment",
+   "targets": {
+    "2B": 50,
+    "3": 100
+   }
+  },
+  {
+   "id": "ic_drawings",
+   "title": "Instrument & Control System Drawings",
+   "category": "Instrumentation and control",
+   "targets": {
+    "2B": 20,
+    "3": 90
+   }
+  },
+  {
+   "id": "protective_systems",
+   "title": "Protective Instrument Systems (PIS)",
+   "category": "Instrumentation and control",
+   "targets": {
+    "2B": 20,
+    "3": 100
+   }
+  },
+  {
+   "id": "qa_qc",
+   "title": "QA/QC analytical requirements",
+   "category": "Instrumentation and control",
+   "targets": {
+    "2B": 20,
+    "3": 100
+   }
+  },
+  {
+   "id": "control_functional",
+   "title": "Control System Functional Description",
+   "category": "Instrumentation and control",
+   "targets": {
+    "2B": 20,
+    "3": 90
+   }
+  },
+  {
+   "id": "control_architecture",
+   "title": "Control System Architecture Diagram",
+   "category": "Instrumentation and control",
+   "targets": {
+    "2B": 20,
+    "3": 90
+   }
+  },
+  {
+   "id": "instrument_datasheets",
+   "title": "Instrument specs and data sheets",
+   "category": "Instrumentation and control",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "critical_items",
+   "title": "Critical and Limiting Items Procurement",
+   "category": "Spare parts",
+   "targets": {
+    "2B": 20,
+    "3": 100
+   }
+  },
+  {
+   "id": "spare_parts",
+   "title": "Spare Parts List",
+   "category": "Spare parts",
+   "targets": {
+    "2B": 20,
+    "3": 90
+   }
+  },
+  {
+   "id": "utilities",
+   "title": "Process Utility Requirements & Proximity",
+   "category": "Other",
+   "targets": {
+    "2A": 20,
+    "2B": 90
+   }
+  },
+  {
+   "id": "licence_packages",
+   "title": "Licensor Package (as required)",
+   "category": "Other",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 90,
+    "3": 100
+   }
+  },
+  {
+   "id": "code_review",
+   "title": "Code review (building, FM, NFPA, ATEX, ...)",
+   "category": "Other",
+   "targets": {
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "commissioning_schedule",
+   "title": "Commissioning and Start-up Schedule",
+   "category": "Project services",
+   "targets": {
+    "1": 20,
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "capital_cost",
+   "title": "Capital Cost Estimate",
+   "category": "Project services",
+   "targets": {
+    "1": 20,
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "project_controls",
+   "title": "Project controls",
+   "category": "Project services",
+   "targets": {
+    "2B": 20,
+    "3": 50
+   }
+  },
+  {
+   "id": "procurement_plan",
+   "title": "Procurement Plan",
+   "category": "Project services",
+   "targets": {
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "construction_contracting",
+   "title": "Construction Contracting Plan",
+   "category": "Project services",
+   "targets": {
+    "2B": 50,
+    "3": 90
+   }
+  },
+  {
+   "id": "timeline",
+   "title": "Timeline Estimation",
+   "category": "Project services",
+   "targets": {
+    "1": 20,
+    "2A": 50,
+    "2B": 90,
+    "3": 100
+   }
+  },
+  {
+   "id": "business_case",
+   "title": "Business case",
+   "category": "Project data",
+   "targets": {}
+  }
+ ],
+ "dependencies": [
+  [
+   "bfd",
+   "pfd"
+  ],
+  [
+   "pfd",
+   "pid"
+  ],
+  [
+   "pfd",
+   "equipment_list"
+  ],
+  [
+   "equipment_list",
+   "equipment_datasheets"
+  ],
+  [
+   "pid",
+   "equipment_datasheets"
+  ],
+  [
+   "pid",
+   "instrument_datasheets"
+  ],
+  [
+   "pid",
+   "piping_design"
+  ],
+  [
+   "pid",
+   "ic_drawings"
+  ],
+  [
+   "pid",
+   "relief_philosophy"
+  ],
+  [
+   "equipment_list",
+   "equipment_arrangement"
+  ],
+  [
+   "equipment_arrangement",
+   "plot_plans"
+  ],
+  [
+   "equipment_datasheets",
+   "procurement_plan"
+  ],
+  [
+   "equipment_datasheets",
+   "critical_items"
+  ],
+  [
+   "pid",
+   "control_functional"
+  ],
+  [
+   "control_functional",
+   "control_architecture"
+  ],
+  [
+   "pid",
+   "protective_systems"
+  ]
+ ]
+}

@@ -1,0 +1,234 @@
+{
+  "_doc": "A3 landscape P&ID sheet: ISO 5457 frame with zones, ISO 7200 title block with CELL/UNIT, revision table. Copy of cartiglio/config/a3_titleblock.json (pages and preview values removed: the pages come from the database).",
+  "sheet": {
+    "name": "A3 landscape",
+    "width_mm": 420,
+    "height_mm": 297,
+    "px_per_mm": 3.937007874,
+    "margin_mm": {
+      "left": 20,
+      "right": 10,
+      "top": 10,
+      "bottom": 10
+    },
+    "zone_strip_mm": 5,
+    "zones": {
+      "cols": 8,
+      "rows": 6
+    }
+  },
+  "style": {
+    "font": "Liberation Sans",
+    "line_color": "#1a1a1a",
+    "frame_width": 2,
+    "line_width": 1,
+    "label_color": "#0369a3",
+    "label_size": 4.5,
+    "value_size": 7,
+    "value_color": "#1a1a1a",
+    "zone_label_size": 8,
+    "header_fill": "#e3eef5",
+    "brand_green": "#18a303",
+    "brand_blue": "#0369a3",
+    "brand_orange": "#a33e03"
+  },
+  "title_block": {
+    "fit_zones": {
+      "cols": 3,
+      "rows": 1
+    },
+    "width_mm": 142.5,
+    "logo_width_mm": 40,
+    "label_h_mm": 1.7,
+    "logo": {
+      "wordmark_1": "15P",
+      "wordmark_1_size": 17,
+      "wordmark_1_w": 11,
+      "wordmark_2": "solutions",
+      "wordmark_2_size": 9.5,
+      "wordmark_h": 6.5,
+      "contacts": [
+        "www.15p.solutions – info@15p.solutions",
+        "+39 335 5636 205",
+        "via Palladio 3 – 35020 Maserà di Padova – Italy"
+      ],
+      "contact_size": 4,
+      "contact_line_h": 1.8,
+      "owner_note": "This document is the property of the legal owner. Reproduction or disclosure to third parties without written permission is prohibited.",
+      "note_size": 3.5,
+      "attribution": "Built with OpenPnID · openpnid.org",
+      "attribution_size": 3.5
+    },
+    "rows": [
+      {
+        "h": 5.5,
+        "cells": [
+          {
+            "key": "client",
+            "label": "CLIENT",
+            "w": 51.25
+          },
+          {
+            "key": "project",
+            "label": "PROJECT",
+            "w": 51.25
+          }
+        ]
+      },
+      {
+        "h": 5.5,
+        "cells": [
+          {
+            "key": "cell",
+            "label": "CELL",
+            "w": 34.75
+          },
+          {
+            "key": "unit",
+            "label": "UNIT",
+            "w": 34.75
+          },
+          {
+            "key": "doc_type",
+            "label": "DOC. TYPE",
+            "w": 14
+          },
+          {
+            "key": "doc_status",
+            "label": "DOC. STATUS",
+            "w": 19,
+            "color": "brand_orange",
+            "bold": true
+          }
+        ]
+      },
+      {
+        "h": 8,
+        "cells": [
+          {
+            "key": "title",
+            "label": "TITLE",
+            "w": 102.5,
+            "size": 14,
+            "bold": true,
+            "inline_label": true
+          }
+        ]
+      },
+      {
+        "h": 5.5,
+        "cells": [
+          {
+            "key": "created_by",
+            "label": "CREATED BY",
+            "w": 25.6
+          },
+          {
+            "key": "checked_by",
+            "label": "CHECKED BY",
+            "w": 25.6
+          },
+          {
+            "key": "approved_by",
+            "label": "APPROVED BY",
+            "w": 25.6
+          },
+          {
+            "key": "issue_date",
+            "label": "DATE OF ISSUE",
+            "w": 25.7
+          }
+        ]
+      },
+      {
+        "h": 6,
+        "cells": [
+          {
+            "key": "drawing_no",
+            "label": "DRAWING No.",
+            "w": 70.5,
+            "size": 16,
+            "bold": true,
+            "color": "brand_green",
+            "inline_label": true
+          },
+          {
+            "key": "rev",
+            "label": "REV",
+            "w": 14,
+            "size": 13,
+            "bold": true,
+            "align": "center"
+          },
+          {
+            "key": "sheet",
+            "label": "SHEET",
+            "w": 18,
+            "size": 9,
+            "align": "center",
+            "text": "%pagenumber% / %pagecount%"
+          }
+        ]
+      }
+    ]
+  },
+  "revision_table": {
+    "rows": 3,
+    "row_h": 3.5,
+    "header_h": 3.5,
+    "columns": [
+      {
+        "key": "rev",
+        "label": "REV",
+        "w": 10,
+        "align": "center"
+      },
+      {
+        "key": "date",
+        "label": "DATE",
+        "w": 18,
+        "align": "center"
+      },
+      {
+        "key": "desc",
+        "label": "DESCRIPTION",
+        "w": 66.5,
+        "align": "left"
+      },
+      {
+        "key": "by",
+        "label": "BY",
+        "w": 16,
+        "align": "center"
+      },
+      {
+        "key": "chk",
+        "label": "CHK",
+        "w": 16,
+        "align": "center"
+      },
+      {
+        "key": "app",
+        "label": "APP",
+        "w": 16,
+        "align": "center"
+      }
+    ]
+  },
+  "defaults": {
+    "legal_owner": "15P solutions",
+    "client": "",
+    "project": "",
+    "cell": "",
+    "unit": "",
+    "doc_type": "P&ID",
+    "doc_status": "PRELIMINARY",
+    "title": "",
+    "created_by": "",
+    "checked_by": "",
+    "approved_by": "",
+    "issue_date": "",
+    "drawing_no": "",
+    "rev": "0"
+  }
+}

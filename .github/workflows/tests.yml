@@ -1,0 +1,52 @@
+# The tests of the public repository: on every push and pull request, Linux, Windows and macOS, Python 3.11 and 3.13.
+# The full regression suite (with the reference project) runs before every export, in the development repository.
+name: tests
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        python: ["3.11", "3.13"]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: git identity for the snapshot tests
+        run: |
+          git config --global user.name "CI"
+          git config --global user.email "ci@openpnid.org"
+      - name: unit tests
+        env:
+          PYTHONIOENCODING: utf-8
+        run: python -m unittest discover tests -v
+      - name: texts and help in sync
+        run: |
+          python gen/extract_strings.py --lint
+          python gen/make_help_reference.py --check
+          python gen/help_status.py --check
+          python gen/vendor_mxgraph.py --check
+          python gen/make_stencils.py --check
+          python gen/make_ai_guide.py --check
+      - name: the installer for Windows (install-windows.bat --unattended)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: |
+          call install-windows.bat --unattended
+          if errorlevel 1 exit /b 1
+          "%USERPROFILE%\.venvs\openpnid\Scripts\openpnid.exe" --version
+          if errorlevel 1 exit /b 1
+          powershell -NoProfile -Command "if (-not (Test-Path (Join-Path ([Environment]::GetFolderPath('Desktop')) 'OpenPnID.lnk'))) { exit 1 }"
+          if errorlevel 1 exit /b 1
+          reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\OpenPnID" /v UninstallString
+      - name: the package installs and runs
+        run: |
+          pip install .
+          openpnid --help

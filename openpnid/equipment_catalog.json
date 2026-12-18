@@ -1,0 +1,828 @@
+{
+  "_doc": [
+    "Equipment class catalog for the OpenPnID database (schema 0.8-ctrl).",
+    "codes: allowed sub_equipment.class_code values for equipment (aligned with cartiglio/catalog/equipment_codes.json).",
+    "instrument_codes: ISA 5.1 letter combinations allowed as class_code for instruments; CALC = calculated variable (soft sensor).",
+    "behaviour_defaults: default behaviour (table behaviour) by class code; 'default' applies to the other classes.",
+    "  A model may override it per object with the 'behaviour' key. Behaviours and their flags: behaviours.json.",
+    "attr_keys: allowed attr.key values — 'common' applies to every class, 'by_code' adds class-specific keys.",
+    "check() reports class codes and attribute keys not listed here.",
+    "  MO (motor) is passive on purpose: ON/OFF setpoints belong to the driven machine (pump, agitator).",
+    "0.10.5: one class LOOP for every controller; tag letters from the PV (loop_letters) or written by hand; legacy_loop_classes are converted at init / load.",
+    "0.10.8: switches LS / PS / TS / FS / PDS / ZS with switch_function (switch_functions); legacy_switch_classes; class_tree for the picker.",
+    "0.11: TEE and RED (functional fittings: a normal tag, no equipment list / RFQ, behaviour fitting); inline_classes = classes a line passes through (valves, in-line instruments) — they do not end a line unless the class or the service changes there; functional_classes = tagged objects that exist only as connection points of the lines.",
+    "0.12.8: FX (flexible connection: hose, vibration damper, expansion bellows — attribute type) and SG (sight glass, in-line flow indicator): in-line classes with a tag, in the equipment list.",
+    "0.12.9: TI / PI / LI / FI are LOCAL indicators (I = read in the field; T = transmits): behaviour passive — no signal, no alarms, not a loop PV. An instrument that indicates and transmits is a transmitter (TT, PT, LT, FT) with local_display = yes.",
+    "0.12.10: FT and FI are in-line classes like FE and FQ — a flow transmitter or a local flow indicator changes neither the flow nor the product: the line passes through it.",
+    "0.13.0: CAP (functional: tag, P&ID, no equipment list) closes a nozzle or a line tap and carries the size and the connection of what it closes. The list inline_optional_classes of 0.12.11 is gone: an instrument that does not interrupt the pipe is MOUNTED on a tap of the line (piping model, 'taps').",
+    "0.13.9: EW (rising wiped-film evaporator: feed at the bottom, ONE outlet at the top for product and vapour, rotor shaft); EV keeps its separate vapour and concentrate outlets.",
+    "0.15.28: tap_valve_classes = the in-line classes that may go on a TAP of a line (a branch: drain, vent, sampling point) — a tap is a branch, the line does not pass through what is on it; the other in-line classes (check valve, sight glass, flow element, control valve…) go IN the line ('inline').",
+    "0.15.98: tap_end_classes = the classes of tap_valve_classes that end on their tap: nothing has to go on from them (SMP, a sample point, empties into a bottle) — never reported as perhaps belonging in the line."
+  ],
+  "codes": {
+    "PU": "Pump (any type; motor is a separate MO)",
+    "CP": "Compressor / blower",
+    "FN": "Fan",
+    "EJ": "Steam ejector",
+    "TK": "Tank / vessel",
+    "CY": "Cyclone",
+    "AG": "Agitator",
+    "MX": "Mixer",
+    "HE": "Heat exchanger (any type)",
+    "EV": "Evaporator",
+    "EW": "Evaporator, rising wiped film (rotor; one outlet for product and vapour)",
+    "HT": "Electric heater",
+    "CT": "Cooling tower",
+    "HP": "Heat pump (chiller or heat recovery)",
+    "DY": "Dryer",
+    "FLT": "Filter",
+    "SR": "Strainer",
+    "CF": "Centrifuge",
+    "CNV": "Conveyor",
+    "SCL": "Weighing scale",
+    "DF": "Drum / can filling station",
+    "MO": "Motor",
+    "VSD": "Variable speed drive",
+    "PK": "Package unit / skid",
+    "HV": "Manual valve",
+    "XV": "On/off automatic valve",
+    "PSV": "Pressure safety valve",
+    "PSE": "Rupture disc",
+    "PCV": "Self-acting pressure regulator",
+    "RO": "Restriction orifice",
+    "SMP": "Sampling valve",
+    "CV": "Check valve",
+    "STR": "Steam trap",
+    "FX": "Flexible connection (hose, vibration damper, expansion bellows)",
+    "SG": "Sight glass (in-line flow indicator)",
+    "TV": "Temperature control valve",
+    "PV": "Pressure control valve",
+    "LV": "Level control valve",
+    "FV": "Flow control valve",
+    "HS": "Hand switch",
+    "TEE": "Tee (branch point of the lines; functional, no RFQ)",
+    "RED": "Reducer (change of DN between two lines; functional, no RFQ)",
+    "CAP": "Cap / plug / blind flange (closes a nozzle or a tap; functional, no RFQ)"
+  },
+  "attr_keys": {
+    "common": [
+      "type",
+      "material",
+      "design_pressure",
+      "design_temperature",
+      "operating_pressure",
+      "operating_temperature",
+      "weight",
+      "atex_zone",
+      "insulation",
+      "remarks"
+    ],
+    "by_code": {
+      "PU": [
+        "capacity",
+        "head",
+        "npsh_required",
+        "viscosity_max",
+        "seal_type"
+      ],
+      "CP": [
+        "capacity",
+        "discharge_pressure",
+        "power"
+      ],
+      "FN": [
+        "capacity",
+        "static_pressure",
+        "power"
+      ],
+      "EJ": [
+        "suction_pressure",
+        "motive_steam_pressure",
+        "steam_consumption",
+        "capacity"
+      ],
+      "TK": [
+        "volume",
+        "diameter",
+        "height",
+        "heating"
+      ],
+      "CY": [
+        "capacity",
+        "cut_size"
+      ],
+      "AG": [
+        "power",
+        "speed",
+        "impeller_type"
+      ],
+      "MX": [
+        "capacity",
+        "power"
+      ],
+      "HE": [
+        "heat_area",
+        "duty",
+        "lmtd",
+        "fouling_factor"
+      ],
+      "EV": [
+        "heat_area",
+        "duty",
+        "evaporation_rate",
+        "tube_count",
+        "tube_length"
+      ],
+      "EW": [
+        "heat_area",
+        "duty",
+        "evaporation_rate"
+      ],
+      "HT": [
+        "power",
+        "voltage",
+        "watt_density"
+      ],
+      "CT": [
+        "duty",
+        "water_flow",
+        "approach"
+      ],
+      "HP": [
+        "duty",
+        "cop",
+        "refrigerant",
+        "power"
+      ],
+      "DY": [
+        "heat_area",
+        "duty",
+        "evaporation_rate",
+        "speed"
+      ],
+      "FLT": [
+        "capacity",
+        "filtration_rating",
+        "element_count"
+      ],
+      "SR": [
+        "capacity",
+        "mesh_size"
+      ],
+      "CF": [
+        "capacity",
+        "bowl_speed",
+        "g_force",
+        "power"
+      ],
+      "CNV": [
+        "capacity",
+        "length",
+        "power"
+      ],
+      "SCL": [
+        "range",
+        "resolution"
+      ],
+      "DF": [
+        "capacity",
+        "container_sizes"
+      ],
+      "MO": [
+        "power",
+        "voltage",
+        "speed",
+        "frequency",
+        "efficiency_class",
+        "protection_class",
+        "mounting"
+      ],
+      "VSD": [
+        "power",
+        "voltage",
+        "protection_class"
+      ],
+      "PK": [
+        "capacity",
+        "power"
+      ],
+      "HV": [
+        "size",
+        "rating",
+        "connection"
+      ],
+      "XV": [
+        "size",
+        "rating",
+        "connection",
+        "actuator",
+        "fail_position"
+      ],
+      "PSV": [
+        "size",
+        "set_pressure",
+        "capacity",
+        "orifice"
+      ],
+      "PSE": [
+        "size",
+        "burst_pressure"
+      ],
+      "PCV": [
+        "size",
+        "set_pressure",
+        "capacity"
+      ],
+      "RO": [
+        "size",
+        "bore",
+        "pressure_drop"
+      ],
+      "SMP": [
+        "size",
+        "connection"
+      ],
+      "CV": [
+        "size",
+        "rating",
+        "connection"
+      ],
+      "STR": [
+        "size",
+        "condensate_load",
+        "trap_type"
+      ],
+      "FX": [
+        "size",
+        "length"
+      ],
+      "SG": [
+        "size",
+        "rating"
+      ],
+      "TT": [
+        "range",
+        "accuracy",
+        "connection",
+        "signal"
+      ],
+      "TS": [
+        "connection",
+        "principle",
+        "switch_function"
+      ],
+      "TE": [
+        "range",
+        "connection",
+        "sensor_type"
+      ],
+      "TI": [
+        "range",
+        "connection"
+      ],
+      "PT": [
+        "range",
+        "accuracy",
+        "connection",
+        "signal"
+      ],
+      "PS": [
+        "connection",
+        "principle",
+        "switch_function"
+      ],
+      "PDS": [
+        "connection",
+        "principle",
+        "switch_function"
+      ],
+      "PI": [
+        "range",
+        "connection"
+      ],
+      "PDT": [
+        "range",
+        "accuracy",
+        "connection",
+        "signal"
+      ],
+      "LT": [
+        "range",
+        "accuracy",
+        "connection",
+        "signal",
+        "principle"
+      ],
+      "LS": [
+        "connection",
+        "principle",
+        "switch_function"
+      ],
+      "FT": [
+        "range",
+        "accuracy",
+        "connection",
+        "signal",
+        "principle"
+      ],
+      "FS": [
+        "connection",
+        "principle",
+        "switch_function"
+      ],
+      "FE": [
+        "range",
+        "connection",
+        "principle"
+      ],
+      "AT": [
+        "range",
+        "accuracy",
+        "connection",
+        "signal",
+        "measured"
+      ],
+      "WT": [
+        "range",
+        "accuracy",
+        "signal"
+      ],
+      "ST": [
+        "range",
+        "signal"
+      ],
+      "ZT": [
+        "range",
+        "signal"
+      ],
+      "ZS": [
+        "connection",
+        "principle",
+        "switch_function"
+      ],
+      "TV": [
+        "size",
+        "rating",
+        "connection",
+        "cv",
+        "actuator",
+        "fail_position",
+        "signal"
+      ],
+      "PV": [
+        "size",
+        "rating",
+        "connection",
+        "cv",
+        "actuator",
+        "fail_position",
+        "signal"
+      ],
+      "LV": [
+        "size",
+        "rating",
+        "connection",
+        "cv",
+        "actuator",
+        "fail_position",
+        "signal"
+      ],
+      "FV": [
+        "size",
+        "rating",
+        "connection",
+        "cv",
+        "actuator",
+        "fail_position",
+        "signal"
+      ],
+      "HS": [
+        "signal"
+      ],
+      "CALC": [
+        "formula",
+        "inputs"
+      ],
+      "TEE": [
+        "branch_dn",
+        "tee_type"
+      ],
+      "RED": [
+        "reducer_type",
+        "dn_large",
+        "dn_small"
+      ],
+      "LI": [
+        "range",
+        "connection"
+      ],
+      "FI": [
+        "range",
+        "connection"
+      ],
+      "CAP": [
+        "size",
+        "connection"
+      ]
+    }
+  },
+  "instrument_codes": {
+    "TE": "Temperature element",
+    "TT": "Temperature transmitter",
+    "TI": "Temperature indicator (local: read in the field, no signal)",
+    "TS": "Temperature switch",
+    "PE": "Pressure element",
+    "PT": "Pressure transmitter",
+    "PI": "Pressure indicator (local gauge: read in the field, no signal)",
+    "PDT": "Differential pressure transmitter",
+    "PS": "Pressure switch",
+    "PDS": "Differential pressure switch",
+    "LE": "Level element",
+    "LT": "Level transmitter",
+    "LI": "Level indicator (local: read in the field, no signal)",
+    "LS": "Level switch",
+    "FE": "Flow element",
+    "FT": "Flow transmitter",
+    "FI": "Flow indicator (local: read in the field, no signal)",
+    "FQ": "Flow totalizer",
+    "FS": "Flow switch",
+    "AE": "Analysis element",
+    "AT": "Analysis transmitter",
+    "WT": "Weight transmitter",
+    "ST": "Speed transmitter",
+    "ZT": "Position transmitter",
+    "ZS": "Position switch (limit switch)",
+    "LOOP": "Control loop (letters from the PV)",
+    "CALC": "Calculated variable (soft sensor)"
+  },
+  "behaviour_defaults": {
+    "default": "passive",
+    "by_code": {
+      "PU": "active",
+      "CP": "active",
+      "FN": "active",
+      "AG": "active",
+      "MX": "active",
+      "VSD": "drive",
+      "HT": "active",
+      "HP": "active",
+      "DY": "active",
+      "CF": "active",
+      "CNV": "active",
+      "DF": "active",
+      "XV": "active",
+      "TV": "active",
+      "PV": "active",
+      "LV": "active",
+      "FV": "active",
+      "TE": "probe",
+      "TT": "probe",
+      "PE": "probe",
+      "PT": "probe",
+      "PDT": "probe",
+      "LE": "probe",
+      "LT": "probe",
+      "FE": "probe",
+      "FT": "probe",
+      "FQ": "probe",
+      "AE": "probe",
+      "AT": "probe",
+      "WT": "probe",
+      "ST": "probe",
+      "ZT": "probe",
+      "CALC": "calc",
+      "MO": "drive",
+      "LOOP": "loop",
+      "TS": "switch",
+      "PS": "switch",
+      "PDS": "switch",
+      "LS": "switch",
+      "FS": "switch",
+      "ZS": "switch",
+      "TEE": "fitting",
+      "RED": "fitting",
+      "CAP": "fitting"
+    }
+  },
+  "legacy_loop_classes": [
+    "TIC",
+    "PIC",
+    "LIC",
+    "FIC",
+    "AIC",
+    "WIC",
+    "SIC"
+  ],
+  "loop_letters": {
+    "_doc": "measured-variable letters of a LOOP from the class of its PV (+ 'IC'); a PV not listed here (CALC) needs the field letters",
+    "TT": "T",
+    "TE": "T",
+    "PT": "P",
+    "PE": "P",
+    "PDT": "PD",
+    "LT": "L",
+    "LE": "L",
+    "FT": "F",
+    "FE": "F",
+    "FQ": "F",
+    "AT": "A",
+    "AE": "A",
+    "WT": "W",
+    "ST": "S",
+    "ZT": "Z"
+  },
+  "switch_functions": {
+    "_doc": "0.10.8: one switch class per variable (LS, PS, TS, FS, PDS, ZS); what the switch detects is the attribute switch_function (required). The trip value is not an attribute: it is an alarm or a threshold.",
+    "process": [
+      "high",
+      "high-high",
+      "low",
+      "low-low"
+    ],
+    "position": [
+      "open",
+      "closed"
+    ],
+    "by_code": {
+      "TS": "process",
+      "PS": "process",
+      "PDS": "process",
+      "LS": "process",
+      "FS": "process",
+      "ZS": "position"
+    }
+  },
+  "legacy_switch_classes": {
+    "_doc": "0.10.8: old switch classes -> [new class, switch_function]; the tags are migrated at init (letters changed, number kept unless taken, history in tag_rename)",
+    "LSH": [
+      "LS",
+      "high"
+    ],
+    "LSHH": [
+      "LS",
+      "high-high"
+    ],
+    "LSL": [
+      "LS",
+      "low"
+    ],
+    "LSLL": [
+      "LS",
+      "low-low"
+    ],
+    "PSH": [
+      "PS",
+      "high"
+    ],
+    "PSHH": [
+      "PS",
+      "high-high"
+    ],
+    "PSL": [
+      "PS",
+      "low"
+    ],
+    "PSLL": [
+      "PS",
+      "low-low"
+    ],
+    "PDSH": [
+      "PDS",
+      "high"
+    ],
+    "PDSL": [
+      "PDS",
+      "low"
+    ],
+    "TSH": [
+      "TS",
+      "high"
+    ],
+    "TSHH": [
+      "TS",
+      "high-high"
+    ],
+    "TSL": [
+      "TS",
+      "low"
+    ],
+    "TSLL": [
+      "TS",
+      "low-low"
+    ],
+    "FSH": [
+      "FS",
+      "high"
+    ],
+    "FSHH": [
+      "FS",
+      "high-high"
+    ],
+    "FSL": [
+      "FS",
+      "low"
+    ],
+    "FSLL": [
+      "FS",
+      "low-low"
+    ],
+    "ZSO": [
+      "ZS",
+      "open"
+    ],
+    "ZSC": [
+      "ZS",
+      "closed"
+    ],
+    "ZSH": [
+      "ZS",
+      "open"
+    ],
+    "ZSL": [
+      "ZS",
+      "closed"
+    ]
+  },
+  "class_tree": {
+    "_doc": "0.10.8: class picker tree — category -> family -> class codes (a category may be a plain list). Labels are catalog texts (i18n sections category / family). Codes not listed go to 'other'.",
+    "machines": {
+      "pumps": [
+        "PU"
+      ],
+      "compressors and fans": [
+        "CP",
+        "FN"
+      ],
+      "ejectors": [
+        "EJ"
+      ],
+      "agitators and mixers": [
+        "AG",
+        "MX"
+      ],
+      "conveyors": [
+        "CNV"
+      ]
+    },
+    "vessels": [
+      "TK"
+    ],
+    "separation": {
+      "cyclones": [
+        "CY"
+      ],
+      "filters and strainers": [
+        "FLT",
+        "SR"
+      ],
+      "centrifuges": [
+        "CF"
+      ]
+    },
+    "heat transfer": {
+      "heat exchangers": [
+        "HE"
+      ],
+      "evaporators": [
+        "EV",
+        "EW"
+      ],
+      "dryers": [
+        "DY"
+      ],
+      "electric heaters": [
+        "HT"
+      ],
+      "cooling towers": [
+        "CT"
+      ],
+      "heat pumps": [
+        "HP"
+      ]
+    },
+    "valves": {
+      "manual and check valves": [
+        "HV",
+        "CV"
+      ],
+      "automatic on/off valves": [
+        "XV"
+      ],
+      "control valves": [
+        "TV",
+        "PV",
+        "LV",
+        "FV"
+      ],
+      "safety devices": [
+        "PSV",
+        "PSE"
+      ],
+      "regulators and restrictions": [
+        "PCV",
+        "RO"
+      ],
+      "steam traps and sampling": [
+        "STR",
+        "SMP"
+      ]
+    },
+    "instruments": {
+      "temperature": [
+        "TE",
+        "TT",
+        "TI",
+        "TS"
+      ],
+      "pressure": [
+        "PE",
+        "PT",
+        "PI",
+        "PDT",
+        "PS",
+        "PDS"
+      ],
+      "level": [
+        "LE",
+        "LT",
+        "LI",
+        "LS"
+      ],
+      "flow": [
+        "FE",
+        "FT",
+        "FI",
+        "FQ",
+        "FS"
+      ],
+      "analysis": [
+        "AE",
+        "AT"
+      ],
+      "weight and speed": [
+        "WT",
+        "ST"
+      ],
+      "position": [
+        "ZT",
+        "ZS"
+      ],
+      "operator devices": [
+        "HS"
+      ]
+    },
+    "control": [
+      "LOOP",
+      "CALC"
+    ],
+    "electrical": [
+      "MO",
+      "VSD"
+    ],
+    "packages and filling": [
+      "PK",
+      "DF",
+      "SCL"
+    ],
+    "piping fittings": [
+      "TEE",
+      "RED",
+      "CAP",
+      "FX",
+      "SG"
+    ]
+  },
+  "inline_classes": [
+    "HV",
+    "XV",
+    "TV",
+    "PV",
+    "LV",
+    "FV",
+    "CV",
+    "PCV",
+    "RO",
+    "STR",
+    "SR",
+    "SMP",
+    "FE",
+    "FQ",
+    "FT",
+    "FI",
+    "FX",
+    "SG"
+  ],
+  "tap_valve_classes": [
+    "HV",
+    "XV",
+    "SMP"
+  ],
+  "tap_end_classes": [
+    "SMP"
+  ],
+  "functional_classes": [
+    "TEE",
+    "RED",
+    "CAP"
+  ]
+}

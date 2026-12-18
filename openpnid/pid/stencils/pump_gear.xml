@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "pump_gear": gear pump: the casing with two meshing gear wheels.
+     Drawn from ISO 10628-2 (pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pump_gear" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <ellipse x="17" y="9" w="16" h="16"/><stroke/>
+    <ellipse x="17" y="25" w="16" h="16"/><stroke/>
+  </foreground>
+</shape>

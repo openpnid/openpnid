@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "cyclone": cyclone: the cylinder, the cone and the vortex finder.
+     Drawn from ISO 10628-2 (separators).
+     Units: px of the symbol (40 x 60, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="cyclone" w="40" h="60" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="40" y="0"/><line x="40" y="32"/><line x="25" y="60"/><line x="15" y="60"/><line x="0" y="32"/><close/></path><fillstroke/>
+    <path><move x="15" y="0"/><line x="15" y="16"/><move x="25" y="0"/><line x="25" y="16"/></path><stroke/>
+  </foreground>
+</shape>

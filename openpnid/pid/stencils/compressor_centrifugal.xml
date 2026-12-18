@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "compressor_centrifugal": centrifugal compressor: the casing with the two lines converging to the discharge.
+     Drawn from ISO 10628-2 (compressors).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="compressor_centrifugal" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <path><move x="12.5" y="3.35"/><line x="47.66" y="14.43"/><move x="12.5" y="46.65"/><line x="47.66" y="35.57"/></path><stroke/>
+  </foreground>
+</shape>

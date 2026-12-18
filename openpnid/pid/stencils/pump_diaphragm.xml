@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "pump_diaphragm": diaphragm pump: the casing with the diaphragm and its rod.
+     Drawn from ISO 10628-2 (pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pump_diaphragm" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <path><move x="20" y="4"/><quad x1="34" y1="25" x2="20" y2="46"/></path><stroke/>
+    <path><move x="27" y="25"/><line x="10" y="25"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,79 @@
+{
+  "level": "CTRL",
+  "states": [
+    {
+      "code": "OFF",
+      "name": "Stopped",
+      "sort": 0
+    },
+    {
+      "code": "RUN",
+      "name": "Production",
+      "sort": 1
+    }
+  ],
+  "equipment_states": [
+    {
+      "equipment": 1,
+      "states": [
+        "OFF",
+        "RUN"
+      ]
+    },
+    {
+      "equipment": 2,
+      "states": [
+        "OFF",
+        "RUN"
+      ]
+    },
+    {
+      "equipment": 3,
+      "states": [
+        "OFF",
+        "RUN"
+      ]
+    }
+  ],
+  "setpoints": [],
+  "alarms": [
+    {
+      "tag": "30010LT001",
+      "state": "*",
+      "type": "H",
+      "value": 85,
+      "uom": "%"
+    },
+    {
+      "tag": "30010LT001",
+      "state": "*",
+      "type": "LL",
+      "value": 10,
+      "uom": "%"
+    },
+    {
+      "tag": "30010TT001",
+      "state": "*",
+      "type": "L",
+      "value": 5,
+      "uom": "°C"
+    }
+  ],
+  "thresholds": [],
+  "interlocks": [
+    {
+      "code": "IL-PU1-LEVEL",
+      "target": "30010PU001",
+      "kind": "interlock",
+      "logic": "NOT 30010LT001.LL",
+      "description": "feed pump stops on low-low level"
+    },
+    {
+      "code": "IL-PU2-TEMP",
+      "target": "30010PU002",
+      "kind": "interlock",
+      "logic": "NOT 30010TT001.HH",
+      "description": "transfer pump stops on high-high temperature"
+    }
+  ]
+}

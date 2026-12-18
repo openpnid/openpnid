@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "orifice_plate": orifice plate between flanges, with its handle.
+     Drawn from ISO 10628-2 and ISA 5.1.
+     Units: px of the symbol (7 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="orifice_plate" w="7" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="0" y="7.2"/><move x="7" y="0"/><line x="7" y="7.2"/></path><stroke/>
+    <path><move x="3.5" y="0"/><line x="3.5" y="24"/></path><stroke/>
+  </foreground>
+</shape>

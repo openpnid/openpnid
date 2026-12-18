@@ -1,0 +1,301 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- OpenPnID test file (0.15.106): a small DEXPI 2.0.1 model of the drying demo 15P-DRY, written by hand in the way the tools that
+     write DEXPI 2.0 lay it out — a feed tank, a centrifugal pump, a manual valve, a check valve, a flow control valve that fails
+     closed, a tee and a reducer, a transfer to a second sheet through a pair of off-page connectors, a product outlet, a loop and an
+     interlock. -->
+<Model name="Drying_demo_15P_DRY" uri="urn:openpnid:test:drying-demo">
+  <Import prefix="Core" source="https://data.dexpi.org/models/2.0.1/Core.xml"/>
+  <Import prefix="Plant" source="https://data.dexpi.org/models/2.0.1/Plant.xml"/>
+  <Object type="Core/EngineeringModel">
+    <Components property="ConceptualModel">
+      <Object type="Plant/PlantModel" id="PlantModel">
+        <Components property="ActuatingSystems">
+          <Object type="Plant/Instrumentation.ActuatingSystem" id="ActuatingSystem_FV_101">
+            <Data property="ActuatingSystemNumber"><String>FV-101</String></Data>
+            <Components property="ControlledActuator">
+              <Object type="Plant/Instrumentation.ControlledActuator" id="ControlledActuator_FV_101">
+                <Data property="FailAction"><DataReference data="Plant/Enumerations.FailActionClassification.FailClose"/></Data>
+              </Object>
+            </Components>
+            <Components property="OperatedValveReference">
+              <Object type="Plant/Instrumentation.OperatedValveReference" id="OperatedValveReference_FV_101">
+                <References objects="#GlobeValve_FV_101" property="Valve"/>
+              </Object>
+            </Components>
+          </Object>
+        </Components>
+        <Components property="InstrumentationLoopFunctions">
+          <Object type="Plant/Instrumentation.InstrumentationLoopFunction" id="InstrumentationLoopFunction_F_101">
+            <Data property="InstrumentationLoopFunctionNumber"><String>F-101</String></Data>
+            <References objects="#ProcessInstrumentationFunction_FT_101 #ProcessInstrumentationFunction_FIC_101" property="ProcessInstrumentationFunctions"/>
+          </Object>
+        </Components>
+        <Components property="PipingNetworkSystems">
+          <Object type="Plant/Piping.PipingNetworkSystem" id="PipingNetworkSystem_1">
+            <Data property="FluidCode"><String>PROD</String></Data>
+            <Data property="LineNumber"><String>2"-PROD-001-A1</String></Data>
+            <Data property="NominalDiameterRepresentation"><String>2"</String></Data>
+            <Data property="PipingClassCode"><String>A1</String></Data>
+            <Components property="Segments">
+              <Object type="Plant/Piping.PipingNetworkSegment" id="Segment_1_1">
+                <Components property="Connections">
+                  <Object type="Plant/Piping.Pipe" id="Pipe_1_1">
+                    <References objects="#FlowInPipeOffPageConnector_feed" property="SourceItem"/>
+                    <References objects="#PipingNode_feed" property="SourceNode"/>
+                    <References objects="#ProcessNozzle_TK_001_N1" property="TargetItem"/>
+                    <References objects="#PipingNode_TK_001_N1" property="TargetNode"/>
+                  </Object>
+                </Components>
+                <Components property="Items">
+                  <Object type="Plant/Piping.FlowInPipeOffPageConnector" id="FlowInPipeOffPageConnector_feed">
+                    <Data property="PipeConnectorDescription"><String>Wet feed</String></Data>
+                    <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_feed"/></Components>
+                  </Object>
+                </Components>
+              </Object>
+            </Components>
+          </Object>
+          <Object type="Plant/Piping.PipingNetworkSystem" id="PipingNetworkSystem_2">
+            <Data property="FluidCode"><String>PROD</String></Data>
+            <Data property="LineNumber"><String>DN50-PROD-002-A1</String></Data>
+            <Data property="NominalDiameterRepresentation"><String>DN50</String></Data>
+            <Data property="PipingClassCode"><String>A1</String></Data>
+            <Components property="Segments">
+              <Object type="Plant/Piping.PipingNetworkSegment" id="Segment_2_1">
+                <Components property="Connections">
+                  <Object type="Plant/Piping.Pipe" id="Pipe_2_1">
+                    <References objects="#ProcessNozzle_TK_001_N2" property="SourceItem"/>
+                    <References objects="#PipingNode_TK_001_N2" property="SourceNode"/>
+                    <References objects="#BallValve_002_1" property="TargetItem"/>
+                    <References objects="#PipingNode_BallValve_002_1_a" property="TargetNode"/>
+                  </Object>
+                  <Object type="Plant/Piping.Pipe" id="Pipe_2_2">
+                    <References objects="#BallValve_002_1" property="SourceItem"/>
+                    <References objects="#PipingNode_BallValve_002_1_b" property="SourceNode"/>
+                    <References objects="#Flange_002_2" property="TargetItem"/>
+                    <References objects="#PipingNode_Flange_002_2_a" property="TargetNode"/>
+                  </Object>
+                  <Object type="Plant/Piping.Pipe" id="Pipe_2_3">
+                    <References objects="#Flange_002_2" property="SourceItem"/>
+                    <References objects="#PipingNode_Flange_002_2_b" property="SourceNode"/>
+                    <References objects="#PipeReducer_002_3" property="TargetItem"/>
+                    <References objects="#PipingNode_PipeReducer_002_3_a" property="TargetNode"/>
+                  </Object>
+                  <Object type="Plant/Piping.Pipe" id="Pipe_2_4">
+                    <References objects="#PipeReducer_002_3" property="SourceItem"/>
+                    <References objects="#PipingNode_PipeReducer_002_3_b" property="SourceNode"/>
+                    <References objects="#ProcessNozzle_P_001_suction" property="TargetItem"/>
+                    <References objects="#PipingNode_P_001_suction" property="TargetNode"/>
+                  </Object>
+                </Components>
+                <Components property="Items">
+                  <Object type="Plant/Piping.BallValve" id="BallValve_002_1">
+                    <Components property="Nodes">
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_BallValve_002_1_a"/>
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_BallValve_002_1_b"/>
+                    </Components>
+                  </Object>
+                  <Object type="Plant/Piping.Flange" id="Flange_002_2">
+                    <Components property="Nodes">
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_Flange_002_2_a"/>
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_Flange_002_2_b"/>
+                    </Components>
+                  </Object>
+                  <Object type="Plant/Piping.PipeReducer" id="PipeReducer_002_3">
+                    <Components property="Nodes">
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_PipeReducer_002_3_a"/>
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_PipeReducer_002_3_b"/>
+                    </Components>
+                  </Object>
+                </Components>
+              </Object>
+            </Components>
+          </Object>
+          <Object type="Plant/Piping.PipingNetworkSystem" id="PipingNetworkSystem_3">
+            <Data property="FluidCode"><String>PROD</String></Data>
+            <Data property="LineNumber"><String>1-1/2"-PROD-003-A1</String></Data>
+            <Data property="NominalDiameterRepresentation"><String>1-1/2"</String></Data>
+            <Data property="PipingClassCode"><String>A1</String></Data>
+            <Components property="Segments">
+              <Object type="Plant/Piping.PipingNetworkSegment" id="Segment_3_1">
+                <Components property="Connections">
+                  <Object type="Plant/Piping.Pipe" id="Pipe_3_1">
+                    <References objects="#ProcessNozzle_P_001_discharge" property="SourceItem"/>
+                    <References objects="#PipingNode_P_001_discharge" property="SourceNode"/>
+                    <References objects="#SwingCheckValve_003_1" property="TargetItem"/>
+                    <References objects="#PipingNode_SwingCheckValve_003_1_a" property="TargetNode"/>
+                  </Object>
+                  <Object type="Plant/Piping.Pipe" id="Pipe_3_2">
+                    <References objects="#SwingCheckValve_003_1" property="SourceItem"/>
+                    <References objects="#PipingNode_SwingCheckValve_003_1_b" property="SourceNode"/>
+                    <References objects="#GlobeValve_FV_101" property="TargetItem"/>
+                    <References objects="#PipingNode_GlobeValve_FV_101_a" property="TargetNode"/>
+                  </Object>
+                  <Object type="Plant/Piping.Pipe" id="Pipe_3_3">
+                    <References objects="#GlobeValve_FV_101" property="SourceItem"/>
+                    <References objects="#PipingNode_GlobeValve_FV_101_b" property="SourceNode"/>
+                    <References objects="#PipeTee_003_3" property="TargetItem"/>
+                    <References objects="#PipingNode_PipeTee_003_3_a" property="TargetNode"/>
+                  </Object>
+                  <Object type="Plant/Piping.Pipe" id="Pipe_3_4">
+                    <References objects="#PipeTee_003_3" property="SourceItem"/>
+                    <References objects="#PipingNode_PipeTee_003_3_b" property="SourceNode"/>
+                    <References objects="#FlowOutPipeOffPageConnector_to_sheet_2" property="TargetItem"/>
+                    <References objects="#PipingNode_to_sheet_2" property="TargetNode"/>
+                  </Object>
+                  <Object type="Plant/Piping.Pipe" id="Pipe_3_5">
+                    <References objects="#PipeTee_003_3" property="SourceItem"/>
+                    <References objects="#PipingNode_PipeTee_003_3_c" property="SourceNode"/>
+                    <References objects="#FlowOutPipeOffPageConnector_product" property="TargetItem"/>
+                    <References objects="#PipingNode_product" property="TargetNode"/>
+                  </Object>
+                </Components>
+                <Components property="Items">
+                  <Object type="Plant/Piping.SwingCheckValve" id="SwingCheckValve_003_1">
+                    <Components property="Nodes">
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_SwingCheckValve_003_1_a"/>
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_SwingCheckValve_003_1_b"/>
+                    </Components>
+                  </Object>
+                  <Object type="Plant/Piping.GlobeValve" id="GlobeValve_FV_101">
+                    <Data property="PipingComponentName"><String>FV-101</String></Data>
+                    <Components property="Nodes">
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_GlobeValve_FV_101_a"/>
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_GlobeValve_FV_101_b"/>
+                    </Components>
+                  </Object>
+                  <Object type="Plant/Piping.PipeTee" id="PipeTee_003_3">
+                    <Components property="Nodes">
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_PipeTee_003_3_a"/>
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_PipeTee_003_3_b"/>
+                      <Object type="Plant/Piping.PipingNode" id="PipingNode_PipeTee_003_3_c"/>
+                    </Components>
+                  </Object>
+                  <Object type="Plant/Piping.FlowOutPipeOffPageConnector" id="FlowOutPipeOffPageConnector_to_sheet_2">
+                    <Data property="PipeConnectorDescription"><String>To the dryer, sheet 2</String></Data>
+                    <Components property="ConnectorReference">
+                      <Object type="Plant/Piping.PipeOffPageConnectorObjectReference" id="Reference_to_sheet_2">
+                        <References objects="#FlowInPipeOffPageConnector_from_sheet_1" property="ReferencedConnector"/>
+                      </Object>
+                    </Components>
+                    <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_to_sheet_2"/></Components>
+                  </Object>
+                  <Object type="Plant/Piping.FlowOutPipeOffPageConnector" id="FlowOutPipeOffPageConnector_product">
+                    <Data property="PipeConnectorDescription"><String>Product out</String></Data>
+                    <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_product"/></Components>
+                  </Object>
+                </Components>
+              </Object>
+            </Components>
+          </Object>
+          <Object type="Plant/Piping.PipingNetworkSystem" id="PipingNetworkSystem_4">
+            <Data property="FluidCode"><String>PROD</String></Data>
+            <Data property="LineNumber"><String>1-1/2"-PROD-003-A1</String></Data>
+            <Data property="NominalDiameterRepresentation"><String>1-1/2"</String></Data>
+            <Data property="PipingClassCode"><String>A1</String></Data>
+            <Components property="Segments">
+              <Object type="Plant/Piping.PipingNetworkSegment" id="Segment_4_1">
+                <Components property="Connections">
+                  <Object type="Plant/Piping.Pipe" id="Pipe_4_1">
+                    <References objects="#FlowInPipeOffPageConnector_from_sheet_1" property="SourceItem"/>
+                    <References objects="#PipingNode_from_sheet_1" property="SourceNode"/>
+                    <References objects="#ProcessNozzle_DY_001_N1" property="TargetItem"/>
+                    <References objects="#PipingNode_DY_001_N1" property="TargetNode"/>
+                  </Object>
+                </Components>
+                <Components property="Items">
+                  <Object type="Plant/Piping.FlowInPipeOffPageConnector" id="FlowInPipeOffPageConnector_from_sheet_1">
+                    <Data property="PipeConnectorDescription"><String>From the feed pump, sheet 1</String></Data>
+                    <Components property="ConnectorReference">
+                      <Object type="Plant/Piping.PipeOffPageConnectorObjectReference" id="Reference_from_sheet_1">
+                        <References objects="#FlowOutPipeOffPageConnector_to_sheet_2" property="ReferencedConnector"/>
+                      </Object>
+                    </Components>
+                    <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_from_sheet_1"/></Components>
+                  </Object>
+                </Components>
+              </Object>
+            </Components>
+          </Object>
+        </Components>
+        <Components property="ProcessInstrumentationFunctions">
+          <Object type="Plant/Instrumentation.ProcessInstrumentationFunction" id="ProcessInstrumentationFunction_FT_101">
+            <Data property="ProcessInstrumentationFunctionCategory"><String>F</String></Data>
+            <Data property="ProcessInstrumentationFunctionNumber"><String>FT-101</String></Data>
+            <Data property="ProcessInstrumentationFunctions"><String>T</String></Data>
+          </Object>
+          <Object type="Plant/Instrumentation.ProcessInstrumentationFunction" id="ProcessInstrumentationFunction_FIC_101">
+            <Components property="ActuatingFunctions">
+              <Object type="Plant/Instrumentation.ActuatingFunction" id="ActuatingFunction_FV_101">
+                <Data property="ActuatingFunctionNumber"><String>FV-101</String></Data>
+                <References objects="#ActuatingSystem_FV_101" property="Systems"/>
+              </Object>
+            </Components>
+            <Data property="ProcessInstrumentationFunctionCategory"><String>F</String></Data>
+            <Data property="ProcessInstrumentationFunctionNumber"><String>FIC-101</String></Data>
+            <Data property="ProcessInstrumentationFunctions"><String>IC</String></Data>
+          </Object>
+          <Object type="Plant/Instrumentation.ProcessInstrumentationFunction" id="ProcessInstrumentationFunction_LSLL_102">
+            <Data property="ProcessInstrumentationFunctionCategory"><String>L</String></Data>
+            <Data property="ProcessInstrumentationFunctionNumber"><String>102</String></Data>
+            <Data property="ProcessInstrumentationFunctions"><String>SLL</String></Data>
+            <Components property="ProcessSignalGeneratingFunctions">
+              <Object type="Plant/Instrumentation.ProcessSignalGeneratingFunction" id="ProcessSignalGeneratingFunction_LSLL_102">
+                <Data property="ProcessSignalGeneratingFunctionNumber"><String>LSLL-102</String></Data>
+              </Object>
+            </Components>
+          </Object>
+          <Object type="Plant/Instrumentation.ProcessInstrumentationFunction" id="ProcessInstrumentationFunction_I_101">
+            <Data property="ProcessInstrumentationFunctionNumber"><String>I-101</String></Data>
+            <Components property="SignalConveyingFunctions">
+              <Object type="Plant/Instrumentation.SignalLineFunction" id="SignalLineFunction_LSLL_102_I_101">
+                <References objects="#ProcessSignalGeneratingFunction_LSLL_102" property="Source"/>
+                <References objects="#ProcessInstrumentationFunction_I_101" property="Target"/>
+              </Object>
+            </Components>
+          </Object>
+        </Components>
+        <Components property="TaggedPlantItems">
+          <Object type="Plant/ProcessEquipment.Tank" id="Tank_TK_001">
+            <Data property="EquipmentDescription"><String>Feed tank; atmospheric; AISI 304</String></Data>
+            <Data property="TagName"><String>TK-001</String></Data>
+            <Components property="Nozzles">
+              <Object type="Plant/ProcessEquipment.ProcessNozzle" id="ProcessNozzle_TK_001_N1">
+                <Data property="SubTagName"><String>N1</String></Data>
+                <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_TK_001_N1"/></Components>
+              </Object>
+              <Object type="Plant/ProcessEquipment.ProcessNozzle" id="ProcessNozzle_TK_001_N2">
+                <Data property="SubTagName"><String>N2</String></Data>
+                <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_TK_001_N2"/></Components>
+              </Object>
+            </Components>
+          </Object>
+          <Object type="Plant/ProcessEquipment.CentrifugalPump" id="CentrifugalPump_P_001">
+            <Data property="EquipmentDescription"><String>Feed pump</String></Data>
+            <Data property="TagName"><String>P-001</String></Data>
+            <Components property="Nozzles">
+              <Object type="Plant/ProcessEquipment.ProcessNozzle" id="ProcessNozzle_P_001_suction">
+                <Data property="SubTagName"><String>suction</String></Data>
+                <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_P_001_suction"/></Components>
+              </Object>
+              <Object type="Plant/ProcessEquipment.ProcessNozzle" id="ProcessNozzle_P_001_discharge">
+                <Data property="SubTagName"><String>discharge</String></Data>
+                <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_P_001_discharge"/></Components>
+              </Object>
+            </Components>
+          </Object>
+          <Object type="Plant/ProcessEquipment.Dryer" id="Dryer_DY_001">
+            <Data property="EquipmentDescription"><String>Dryer</String></Data>
+            <Data property="TagName"><String>DY-001</String></Data>
+            <Components property="Nozzles">
+              <Object type="Plant/ProcessEquipment.ProcessNozzle" id="ProcessNozzle_DY_001_N1">
+                <Data property="SubTagName"><String>N1</String></Data>
+                <Components property="Nodes"><Object type="Plant/Piping.PipingNode" id="PipingNode_DY_001_N1"/></Components>
+              </Object>
+            </Components>
+          </Object>
+        </Components>
+      </Object>
+    </Components>
+  </Object>
+</Model>

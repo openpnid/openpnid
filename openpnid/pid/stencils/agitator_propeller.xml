@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "agitator_propeller": propeller agitator: the shaft and a two-blade propeller.
+     Drawn from ISO 10628-2 (agitators).
+     Units: px of the symbol (35 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="agitator_propeller" w="35" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="17.5" y="0"/><line x="17.5" y="41"/></path><stroke/>
+    <path><move x="17.5" y="41"/><quad x1="9" y1="33" x2="1.5" y2="37"/><quad x1="7" y1="45" x2="17.5" y2="41"/><close/></path><fillstroke/>
+    <path><move x="17.5" y="41"/><quad x1="26" y1="49" x2="33.5" y2="45"/><quad x1="28" y1="37" x2="17.5" y2="41"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

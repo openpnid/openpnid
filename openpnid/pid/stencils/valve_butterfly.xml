@@ -1,0 +1,13 @@
+<!-- OpenPnID symbol "valve_butterfly": butterfly valve: flanges and a disc on its spindle.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_butterfly" w="40" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="0" y="24"/><move x="40" y="0"/><line x="40" y="24"/></path><stroke/>
+    <path><move x="6" y="21"/><line x="34" y="3"/></path><stroke/>
+    <save/>
+    <fillcolor color="#1a1a1a"/>
+    <ellipse x="17.5" y="9.5" w="5" h="5"/><fillstroke/>
+    <restore/>
+  </foreground>
+</shape>

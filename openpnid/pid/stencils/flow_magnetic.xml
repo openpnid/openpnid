@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "flow_magnetic": magnetic flowmeter: the meter body with M.
+     Drawn from ISA 5.1 and ISO 14617-6 (flow elements).
+     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flow_magnetic" w="30" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="30"/><fillstroke/>
+    <save/>
+    <strokewidth width="1.4"/>
+    <path><move x="9" y="21"/><line x="9" y="9"/><line x="15" y="16"/><line x="21" y="9"/><line x="21" y="21"/></path><stroke/>
+    <restore/>
+  </foreground>
+</shape>

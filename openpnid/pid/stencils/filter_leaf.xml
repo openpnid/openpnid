@@ -1,0 +1,14 @@
+<!-- OpenPnID symbol "filter_leaf": pressure leaf filter: a long horizontal vessel with dished ends (metres long, up to 3 m
+     across), the vertical filter leaves inside, the cake discharge at the bottom.
+     Drawn from ISO 10628-2 (filters) and ISO 10628-2 (vessels and tanks).
+     Units: px of the symbol (130 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="filter_leaf" w="130" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="10" y="0"/><line x="120" y="0"/><arc rx="10" ry="21" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="120" y="42"/><line x="10" y="42"/><arc rx="10" ry="21" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="10" y="0"/><close/></path><fillstroke/>
+    <path><move x="57" y="42"/><line x="61" y="50"/><line x="69" y="50"/><line x="73" y="42"/></path><stroke/>
+    <dashed dashed="1"/><dashpattern pattern="3 2"/>
+    <path><move x="22" y="8"/><line x="22" y="34"/><move x="34" y="6"/><line x="34" y="36"/><move x="46" y="5"/><line x="46" y="37"/><move x="58" y="5"/><line x="58" y="37"/><move x="72" y="5"/><line x="72" y="37"/><move x="84" y="5"/><line x="84" y="37"/><move x="96" y="6"/><line x="96" y="36"/><move x="108" y="8"/><line x="108" y="34"/></path><stroke/>
+    <dashed dashed="0"/>
+    <path><move x="22" y="4"/><line x="108" y="4"/></path><stroke/>
+  </foreground>
+</shape>

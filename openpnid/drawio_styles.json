@@ -1,0 +1,259 @@
+{
+  "colors": {
+    "green": "#18a303",
+    "blue": "#0369a3",
+    "orange": "#a33e03",
+    "grey": "#888888"
+  },
+  "unit": {
+    "rounded": 1,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "arcSize": 8,
+    "fillColor": "#e8f4fb",
+    "strokeColor": "#0369a3",
+    "strokeWidth": 2,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 12
+  },
+  "unit_optional": {
+    "rounded": 1,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "arcSize": 8,
+    "dashed": 1,
+    "fillColor": "#ffffff",
+    "strokeColor": "#a33e03",
+    "strokeWidth": 2,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 12,
+    "fontColor": "#a33e03"
+  },
+  "terminal_process": {
+    "shape": "hexagon",
+    "perimeter": "hexagonPerimeter2",
+    "size": 0.12,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "fillColor": "#eaf7e6",
+    "strokeColor": "#18a303",
+    "fontFamily": "Liberation Sans",
+    "fontSize": 10
+  },
+  "terminal_utility": {
+    "shape": "hexagon",
+    "perimeter": "hexagonPerimeter2",
+    "size": 0.12,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "fillColor": "#f4f4f4",
+    "strokeColor": "#888888",
+    "fontFamily": "Liberation Sans",
+    "fontSize": 10
+  },
+  "stream_process": {
+    "edgeStyle": "orthogonalEdgeStyle",
+    "rounded": 0,
+    "html": 1,
+    "endArrow": "block",
+    "endFill": 1,
+    "strokeColor": "#18a303",
+    "strokeWidth": 2,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 10,
+    "labelBackgroundColor": "#ffffff",
+    "jumpStyle": "arc",
+    "jumpSize": 8
+  },
+  "stream_utility": {
+    "edgeStyle": "orthogonalEdgeStyle",
+    "rounded": 0,
+    "html": 1,
+    "endArrow": "block",
+    "endFill": 1,
+    "strokeColor": "#888888",
+    "strokeWidth": 1,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 9,
+    "fontColor": "#555555",
+    "labelBackgroundColor": "#ffffff",
+    "jumpStyle": "arc",
+    "jumpSize": 8
+  },
+  "optional_overlay": {
+    "dashed": 1,
+    "strokeColor": "#a33e03"
+  },
+  "open_overlay": {
+    "dashed": 1,
+    "dashPattern": "2 4",
+    "strokeColor": "#cc0000"
+  },
+  "open_end": {
+    "rounded": 1,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "dashed": 1,
+    "fillColor": "#ffffff",
+    "strokeColor": "#cc0000",
+    "fontColor": "#cc0000",
+    "fontFamily": "Liberation Sans",
+    "fontSize": 9
+  },
+  "text_block": {
+    "text": 1,
+    "html": 1,
+    "whiteSpace": "wrap",
+    "align": "left",
+    "verticalAlign": "top",
+    "fontFamily": "Liberation Sans",
+    "overflow": "visible"
+  },
+  "unit_container": {
+    "shape": "swimlane",
+    "startSize": 26,
+    "container": 1,
+    "collapsible": 0,
+    "html": 1,
+    "rounded": 1,
+    "arcSize": 4,
+    "fillColor": "#e8f4fb",
+    "swimlaneFillColor": "#f7fbfe",
+    "strokeColor": "#0369a3",
+    "strokeWidth": 1,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 11,
+    "fontStyle": 1,
+    "fontColor": "#0369a3",
+    "dashed": 0
+  },
+  "equipment": {
+    "rounded": 0,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "fillColor": "#ffffff",
+    "strokeColor": "#333333",
+    "strokeWidth": 1.5,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 11
+  },
+  "equipment_optional": {
+    "rounded": 0,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "dashed": 1,
+    "fillColor": "#ffffff",
+    "strokeColor": "#a33e03",
+    "strokeWidth": 1.5,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 11,
+    "fontColor": "#a33e03"
+  },
+  "pfd_layout": {
+    "_doc": "Automatic first layout of the PFD (used only for objects without stored geometry).",
+    "origin": [
+      220,
+      60
+    ],
+    "block": [
+      170,
+      64
+    ],
+    "unit_padding": 20,
+    "unit_header": 26,
+    "unit_gap": 70,
+    "block_gap": 24,
+    "terminal": [
+      140,
+      40
+    ],
+    "terminal_gap": 20,
+    "terminal_margin": 60
+  },
+  "il_cause": {
+    "ellipse": 1,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "aspect": "fixed",
+    "fillColor": "#ffffff",
+    "strokeColor": "#333333",
+    "strokeWidth": 1,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 9
+  },
+  "il_target": {
+    "ellipse": 1,
+    "whiteSpace": "wrap",
+    "html": 1,
+    "aspect": "fixed",
+    "fillColor": "#e8f4fb",
+    "strokeColor": "#0369a3",
+    "strokeWidth": 2,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 10
+  },
+  "il_edge": {
+    "html": 1,
+    "endArrow": "block",
+    "endFill": 1,
+    "strokeColor": "#333333",
+    "strokeWidth": 1,
+    "fontFamily": "Liberation Sans",
+    "fontSize": 8,
+    "labelBackgroundColor": "#ffffff",
+    "edgeStyle": "none",
+    "rounded": 0
+  },
+  "il_edge_kind": {
+    "_doc": "overlay per interlock kind: permission dashed, interlock plain, trip red, absolute red double",
+    "permission": {
+      "dashed": 1
+    },
+    "interlock": {},
+    "trip": {
+      "strokeColor": "#a33e03",
+      "strokeWidth": 1.5,
+      "fontColor": "#a33e03"
+    },
+    "absolute": {
+      "strokeColor": "#a33e03",
+      "strokeWidth": 1.5,
+      "fontColor": "#a33e03",
+      "shape": "link",
+      "width": 4
+    }
+  },
+  "il_or_arc": {
+    "html": 1,
+    "curved": 1,
+    "endArrow": "none",
+    "startArrow": "none",
+    "strokeColor": "#0369a3",
+    "strokeWidth": 1.5,
+    "fontColor": "#0369a3",
+    "fontFamily": "Liberation Sans",
+    "fontSize": 9,
+    "fontStyle": 1,
+    "labelBackgroundColor": "#ffffff",
+    "edgeStyle": "none"
+  },
+  "il_layout": {
+    "_doc": "Automatic first layout of an interlock page (objects without stored geometry): causes in rows at the top, targets in a row below.",
+    "origin": [
+      80,
+      80
+    ],
+    "bubble": 60,
+    "target_bubble": 66,
+    "gap_x": 40,
+    "row_gap": 80,
+    "per_row": 12,
+    "target_y": 420,
+    "title": [
+      1214,
+      1000,
+      400,
+      140
+    ]
+  }
+}

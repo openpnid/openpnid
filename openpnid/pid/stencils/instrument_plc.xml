@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "instrument_plc": programmable logic controller, central room: a diamond in a square, the line of the room.
+     Drawn from ISA 5.1.
+     Units: px of the symbol (16 x 16, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="instrument_plc" w="16" h="16" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="16" h="16"/><fillstroke/>
+    <path><move x="8" y="0"/><line x="16" y="8"/><line x="8" y="16"/><line x="0" y="8"/><close/></path><stroke/>
+    <path><move x="0" y="8"/><line x="16" y="8"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,241 @@
+{
+  "_doc": [
+    "OpenPnID -> DEXPI (Proteus XML 4.1, DEXPI 1.3 mapping) — used by `openpnid dexpi` (0.12.1) and read back by the import (0.12.2).",
+    "equipment / piping: OpenPnID class -> DEXPI ComponentClass; 'variants': substring of the attribute 'type' / 'symbol' -> another class.",
+    "A class mapped to CustomEquipment / CustomPipingComponent carries its OpenPnID description as TypeNameAssignmentClass.",
+    "uris: the RDL URI of a DEXPI class (POSC Caesar where known, else http://sandbox.dexpi.org/rdl/<Class>)."
+  ],
+  "equipment": {
+    "PU": {
+      "class": "CentrifugalPump",
+      "variants": {
+        "gear": "RotaryPump",
+        "lobe": "RotaryPump",
+        "screw": "RotaryPump",
+        "progressive": "RotaryPump",
+        "peristaltic": "RotaryPump",
+        "piston": "ReciprocatingPump",
+        "diaphragm": "ReciprocatingPump",
+        "plunger": "ReciprocatingPump"
+      }
+    },
+    "CP": {
+      "class": "Compressor",
+      "variants": {
+        "centrifugal": "CentrifugalCompressor",
+        "blower": "Blower"
+      }
+    },
+    "FN": {
+      "class": "Fan"
+    },
+    "EJ": {
+      "class": "AirEjector"
+    },
+    "TK": {
+      "class": "Tank",
+      "variants": {
+        "pressure": "PressureVessel",
+        "separator": "GravitationalSeparator",
+        "vessel": "Vessel"
+      }
+    },
+    "CY": {
+      "class": "MechanicalSeparator"
+    },
+    "AG": {
+      "class": "Agitator"
+    },
+    "MX": {
+      "class": "Mixer",
+      "variants": {
+        "static": "StaticMixer"
+      }
+    },
+    "HE": {
+      "class": "HeatExchanger",
+      "variants": {
+        "plate": "PlateHeatExchanger",
+        "tube": "TubularHeatExchanger",
+        "shell": "TubularHeatExchanger",
+        "spiral": "SpiralHeatExchanger",
+        "condenser": "TubularHeatExchanger"
+      }
+    },
+    "EV": {
+      "class": "ThinFilmEvaporator",
+      "variants": {
+        "falling": "TubularHeatExchanger",
+        "plate": "PlateHeatExchanger"
+      }
+    },
+    "EW": {
+      "class": "ThinFilmEvaporator"
+    },
+    "HT": {
+      "class": "ElectricHeater"
+    },
+    "CT": {
+      "class": "CoolingTower"
+    },
+    "HP": {
+      "class": "CustomEquipment"
+    },
+    "DY": {
+      "class": "Dryer"
+    },
+    "FLT": {
+      "class": "Filter",
+      "variants": {
+        "liquid": "LiquidFilter",
+        "gas": "GasFilter"
+      }
+    },
+    "CF": {
+      "class": "Centrifuge"
+    },
+    "CNV": {
+      "class": "Conveyor"
+    },
+    "SCL": {
+      "class": "BatchWeigher"
+    },
+    "DF": {
+      "class": "CustomEquipment"
+    },
+    "MO": {
+      "class": "AlternatingCurrentMotor"
+    },
+    "VSD": {
+      "class": "CustomEquipment"
+    },
+    "PK": {
+      "class": "CustomEquipment"
+    }
+  },
+  "piping": {
+    "HV": {
+      "class": "BallValve",
+      "variants": {
+        "gate": "GateValve",
+        "globe": "GlobeValve",
+        "butterfly": "ButterflyValve",
+        "plug": "PlugValve",
+        "needle": "NeedleValve",
+        "ball": "BallValve",
+        "diaphragm": "StraightwayValve",
+        "three": "StraightwayValve"
+      }
+    },
+    "XV": {
+      "class": "OperatedValve",
+      "actuated": true
+    },
+    "TV": {
+      "class": "OperatedValve",
+      "actuated": true
+    },
+    "PV": {
+      "class": "OperatedValve",
+      "actuated": true
+    },
+    "LV": {
+      "class": "OperatedValve",
+      "actuated": true
+    },
+    "FV": {
+      "class": "OperatedValve",
+      "actuated": true
+    },
+    "PCV": {
+      "class": "OperatedValve"
+    },
+    "CV": {
+      "class": "CheckValve",
+      "variants": {
+        "swing": "SwingCheckValve",
+        "globe": "GlobeCheckValve"
+      }
+    },
+    "PSV": {
+      "class": "SpringLoadedGlobeSafetyValve"
+    },
+    "PSE": {
+      "class": "RuptureDisc"
+    },
+    "RO": {
+      "class": "RestrictionOrifice"
+    },
+    "SMP": {
+      "class": "CustomPipingComponent"
+    },
+    "STR": {
+      "class": "SteamTrap"
+    },
+    "SR": {
+      "class": "Strainer"
+    },
+    "FX": {
+      "class": "Hose",
+      "variants": {
+        "bellows": "Compensator",
+        "damper": "Compensator"
+      }
+    },
+    "SG": {
+      "class": "SightGlass"
+    },
+    "FE": {
+      "class": "FlowMeasuringElement"
+    },
+    "FQ": {
+      "class": "FlowMeasuringElement"
+    },
+    "TEE": {
+      "class": "PipeTee"
+    },
+    "RED": {
+      "class": "PipeReducer"
+    },
+    "CAP": {
+      "class": "CustomPipingComponent",
+      "variants": {
+        "blind": "BlindFlange"
+      }
+    }
+  },
+  "uris": {
+    "CentrifugalPump": "http://data.posccaesar.org/rdl/RDS416834",
+    "ReciprocatingPump": "http://data.posccaesar.org/rdl/RDS416969",
+    "Tank": "http://data.posccaesar.org/rdl/RDS445139",
+    "PressureVessel": "http://data.posccaesar.org/rdl/RDS427229",
+    "Vessel": "http://data.posccaesar.org/rdl/RDS414674",
+    "TubularHeatExchanger": "http://data.posccaesar.org/rdl/RDS13971182",
+    "Chamber": "http://data.posccaesar.org/rdl/RDS903151421",
+    "Nozzle": "http://data.posccaesar.org/rdl/RDS415214",
+    "BallValve": "http://data.posccaesar.org/rdl/RDS416654",
+    "GlobeValve": "http://data.posccaesar.org/rdl/RDS416204",
+    "ButterflyValve": "http://data.posccaesar.org/rdl/RDS416609",
+    "OperatedValve": "http://data.posccaesar.org/rdl/RDS11141590",
+    "PipeTee": "http://data.posccaesar.org/rdl/RDS427724",
+    "PipeReducer": "http://data.posccaesar.org/rdl/RDS416294",
+    "SwingCheckValve": "http://data.posccaesar.org/rdl/RDS610424",
+    "Impeller": "http://data.posccaesar.org/rdl/RDS414539",
+    "Filter": "http://data.15926.org/rdl/RDS300689",
+    "Dryer": "http://data.15926.org/rdl/RDS1066939451",
+    "Mixer": "http://data.15926.org/rdl/RDS222370",
+    "HeatExchanger": "http://data.15926.org/rdl/RDS304199"
+  },
+  "instrument_category": {
+    "T": "T",
+    "P": "P",
+    "L": "L",
+    "F": "F",
+    "A": "A",
+    "W": "W",
+    "S": "S",
+    "Z": "Z",
+    "M": "M"
+  },
+  "fluid_code_from": "service"
+}

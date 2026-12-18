@@ -1,0 +1,16 @@
+<!-- OpenPnID symbol "valve_ball_solenoid": ball valve with solenoid actuator (S, drawn as lines).
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_ball_solenoid" w="40" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="20" y="15"/><line x="20" y="27.8"/></path><stroke/>
+    <rect x="12" y="1" w="16" h="14"/><fillstroke/>
+    <save/>
+    <strokewidth width="1.4"/>
+    <path><move x="24" y="4.5"/><curve x1="23" y1="2.5" x2="16.5" y2="2.5" x3="16.5" y3="5.5"/><curve x1="16.5" y1="8" x2="23.5" y2="7.5" x3="23.5" y3="10.5"/><curve x1="23.5" y1="13.5" x2="17" y2="13.5" x3="16" y3="11.5"/></path><stroke/>
+    <restore/>
+    <path><move x="0" y="15.6"/><line x="20" y="27.8"/><line x="0" y="40"/><close/></path><fillstroke/>
+    <path><move x="40" y="15.6"/><line x="20" y="27.8"/><line x="40" y="40"/><close/></path><fillstroke/>
+    <ellipse x="14" y="21.8" w="12" h="12"/><fillstroke/>
+  </foreground>
+</shape>

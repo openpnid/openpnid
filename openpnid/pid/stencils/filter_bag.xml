@@ -1,0 +1,14 @@
+<!-- OpenPnID symbol "filter_bag": bag filter: a small vertical housing with its bolted lid, the bag inside (dashed), inlet above
+     the bag, outlet below it. Usually two in parallel, one in use and one on the bypass to change the bag.
+     Drawn from ISO 10628-2 (filters).
+     Units: px of the symbol (34 x 54, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="filter_bag" w="34" h="54" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="2" y="10"/><line x="2" y="44"/><arc rx="15" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="0" x="32" y="44"/><line x="32" y="10"/><close/></path><fillstroke/>
+    <rect x="0" y="6" w="34" h="4"/><fillstroke/>
+    <path><move x="6" y="0"/><line x="28" y="0"/><line x="28" y="6"/><line x="6" y="6"/><close/></path><fillstroke/>
+    <dashed dashed="1"/><dashpattern pattern="3 2"/>
+    <path><move x="8" y="14"/><line x="8" y="40"/><arc rx="9" ry="6" x-axis-rotation="0" large-arc-flag="0" sweep-flag="0" x="26" y="40"/><line x="26" y="14"/></path><stroke/>
+    <dashed dashed="0"/>
+  </foreground>
+</shape>

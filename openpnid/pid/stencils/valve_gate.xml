@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "valve_gate": gate valve: the general valve body.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_gate" w="40" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="20" y="12"/><line x="0" y="24"/><close/></path><fillstroke/>
+    <path><move x="40" y="0"/><line x="20" y="12"/><line x="40" y="24"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

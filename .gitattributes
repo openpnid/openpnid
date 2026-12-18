@@ -1,0 +1,6 @@
+# Files kept byte for byte on every system (git on Windows would turn their line endings into CRLF):
+# the vendored mxGraph is checked against the hashes of PROVENANCE.md (gen/vendor_mxgraph.py --check).
+openpnid/webui/static/mxgraph/** -text
+
+# Windows batch files keep their CRLF line endings on every system (cmd.exe misreads labels and goto in LF files).
+*.bat -text

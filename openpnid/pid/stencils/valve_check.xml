@@ -1,0 +1,13 @@
+<!-- OpenPnID symbol "valve_check": check (non-return) valve: flanges, the disc and the arrow of the flow.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_check" w="40" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="0" y="24"/><move x="40" y="0"/><line x="40" y="24"/></path><stroke/>
+    <path><move x="5" y="3"/><line x="29" y="17.4"/></path><stroke/>
+    <save/>
+    <fillcolor color="#1a1a1a"/>
+    <path><move x="35" y="21"/><line x="27.46" y="19.97"/><line x="30.54" y="14.83"/><close/></path><fillstroke/>
+    <restore/>
+  </foreground>
+</shape>

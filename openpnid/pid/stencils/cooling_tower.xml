@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "cooling_tower": wet cooling tower, induced draught: the tower, the fan on top, the water distribution and the basin.
+     Drawn from ISO 10628-2 (cooling towers).
+     Units: px of the symbol (50 x 60, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="cooling_tower" w="50" h="60" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="12.5" y="0"/><line x="37.5" y="0"/><line x="50" y="50.9"/><line x="0" y="50.9"/><close/></path><fillstroke/>
+    <rect x="0" y="50.9" w="50" h="9.1"/><fillstroke/>
+    <ellipse x="15" y="4" w="10" h="4"/><stroke/>
+    <ellipse x="25" y="4" w="10" h="4"/><stroke/>
+    <path><move x="6.97" y="22.5"/><line x="43.03" y="22.5"/><move x="14" y="22.5"/><line x="12" y="26"/><move x="14" y="22.5"/><line x="16" y="26"/><move x="25" y="22.5"/><line x="23" y="26"/><move x="25" y="22.5"/><line x="27" y="26"/><move x="36" y="22.5"/><line x="34" y="26"/><move x="36" y="22.5"/><line x="38" y="26"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,247 @@
+{
+  "level": "PIPING",
+  "lines": [
+    {
+      "from": "BL-FEED",
+      "service": "PROD",
+      "to": "30010TK001:N1",
+      "number": 1,
+      "pipe_class": "A1",
+      "dn": 50,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "30010TK001:N2",
+      "service": "PROD",
+      "to": "30010PU001:N1",
+      "number": 2,
+      "pipe_class": "A1",
+      "dn": 50,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "30010PU001:N2",
+      "service": "PROD",
+      "inline": [
+        "30010FV001"
+      ],
+      "to": "30010TK002:N1",
+      "number": 3,
+      "pipe_class": "A1",
+      "dn": 40,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "30010TK002:N2",
+      "service": "PROD",
+      "to": "30010PU002:N1",
+      "number": 4,
+      "pipe_class": "A1",
+      "dn": 300,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "30010PU002:N2",
+      "service": "PROD",
+      "to": "BL-PROD",
+      "number": 5,
+      "dn": 40,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "BL-STEAM",
+      "service": "LS",
+      "to": "30010TK002:N3",
+      "number": 6,
+      "pipe_class": "A1",
+      "dn": 25,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "30010TK002:N4",
+      "service": "SC",
+      "to": "BL-COND",
+      "number": 7,
+      "pipe_class": "A1",
+      "dn": 15,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "BL-DOSE",
+      "service": "PROD",
+      "to": "30010PU003:N1",
+      "number": 8,
+      "pipe_class": "A1",
+      "dn": 25,
+      "design_pressure": 6,
+      "design_temperature": 90
+    },
+    {
+      "from": "30010PU003:N2",
+      "service": "PROD",
+      "inline": [
+        "30010XV001"
+      ],
+      "to": "30010TK002:N10",
+      "number": 9,
+      "pipe_class": "A1",
+      "dn": 25,
+      "design_pressure": 6,
+      "design_temperature": 90
+    }
+  ],
+  "_meta": {
+    "version": 12
+  },
+  "line_next": 10,
+  "sheets": [
+    {
+      "id": "pid-30010",
+      "drawing_no": "15P-DRY-30010-PID-001",
+      "format": "A3",
+      "blocks": [
+        {
+          "equipment": 1
+        }
+      ]
+    },
+    {
+      "id": "pid-S001",
+      "drawing_no": "15P-DRY-PID-001",
+      "format": "A3",
+      "blocks": [
+        {
+          "equipment": 2
+        }
+      ]
+    },
+    {
+      "id": "pid-S002",
+      "drawing_no": "15P-DRY-PID-002",
+      "format": "A3",
+      "blocks": [
+        {
+          "equipment": 3
+        }
+      ]
+    }
+  ],
+  "sheet_next": 3,
+  "pipe_classes": [
+    {
+      "code": "A1",
+      "description": "Stainless steel AISI 304, PN10 — process and utilities",
+      "material": "AISI 304 / 1.4301",
+      "tube_standard": "EN 10217-7 welded, dimensions EN ISO 1127",
+      "joining": "butt welding (TIG)",
+      "connection": "flanges EN 1092-1 PN10, 1.4301",
+      "gasket": "PTFE (FDA) — product lines with oil: no EPDM",
+      "surface_finish_ra_um": null,
+      "rating": "PN10",
+      "limits": [
+        [
+          -10,
+          10.0
+        ],
+        [
+          20,
+          10.0
+        ],
+        [
+          50,
+          9.6
+        ],
+        [
+          100,
+          8.3
+        ],
+        [
+          150,
+          7.6
+        ],
+        [
+          200,
+          7.1
+        ],
+        [
+          250,
+          6.7
+        ]
+      ],
+      "services": [
+        "PROD",
+        "PV",
+        "CHEM",
+        "PW",
+        "DW",
+        "CWS",
+        "CWR",
+        "CHS",
+        "CHR",
+        "HWS",
+        "HWR",
+        "VAC",
+        "N2",
+        "IA",
+        "PA",
+        "VE",
+        "DR"
+      ],
+      "hygienic": false,
+      "dn": {
+        "15": {
+          "od_mm": 21.3,
+          "wall_mm": 1.6
+        },
+        "20": {
+          "od_mm": 26.9,
+          "wall_mm": 1.6
+        },
+        "25": {
+          "od_mm": 33.7,
+          "wall_mm": 2.0
+        },
+        "32": {
+          "od_mm": 42.4,
+          "wall_mm": 2.0
+        },
+        "40": {
+          "od_mm": 48.3,
+          "wall_mm": 2.0
+        },
+        "50": {
+          "od_mm": 60.3,
+          "wall_mm": 2.0
+        },
+        "65": {
+          "od_mm": 76.1,
+          "wall_mm": 2.0
+        },
+        "80": {
+          "od_mm": 88.9,
+          "wall_mm": 2.0
+        },
+        "100": {
+          "od_mm": 114.3,
+          "wall_mm": 2.0
+        },
+        "125": {
+          "od_mm": 139.7,
+          "wall_mm": 2.6
+        },
+        "150": {
+          "od_mm": 168.3,
+          "wall_mm": 2.6
+        }
+      },
+      "note": "limits: PROVISIONAL derating of the flanges (EN 1092-1, material group of the flanges) — typical values, verify against the standard before an issue; the tube itself is not the limit at these sizes"
+    }
+  ]
+}

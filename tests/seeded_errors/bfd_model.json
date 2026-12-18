@@ -1,0 +1,63 @@
+{
+  "level": "BFD",
+  "cells": [
+    {
+      "code": "30",
+      "name": "Process"
+    }
+  ],
+  "units": [
+    {
+      "cell": "30",
+      "code": "010",
+      "name": "Drying"
+    }
+  ],
+  "_meta": {
+    "version": 7
+  },
+  "terminals": [
+    {
+      "code": "BL-FEED",
+      "name": "Wet feed",
+      "kind": "process",
+      "direction": "in",
+      "service": "PROD"
+    },
+    {
+      "code": "BL-PROD",
+      "name": "Product out",
+      "kind": "process",
+      "direction": "out",
+      "service": "PROD"
+    },
+    {
+      "code": "BL-STEAM",
+      "name": "Steam",
+      "kind": "process",
+      "direction": "in",
+      "service": "LS"
+    },
+    {
+      "code": "BL-COND",
+      "name": "Condensate",
+      "kind": "process",
+      "direction": "out",
+      "service": "SC"
+    },
+    {
+      "code": "BL-SPARE",
+      "name": "Spare",
+      "kind": "process",
+      "direction": "in",
+      "service": "PROD"
+    },
+    {
+      "code": "BL-DOSE",
+      "name": "Additive",
+      "kind": "process",
+      "direction": "in",
+      "service": "PROD"
+    }
+  ]
+}

@@ -1,0 +1,1869 @@
+{
+  "_doc": [
+    "Entity definitions for the web editor of the model files (bfd_model.json, pfd_model.json, balance_model.json, ctrl_model.json).",
+    "Each section is a list in the JSON file. Fields: type text|int|float|bool|choice|lines|attrs_table|components_table.",
+    "choice.source: section:<name> (codes of another section, same file unless file: given), endpoints:<level>, equipment,",
+    "tags[:flag] (tagged items from the database, optionally filtered by a behaviour flag; also TYPICAL.role entries), catalog:classes,",
+    "catalog:models, catalog:behaviours, static (options).",
+    "lines: multi-line text with one record per line, parsed by 'format' (see models.py LINE_FORMATS).",
+    "The balance values (streams x cases, consumptions) are edited by the Balance page (webui/balance.py), not by these forms.",
+    "A child section may set list_key = the JSON key of the list in the parent record when it differs from the section name (tsub -> 'sub').",
+    "Field 'classes': shown only for those classes (all when the class is not chosen yet); 'skip_classes': hidden for those classes. Fields of other classes are dropped at save.",
+    "Field 'any_state' (choice on section:states): offers the reserved state '*' (every plant state) first — alarms and thresholds (0.10.15).",
+    "0.11: file 'piping' (piping_model.json): services, pipe_classes (lines formats 'limits' = 'T P' per line, 'dn_table' = 'DN od wall' per line), lines (field type line_values = table cases x properties, parsed by the server: an edited value becomes 'manual'); choice source 'services' = table line_service; from / to get a datalist of nozzles.",
+    "0.11.3: field 'full_key' (choice on a section with a composite key): the value is the whole key joined (unit = cell + unit code, '30010').",
+    "0.11.5: sub fields same_as (tag of the master: strict copy) and same_as_ctrl (copy once | linked); see webui/duplicate.py and ProjectDB._load_same_as.",
+    "0.12.11: 'label' of a field = the text of its column header and of its form label (unit name, equipment name…) — the key in the model file stays 'name'; translated through the catalog section form_label.",
+    "0.13.0: 'mounted_on' on the tagged items (PFD) and 'taps' on the lines (piping): the mounted objects.",
+    "0.15.29: 'local' on the lines of a typical (L1, L2…, given by the Load of the piping model, read-only)."
+  ],
+  "files": {
+    "bfd": {
+      "title": "BFD model",
+      "sections": {
+        "cells": {
+          "title": "Cells",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "label": "cell code",
+              "type": "text",
+              "required": true,
+              "help": "2 digits, e.g. 30"
+            },
+            {
+              "name": "name",
+              "label": "cell name",
+              "type": "text",
+              "required": true
+            }
+          ]
+        },
+        "units": {
+          "title": "Units",
+          "key": [
+            "cell",
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "cell",
+              "type": "choice",
+              "source": "section:cells",
+              "required": true
+            },
+            {
+              "name": "code",
+              "label": "unit code",
+              "type": "text",
+              "required": true,
+              "help": "3 digits, e.g. 020"
+            },
+            {
+              "name": "name",
+              "label": "unit name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "optional",
+              "type": "bool"
+            },
+            {
+              "name": "in_bfd",
+              "type": "bool",
+              "default": true,
+              "help": "off = not a process block (e.g. control panel)"
+            }
+          ]
+        },
+        "terminals": {
+          "title": "Battery limits",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "label": "terminal code",
+              "type": "text",
+              "required": true,
+              "help": "BL-..."
+            },
+            {
+              "name": "name",
+              "label": "terminal name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "kind",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "process",
+                "utility",
+                "control",
+                "electrical"
+              ],
+              "required": true,
+              "help": "process / utility = a battery limit of the fluids; control = a PLC / DCS whose channels the signals connect to (PLC-01:AI03); electrical = an MCC / switchboard whose feeders the power connects to (MCC-01:F12) — 0.11.11"
+            },
+            {
+              "name": "direction",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "in",
+                "out",
+                "bidir"
+              ],
+              "required": true,
+              "help": "in / out for the fluids; bidir for a PLC or an MCC"
+            },
+            {
+              "name": "utility",
+              "type": "choice",
+              "source": "section:utilities",
+              "file": "pfd",
+              "help": "utility terminal (0.11.10): the utility it carries (PFD model › utilities) — the header; the check follows the utility lines back to it"
+            },
+            {
+              "name": "service",
+              "type": "choice",
+              "source": "services",
+              "help": "piping service of the lines from / to this terminal (LS steam, SC condensate, CWS / CWR cooling water…), proposed by Connections"
+            }
+          ]
+        },
+        "streams": {
+          "title": "BFD streams",
+          "key": [
+            "number"
+          ],
+          "fields": [
+            {
+              "name": "number",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "name",
+              "label": "stream name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "kind",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "process",
+                "utility"
+              ],
+              "required": true
+            },
+            {
+              "name": "fluid",
+              "type": "text"
+            },
+            {
+              "name": "from",
+              "type": "choice",
+              "source": "endpoints:BFD",
+              "required": true
+            },
+            {
+              "name": "to",
+              "type": "choice",
+              "source": "endpoints:BFD",
+              "required": true
+            },
+            {
+              "name": "optional",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "pfd": {
+      "title": "PFD model",
+      "sections": {
+        "utilities": {
+          "title": "Utilities",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "name",
+              "label": "utility name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "uom",
+              "type": "uom",
+              "required": true,
+              "help": "fixed unit, consumptions are summed in it"
+            },
+            {
+              "name": "basis",
+              "type": "text"
+            },
+            {
+              "name": "sort",
+              "type": "int"
+            }
+          ]
+        },
+        "models": {
+          "title": "Catalog models",
+          "key": [
+            "maker",
+            "model"
+          ],
+          "fields": [
+            {
+              "name": "maker",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "model",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "attrs",
+              "type": "lines",
+              "format": "attrs",
+              "help": "one per line: key = value [uom] [source] (status)  — source: design vendor calc assumption; status: proposed (suggested, not validated) wip (yours, not final) confirmed (final: set it by hand); default wip"
+            }
+          ]
+        },
+        "typicals": {
+          "title": "Typicals (blocks defined once, instantiated by equipment with typical + n)",
+          "key": [
+            "code"
+          ],
+          "children": "tsub",
+          "fields": [
+            {
+              "name": "code",
+              "label": "typical code",
+              "type": "text",
+              "required": true,
+              "help": "UPPERCASE, e.g. EVAP_STAGE (prefix of the roles: EVAP_STAGE.feed_pump)"
+            },
+            {
+              "name": "name",
+              "label": "typical name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "ports",
+              "type": "ports_table",
+              "help": "table: the connection points of the typical towards the outside — code, in / out / bidir, name, kind, service and DN proposed"
+            }
+          ]
+        },
+        "tsub": {
+          "title": "Typical objects (master)",
+          "parent": "typicals",
+          "key": [
+            "role"
+          ],
+          "fields": [
+            {
+              "name": "class",
+              "type": "choice",
+              "source": "catalog:classes",
+              "required": true,
+              "help": "changing the class changes the attribute table: save, then edit again"
+            },
+            {
+              "name": "role",
+              "type": "text",
+              "required": true,
+              "help": "unique in the typical, lowercase without spaces (feed_pump): the control model refers to TYPICAL.role"
+            },
+            {
+              "name": "name",
+              "label": "item name",
+              "type": "text",
+              "required": true,
+              "help": "with {n} = instance number, e.g. 'Evaporator {n} feed pump'"
+            },
+            {
+              "name": "service",
+              "type": "text",
+              "help": "what the item does in the plant, as the vendor reads it in the equipment list (e.g. 'Product transfer to the evaporator')"
+            },
+            {
+              "name": "same_as",
+              "type": "text",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "identical to another object of this typical (the same physical thing, bought n times): the role of its master, same class. Attributes, components, behaviour and model then come from the master at every Load PFD; role, name, service and connections stay this object's, and so do its setpoints, alarms and thresholds. In every instance it follows the master of the same instance. Clear the field to make it independent again"
+            },
+            {
+              "name": "model",
+              "type": "choice",
+              "source": "catalog:models",
+              "help": "catalog model (section 'Catalog models'): only for identical items sharing one datasheet; leave empty otherwise"
+            },
+            {
+              "name": "behaviour",
+              "type": "choice",
+              "source": "catalog:behaviours",
+              "help": "leave empty: catalog default by class (passive / active / probe / loop / calc)"
+            },
+            {
+              "name": "drives",
+              "type": "text",
+              "help": "motors and VSDs only: the object this driver serves — role of the machine in this typical (MO -> machine, VSD -> MO)",
+              "classes": [
+                "MO",
+                "VSD"
+              ]
+            },
+            {
+              "name": "mounted_on",
+              "type": "text",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "an object that is MOUNTED, not connected by a line: the nozzle of another object of this typical (ROLE:nozzle) or a tap of a line of the typical. Read-only: Mount… chooses the place, Disconnect frees it"
+            },
+            {
+              "name": "mounted_side",
+              "type": "text",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "the nozzle of THIS object that sits on the host nozzle of the typical. Empty: proposed from the flow — on a host nozzle that lets in its outlet, on one that lets out its inlet; choose another when it is not right"
+            },
+            {
+              "name": "pv",
+              "type": "text",
+              "classes": [
+                "LOOP"
+              ],
+              "help": "loops only: the process variable — the sensor (LT, TT, PT…) or a calculated variable (CALC); role of an object of this typical, or the tag of an external object. Its class gives the tag letters: LT -> LIC, PDT -> PDIC"
+            },
+            {
+              "name": "outputs",
+              "type": "lines",
+              "format": "outputs",
+              "classes": [
+                "LOOP"
+              ],
+              "help": "loops only: the actuated objects, one per line: REF [range_low range_high] [direct|reverse] [note] — REF = tag or role; a name with spaces in double quotes. Split range: one line per element with its range, e.g. '30010TV002 0 50 reverse' and '30010TV001 50 100'. Cascade: the slave loop as output (its setpoint). Speed control: the VSD of the pump (or the pump itself)"
+            },
+            {
+              "name": "letters",
+              "type": "text",
+              "classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "tag letters by hand — loops: only when the pv is a calculated variable (MOCALC -> MOIC), otherwise from the pv; CALC: the measured variable + CALC, e.g. MOCALC (default CALC)"
+            },
+            {
+              "name": "inputs",
+              "type": "calc_inputs",
+              "classes": [
+                "CALC"
+              ],
+              "help": "the inputs of the formula: an ALIAS each — a signal (the tag of the transmitter or of another CALC that sends it) or a parameter (a constant: its values are rows of kind parameter in the thresholds of the CALC, by state); the unit of each"
+            },
+            {
+              "name": "output",
+              "type": "calc_output",
+              "classes": [
+                "CALC"
+              ],
+              "help": "the output: its ALIAS (the left of the formula) and its unit; the output is the signal of the CALC (its tag): pv of a loop, alarms, thresholds"
+            },
+            {
+              "name": "formula",
+              "type": "formula",
+              "classes": [
+                "CALC"
+              ],
+              "help": "OUTPUT = expression, as in a spreadsheet: + - * / ^, parentheses, sqrt exp ln log10 min max abs if(cond; a; b); checked when you save"
+            },
+            {
+              "name": "optional",
+              "type": "bool"
+            },
+            {
+              "name": "drawn",
+              "type": "bool",
+              "default": true
+            },
+            {
+              "name": "components",
+              "type": "components_table",
+              "help": "table: nozzles, shaft, connections, internals, spare parts",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ]
+            },
+            {
+              "name": "attrs",
+              "type": "attrs_table",
+              "help": "table: catalog keys of the class + your own keys"
+            }
+          ],
+          "list_key": "sub"
+        },
+        "equipment": {
+          "title": "Equipment (PFD blocks)",
+          "key": [
+            "id"
+          ],
+          "children": "sub",
+          "fields": [
+            {
+              "name": "id",
+              "type": "int",
+              "readonly": true,
+              "help": "assigned by the database at load"
+            },
+            {
+              "name": "unit",
+              "type": "choice",
+              "source": "section:units",
+              "file": "bfd",
+              "required": true,
+              "full_key": true,
+              "help": "cell + unit, e.g. 30010 (an old '010' is rewritten at the next Load when unambiguous)"
+            },
+            {
+              "name": "name",
+              "label": "equipment name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "optional",
+              "type": "bool"
+            },
+            {
+              "name": "typical",
+              "type": "choice",
+              "source": "section:typicals",
+              "help": "leave — for a normal equipment. Choose a typical only to make this equipment an INSTANCE of it: its tagged items then come from the typical (it has no items of its own)"
+            },
+            {
+              "name": "n",
+              "type": "int",
+              "help": "only for an instance of a typical, empty otherwise: the number of this copy (1, 2, 3…). It replaces {n} in the names of the objects of the typical — 'Evaporator {n} feed pump' becomes 'Evaporator 2 feed pump'"
+            }
+          ],
+          "help": "Utility consumptions per case: Balance page."
+        },
+        "sub": {
+          "title": "Tagged items",
+          "parent": "equipment",
+          "key": [
+            "class",
+            "name"
+          ],
+          "fields": [
+            {
+              "name": "class",
+              "type": "choice",
+              "source": "catalog:classes",
+              "required": true,
+              "help": "changing the class changes the attribute table: save, then edit again"
+            },
+            {
+              "name": "name",
+              "label": "item name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "service",
+              "type": "text",
+              "help": "what the item does in the plant, as the vendor reads it in the equipment list (e.g. 'Product transfer to the evaporator')"
+            },
+            {
+              "name": "tag_client",
+              "type": "text"
+            },
+            {
+              "name": "same_as",
+              "type": "text",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "identical to another item: the tag of its master (same class, any equipment). Attributes, components, behaviour and model then come from the master at every Load PFD; tag, name, service and position stay this item's. Clear the field to make the item independent again (it keeps a copy of the master's data)"
+            },
+            {
+              "name": "same_as_ctrl",
+              "type": "choice",
+              "options": [
+                "copy",
+                "linked"
+              ],
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "with same_as — setpoints, alarms, thresholds: empty = leave this item's own; copy = replace them once with the master's (then editable); linked = always the master's (the item has no rows of its own, the control Load gives it the master's)"
+            },
+            {
+              "name": "model",
+              "type": "choice",
+              "source": "catalog:models",
+              "help": "catalog model (section 'Catalog models'): only for identical items sharing one datasheet; leave empty otherwise"
+            },
+            {
+              "name": "behaviour",
+              "type": "choice",
+              "source": "catalog:behaviours",
+              "help": "leave empty: catalog default by class (passive / active / probe / loop / calc)"
+            },
+            {
+              "name": "drives",
+              "type": "text",
+              "help": "motors and VSDs only: the object this driver serves — name or tag of the machine in this equipment (MO -> machine, VSD -> MO)",
+              "classes": [
+                "MO",
+                "VSD"
+              ]
+            },
+            {
+              "name": "mounted_on",
+              "type": "text",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "an object that is MOUNTED, not connected by a line (an instrument, a drain valve, a safety valve, a cap): the nozzle that carries it (HOST:nozzle) or the tap of a line. Read-only: Mount… chooses the place among the free ones, Disconnect frees it"
+            },
+            {
+              "name": "mounted_side",
+              "type": "text",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "the nozzle of THIS object that sits on the host nozzle. Empty: proposed from the flow — on a host nozzle that lets in (a feed, a coil inlet) its outlet, on one that lets out (a drain, a bottom outlet) its inlet, an instrument by its process connection; choose another when it is not right"
+            },
+            {
+              "name": "pv",
+              "type": "text",
+              "classes": [
+                "LOOP"
+              ],
+              "help": "loops only: the process variable — the sensor (LT, TT, PT…) or a calculated variable (CALC); tag (suggested), or name of an object of this equipment. Its class gives the tag letters: LT -> LIC, PDT -> PDIC"
+            },
+            {
+              "name": "outputs",
+              "type": "lines",
+              "format": "outputs",
+              "classes": [
+                "LOOP"
+              ],
+              "help": "loops only: the actuated objects, one per line: REF [range_low range_high] [direct|reverse] [note] — REF = tag or role; a name with spaces in double quotes. Split range: one line per element with its range, e.g. '30010TV002 0 50 reverse' and '30010TV001 50 100'. Cascade: the slave loop as output (its setpoint). Speed control: the VSD of the pump (or the pump itself)"
+            },
+            {
+              "name": "letters",
+              "type": "text",
+              "classes": [
+                "LOOP",
+                "CALC"
+              ],
+              "help": "tag letters by hand — loops: only when the pv is a calculated variable (MOCALC -> MOIC), otherwise from the pv; CALC: the measured variable + CALC, e.g. MOCALC (default CALC)"
+            },
+            {
+              "name": "inputs",
+              "type": "calc_inputs",
+              "classes": [
+                "CALC"
+              ],
+              "help": "the inputs of the formula: an ALIAS each — a signal (the tag of the transmitter or of another CALC that sends it) or a parameter (a constant: its values are rows of kind parameter in the thresholds of the CALC, by state); the unit of each"
+            },
+            {
+              "name": "output",
+              "type": "calc_output",
+              "classes": [
+                "CALC"
+              ],
+              "help": "the output: its ALIAS (the left of the formula) and its unit; the output is the signal of the CALC (its tag): pv of a loop, alarms, thresholds"
+            },
+            {
+              "name": "formula",
+              "type": "formula",
+              "classes": [
+                "CALC"
+              ],
+              "help": "OUTPUT = expression, as in a spreadsheet: + - * / ^, parentheses, sqrt exp ln log10 min max abs if(cond; a; b); checked when you save"
+            },
+            {
+              "name": "optional",
+              "type": "bool"
+            },
+            {
+              "name": "drawn",
+              "type": "bool",
+              "default": true
+            },
+            {
+              "name": "components",
+              "type": "components_table",
+              "help": "table: nozzles, shaft, connections, internals, spare parts",
+              "skip_classes": [
+                "LOOP",
+                "CALC"
+              ]
+            },
+            {
+              "name": "attrs",
+              "type": "attrs_table",
+              "help": "table: catalog keys of the class + your own keys"
+            }
+          ]
+        },
+        "streams": {
+          "title": "PFD streams",
+          "key": [
+            "number"
+          ],
+          "fields": [
+            {
+              "name": "number",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "name",
+              "label": "stream name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "fluid",
+              "type": "text"
+            },
+            {
+              "name": "from",
+              "type": "choice",
+              "source": "endpoints:PFD",
+              "required": true
+            },
+            {
+              "name": "to",
+              "type": "choice",
+              "source": "endpoints:PFD",
+              "required": true
+            },
+            {
+              "name": "optional",
+              "type": "bool"
+            }
+          ]
+        }
+      }
+    },
+    "bal": {
+      "title": "Balance model",
+      "sections": {
+        "cases": {
+          "title": "Operating cases",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "e.g. DES"
+            },
+            {
+              "name": "name",
+              "label": "case name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "sort",
+              "type": "int"
+            }
+          ]
+        },
+        "properties": {
+          "title": "Project stream properties (additions / uom overrides of the base catalog)",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "lowercase, e.g. dry_matter; a base catalog code overrides its uom"
+            },
+            {
+              "name": "name",
+              "label": "property name",
+              "type": "text"
+            },
+            {
+              "name": "uom",
+              "type": "uom",
+              "help": "one uom per property: every value of this property is in it"
+            },
+            {
+              "name": "sort",
+              "type": "int"
+            }
+          ]
+        },
+        "substances": {
+          "title": "Substances (components of the streams, mass fractions)",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "e.g. WATER, SOLIDS"
+            },
+            {
+              "name": "name",
+              "label": "substance name",
+              "type": "text"
+            },
+            {
+              "name": "sort",
+              "type": "int"
+            }
+          ]
+        }
+      }
+    },
+    "ctrl": {
+      "title": "Control model",
+      "sections": {
+        "behaviours": {
+          "title": "Behaviours (project additions / overrides)",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "name",
+              "label": "behaviour name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "has_setpoint",
+              "type": "bool"
+            },
+            {
+              "name": "has_alarm",
+              "type": "bool"
+            },
+            {
+              "name": "has_threshold",
+              "type": "bool"
+            },
+            {
+              "name": "has_uom",
+              "type": "bool"
+            },
+            {
+              "name": "has_state",
+              "type": "bool"
+            },
+            {
+              "name": "is_controller",
+              "type": "bool"
+            },
+            {
+              "name": "can_be_pv",
+              "type": "bool"
+            },
+            {
+              "name": "can_be_output",
+              "type": "bool"
+            },
+            {
+              "name": "in_pid",
+              "type": "bool",
+              "default": true
+            },
+            {
+              "name": "has_io",
+              "type": "bool"
+            },
+            {
+              "name": "has_datasheet",
+              "type": "bool"
+            },
+            {
+              "name": "is_physical",
+              "type": "bool"
+            },
+            {
+              "name": "can_be_interlocked",
+              "type": "bool",
+              "help": "may be the target of an interlock (active devices, loops)"
+            },
+            {
+              "name": "has_onoff",
+              "type": "bool",
+              "help": "running / stopped state usable as an interlock term (TAG.on)"
+            },
+            {
+              "name": "is_digital",
+              "type": "bool",
+              "help": "switch: true / false, usable as an interlock term (TAG)"
+            }
+          ]
+        },
+        "states": {
+          "title": "Plant states",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "name",
+              "label": "state name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "sort",
+              "type": "int"
+            }
+          ]
+        },
+        "equipment_states": {
+          "title": "Equipment × states",
+          "key": [
+            "equipment",
+            "typical"
+          ],
+          "fields": [
+            {
+              "name": "equipment",
+              "type": "choice",
+              "source": "equipment",
+              "help": "one equipment — or leave empty and choose a typical"
+            },
+            {
+              "name": "typical",
+              "type": "choice",
+              "source": "section:typicals",
+              "file": "pfd",
+              "help": "every instance of the typical goes through these states"
+            },
+            {
+              "name": "states",
+              "type": "lines",
+              "format": "codes",
+              "required": true,
+              "help": "state codes separated by spaces, e.g. OFF HEATING RUN CIP"
+            }
+          ]
+        },
+        "setpoints": {
+          "title": "Setpoints",
+          "key": [
+            "tag",
+            "state"
+          ],
+          "fields": [
+            {
+              "name": "tag",
+              "type": "choice",
+              "source": "tags:has_setpoint",
+              "required": true
+            },
+            {
+              "name": "state",
+              "type": "choice",
+              "source": "section:states",
+              "file": "ctrl",
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "float",
+              "required": true,
+              "help": "loops: process value; active devices: 1 = ON, 0 = OFF"
+            },
+            {
+              "name": "uom",
+              "type": "uom",
+              "help": "ONOFF for active devices"
+            },
+            {
+              "name": "mode",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "auto",
+                "fix_output",
+                "na",
+                "cascade"
+              ]
+            },
+            {
+              "name": "forced",
+              "type": "bool"
+            },
+            {
+              "name": "starting_output",
+              "type": "float",
+              "help": "initial controller output, %"
+            },
+            {
+              "name": "cascade_from",
+              "type": "choice",
+              "source": "tags:is_controller",
+              "help": "master controller (mode cascade)"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        },
+        "alarms": {
+          "title": "Alarms",
+          "key": [
+            "tag",
+            "state",
+            "type"
+          ],
+          "fields": [
+            {
+              "name": "tag",
+              "type": "choice",
+              "source": "tags:has_alarm",
+              "required": true
+            },
+            {
+              "name": "state",
+              "type": "choice",
+              "source": "section:states",
+              "file": "ctrl",
+              "any_state": true,
+              "required": true
+            },
+            {
+              "name": "type",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "LL",
+                "L",
+                "H",
+                "HH"
+              ],
+              "required": true
+            },
+            {
+              "name": "value",
+              "type": "float"
+            },
+            {
+              "name": "uom",
+              "type": "uom"
+            },
+            {
+              "name": "delay_s",
+              "type": "float"
+            },
+            {
+              "name": "used",
+              "type": "bool",
+              "default": true,
+              "help": "off = alarm disabled in this state"
+            },
+            {
+              "name": "sys_reaction",
+              "type": "text",
+              "help": "what the automation does"
+            },
+            {
+              "name": "op_reaction",
+              "type": "text",
+              "help": "what the operator does"
+            },
+            {
+              "name": "time_to_react",
+              "type": "text"
+            },
+            {
+              "name": "consequences",
+              "type": "text"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        },
+        "thresholds": {
+          "title": "Thresholds (actions / state changes)",
+          "key": [
+            "tag",
+            "state",
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "tag",
+              "type": "choice",
+              "source": "tags:has_threshold",
+              "required": true
+            },
+            {
+              "name": "state",
+              "type": "choice",
+              "source": "section:states",
+              "file": "ctrl",
+              "any_state": true,
+              "required": true
+            },
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "e.g. EMPTY_DONE, READY; a parameter of a CALC: its alias in the formula"
+            },
+            {
+              "name": "kind",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "threshold",
+                "parameter"
+              ],
+              "help": "empty = threshold; parameter = a constant of a calculated variable (CALC), its value in this state, without condition"
+            },
+            {
+              "name": "condition",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "<",
+                "<=",
+                ">",
+                ">=",
+                "="
+              ],
+              "help": "required for a threshold; none for a parameter"
+            },
+            {
+              "name": "value",
+              "type": "float",
+              "required": true
+            },
+            {
+              "name": "uom",
+              "type": "uom"
+            },
+            {
+              "name": "delay_s",
+              "type": "float"
+            },
+            {
+              "name": "action",
+              "type": "text",
+              "help": "what happens, e.g. 'stop transfer pump'"
+            },
+            {
+              "name": "next_state",
+              "type": "choice",
+              "source": "section:states",
+              "file": "ctrl",
+              "help": "when the action is a state change"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        },
+        "interlocks": {
+          "title": "Interlocks",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "IL- + uppercase letters, digits, _ or -; unique (an instance of a typical gets -n appended)"
+            },
+            {
+              "name": "target",
+              "type": "choice",
+              "source": "tags:can_be_interlocked",
+              "required": true,
+              "help": "the interlocked object (active device or loop); TYPICAL.role = one interlock per instance"
+            },
+            {
+              "name": "kind",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "permission",
+                "interlock",
+                "trip",
+                "absolute"
+              ],
+              "required": true,
+              "help": "permission = checked at the command; interlock = continuous, automatic return; trip = continuous, latched, manual reset; absolute = holds even with the PLC in manual"
+            },
+            {
+              "name": "logic",
+              "type": "text",
+              "required": true,
+              "help": "the HEALTHY condition: terms in AND, OR inside parentheses, NOT before a term. Terms: TAG.HH (alarm), TAG.CODE (threshold), TAG (switch), TAG.on / TAG.off (running state), state:RUN, IL-code; TYPICAL.role instead of the tag. No values here: the alarm / threshold must exist"
+            },
+            {
+              "name": "safe_state",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "off",
+                "on"
+              ],
+              "help": "where the target goes when the logic is false (on = fail-open valve); default off"
+            },
+            {
+              "name": "delay_s",
+              "type": "float"
+            },
+            {
+              "name": "reset",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "auto",
+                "manual"
+              ],
+              "help": "default: manual for trip, auto otherwise"
+            },
+            {
+              "name": "description",
+              "type": "text"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        },
+        "connections": {
+          "title": "Connections (signals and power)",
+          "key": [
+            "from",
+            "to"
+          ],
+          "fields": [
+            {
+              "name": "from",
+              "type": "text",
+              "required": true,
+              "help": "TAG:component (a signal or electrical component, by name or role: 30010TT001:sensor_signal) or TERMINAL:channel (PLC-01:AI03, MCC-01:F12); TYPICAL.role:component only when both ends are in the typical"
+            },
+            {
+              "name": "to",
+              "type": "text",
+              "required": true,
+              "help": "the other end, same forms; the kinds must match (signal with signal / control terminal, electrical with electrical)"
+            },
+            {
+              "name": "type",
+              "type": "text",
+              "help": "4-20 mA, 4-20 mA HART, PROFINET, switch contact, 400 V 3ph, 24 V DC… (proposed from the item's output_signal / supply attribute)"
+            },
+            {
+              "name": "cable",
+              "type": "text",
+              "help": "cable number (cable list)"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            }
+          ]
+        }
+      }
+    },
+    "team": {
+      "title": "Team",
+      "sections": {
+        "users": {
+          "title": "Users",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "lowercase, e.g. fm"
+            },
+            {
+              "name": "name",
+              "label": "user name",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "initials",
+              "type": "text",
+              "help": "default: from the name"
+            },
+            {
+              "name": "email",
+              "type": "text"
+            },
+            {
+              "name": "organisation",
+              "type": "text"
+            },
+            {
+              "name": "active",
+              "type": "bool",
+              "default": true
+            },
+            {
+              "name": "sort",
+              "type": "int"
+            }
+          ]
+        },
+        "rasci": {
+          "title": "RASCI matrix (PDP deliverables)",
+          "key": [
+            "deliverable"
+          ],
+          "fields": [
+            {
+              "name": "deliverable",
+              "type": "choice",
+              "source": "catalog:deliverables",
+              "required": true,
+              "help": "deliverable of the Project Delivery Process (pdp_template.json)"
+            },
+            {
+              "name": "R",
+              "type": "lines",
+              "format": "codes",
+              "help": "responsible: user codes separated by spaces"
+            },
+            {
+              "name": "A",
+              "type": "lines",
+              "format": "codes",
+              "help": "accountable (one)"
+            },
+            {
+              "name": "S",
+              "type": "lines",
+              "format": "codes",
+              "help": "support"
+            },
+            {
+              "name": "C",
+              "type": "lines",
+              "format": "codes",
+              "help": "consulted"
+            },
+            {
+              "name": "I",
+              "type": "lines",
+              "format": "codes",
+              "help": "informed"
+            }
+          ]
+        }
+      }
+    },
+    "piping": {
+      "title": "Piping model",
+      "sections": {
+        "services": {
+          "title": "Project line services (added to line_styles.json)",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "uppercase, e.g. SYR, OIL (the base codes PROD, LS, CWS… come from line_styles.json)"
+            },
+            {
+              "name": "title",
+              "type": "text"
+            },
+            {
+              "name": "group",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "process",
+                "process_vapour",
+                "solvent",
+                "chemicals",
+                "steam",
+                "condensate",
+                "cooling_water",
+                "chilled_water",
+                "hot_water",
+                "air",
+                "nitrogen",
+                "vacuum",
+                "water",
+                "vent_drain"
+              ],
+              "required": true,
+              "help": "style group of line_styles.json: colour and width on the P&ID; a pipe class that accepts a service of the same group accepts this one"
+            }
+          ]
+        },
+        "pipe_classes": {
+          "title": "Pipe classes (the project's copy of the library)",
+          "key": [
+            "code"
+          ],
+          "fields": [
+            {
+              "name": "code",
+              "type": "text",
+              "required": true,
+              "help": "short, no meaning of its own: A1, B2… (everything else is an attribute)"
+            },
+            {
+              "name": "description",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "material",
+              "type": "text",
+              "help": "e.g. AISI 304 / 1.4301, P235GH"
+            },
+            {
+              "name": "tube_standard",
+              "type": "text",
+              "help": "e.g. EN 10217-7 welded, dimensions EN ISO 1127"
+            },
+            {
+              "name": "joining",
+              "type": "text"
+            },
+            {
+              "name": "connection",
+              "type": "text",
+              "help": "flanges / clamps of the class"
+            },
+            {
+              "name": "gasket",
+              "type": "text"
+            },
+            {
+              "name": "surface_finish_ra_um",
+              "type": "float",
+              "help": "µm, hygienic classes"
+            },
+            {
+              "name": "rating",
+              "type": "text",
+              "help": "PN10, PN16, PN40…"
+            },
+            {
+              "name": "limits",
+              "type": "lines",
+              "format": "limits",
+              "help": "one pair per line: temperature °C and maximum pressure bar(g) — interpolated; outside the table the check says 'no data'"
+            },
+            {
+              "name": "services",
+              "type": "lines",
+              "format": "codes",
+              "help": "line services the class may carry (space separated); empty = any"
+            },
+            {
+              "name": "hygienic",
+              "type": "bool"
+            },
+            {
+              "name": "dn",
+              "type": "lines",
+              "format": "dn_table",
+              "help": "one size per line: DN od_mm wall_mm (the inside diameter is computed)"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            },
+            {
+              "name": "origin",
+              "type": "text",
+              "readonly": true
+            }
+          ]
+        },
+        "lines": {
+          "title": "Lines",
+          "key": [
+            "number"
+          ],
+          "fields": [
+            {
+              "name": "number",
+              "type": "int",
+              "readonly": true,
+              "help": "assigned by the database at the Load (pure number, never reused)"
+            },
+            {
+              "name": "local",
+              "type": "text",
+              "readonly": true,
+              "label": "in the typical",
+              "help": "a line of a typical: its number in the typical (L1, L2…), written on the TYP page — given by the Load, never reused"
+            },
+            {
+              "name": "typical",
+              "type": "choice",
+              "source": "section:typicals",
+              "file": "pfd",
+              "help": "a line inside a typical: from / to as TYPICAL.role:nozzle or port:CODE; one line per instance"
+            },
+            {
+              "name": "from",
+              "type": "text",
+              "required": true,
+              "help": "TAG:nozzle (name N1 or role suction) | BL-code (terminal) | <equipment id>:PORT (port of an instance)"
+            },
+            {
+              "name": "to",
+              "type": "text",
+              "required": true
+            },
+            {
+              "name": "service",
+              "type": "choice",
+              "source": "services",
+              "help": "fluid or utility code: colour and width on the P&ID"
+            },
+            {
+              "name": "fluid",
+              "type": "text",
+              "help": "free text: 'raw material', 'saturated steam 3 bar(g)'"
+            },
+            {
+              "name": "pipe_class",
+              "type": "choice",
+              "source": "section:pipe_classes"
+            },
+            {
+              "name": "dn",
+              "type": "int",
+              "help": "nominal size; one DN per line (a change of DN is a new line with a RED between)"
+            },
+            {
+              "name": "rank",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "main",
+                "secondary"
+              ],
+              "help": "thickness of process lines on the P&ID"
+            },
+            {
+              "name": "stream",
+              "type": "choice",
+              "source": "section:streams",
+              "file": "pfd",
+              "help": "PFD stream the process values are suggested from (not on typical lines)"
+            },
+            {
+              "name": "fraction",
+              "type": "float",
+              "help": "share of the stream's flow carried by this line (default 1)"
+            },
+            {
+              "name": "utility",
+              "type": "choice",
+              "source": "section:utilities",
+              "file": "pfd",
+              "help": "or: values suggested from the utility consumption of the end equipment (a tee or a valve: the sum of the branches)"
+            },
+            {
+              "name": "inline",
+              "type": "lines",
+              "format": "codes",
+              "help": "in-line objects crossed, in order from 'from' to 'to' (tags, or TYPICAL.role in a typical): valves, in-line instruments"
+            },
+            {
+              "name": "taps",
+              "type": "lines",
+              "format": "taps",
+              "help": "the minor nozzles of the pipe, one per line: NAME ROLE ITEM [after REF] [# note] — NAME: T1, T2… given by the Load ('new' for a new tap); ROLE: instrument | drain | vent | sample | spare; ITEM: the tag of the ONE object mounted on it (an instrument, a valve, a CAP; '-' = open); after REF: the in-line object it follows (none: before the first). A tap carries no line: two lines join at a tee"
+            },
+            {
+              "name": "insulation",
+              "type": "text",
+              "help": "H heat conservation | C cold | P personnel protection | empty"
+            },
+            {
+              "name": "insulation_thickness",
+              "type": "float",
+              "help": "mm"
+            },
+            {
+              "name": "tracing",
+              "type": "text",
+              "help": "electric, steam, …"
+            },
+            {
+              "name": "design_pressure",
+              "type": "float",
+              "help": "bar(g) — checked against the pipe class at the design temperature"
+            },
+            {
+              "name": "design_temperature",
+              "type": "float",
+              "help": "°C"
+            },
+            {
+              "name": "test",
+              "type": "text",
+              "help": "e.g. hydro 9 bar(g)"
+            },
+            {
+              "name": "master_case",
+              "type": "choice",
+              "source": "section:cases",
+              "file": "bal",
+              "help": "only when it differs from the project's master case (piping model settings)"
+            },
+            {
+              "name": "line_client",
+              "type": "text",
+              "help": "the client's own line number, free text"
+            },
+            {
+              "name": "note",
+              "type": "text"
+            },
+            {
+              "name": "values",
+              "type": "line_values",
+              "help": "process values per operating case: suggested by the balance at every Load (orange), yours when you type them (status manual)"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "actions": [
+    {
+      "id": "load_bfd",
+      "label": "Load BFD model",
+      "cmd": [
+        "load",
+        "{bfd}",
+        "--prune"
+      ],
+      "help": "bfd_model.json → database (prunes BFD objects not in the file)"
+    },
+    {
+      "id": "load_pfd",
+      "label": "Load PFD model",
+      "cmd": [
+        "load",
+        "{pfd}",
+        "--prune"
+      ],
+      "help": "pfd_model.json → database; new equipment ids are written back into the file"
+    },
+    {
+      "id": "load_bal",
+      "label": "Load balance",
+      "cmd": [
+        "load",
+        "{bal}",
+        "--prune"
+      ],
+      "help": "balance_model.json → database (cases, stream values, compositions, consumptions)"
+    },
+    {
+      "id": "load_ctrl",
+      "label": "Load control model",
+      "cmd": [
+        "load",
+        "{ctrl}",
+        "--prune"
+      ],
+      "help": "ctrl_model.json → database (after the PFD: objects are referenced by tag)"
+    },
+    {
+      "id": "load_piping",
+      "label": "Load piping model",
+      "cmd": [
+        "load",
+        "{piping}",
+        "--prune"
+      ],
+      "help": "piping_model.json → database (after PFD, balance and control: nozzles by tag, cases, consumptions); line numbers and suggested values are written back"
+    },
+    {
+      "id": "load_team",
+      "label": "Load team",
+      "cmd": [
+        "load",
+        "{team}",
+        "--prune"
+      ],
+      "help": "team_model.json → database (users, RASCI)"
+    },
+    {
+      "id": "check",
+      "label": "Check",
+      "cmd": [
+        "check"
+      ]
+    },
+    {
+      "id": "streams",
+      "label": "Stream list + ODS",
+      "cmd": [
+        "streams",
+        "--ods"
+      ]
+    },
+    {
+      "id": "utilities",
+      "label": "Utilities + ODS",
+      "cmd": [
+        "utilities",
+        "--detail",
+        "--ods"
+      ]
+    },
+    {
+      "id": "bfd",
+      "label": "Update BFD drawing",
+      "cmd": [
+        "bfd"
+      ]
+    },
+    {
+      "id": "pfd",
+      "label": "Update PFD drawing",
+      "cmd": [
+        "pfd"
+      ]
+    },
+    {
+      "id": "export",
+      "label": "Export views (ODS)",
+      "cmd": [
+        "export"
+      ]
+    },
+    {
+      "id": "gantt",
+      "label": "Gantt (ProjectLibre)",
+      "cmd": [
+        "gantt"
+      ]
+    },
+    {
+      "id": "interlocks",
+      "label": "Interlocks (ODS + drawing)",
+      "cmd": [
+        "interlocks",
+        "--ods",
+        "--drawio"
+      ],
+      "help": "cause & effect workbook (04_lists/interlock_list) and bubble diagram, one page per unit (03_schematics/ctrl)"
+    },
+    {
+      "id": "pid",
+      "label": "P&ID (preview)",
+      "cmd": [
+        "pid"
+      ],
+      "help": "A3 sheets with title block: one page per unit, one per typical (lay it out) and one per instance (regenerated); symbols from the database, lines by hand for now (03_schematics/pid)"
+    },
+    {
+      "id": "dexpi",
+      "label": "DEXPI export",
+      "cmd": [
+        "dexpi"
+      ],
+      "help": "03_schematics/dexpi/<code>-<sheet>.dexpi.xml: one DEXPI (Proteus XML) file per P&ID sheet"
+    },
+    {
+      "id": "dexpi_plant",
+      "label": "DEXPI export (whole plant)",
+      "cmd": [
+        "dexpi",
+        "--plant"
+      ],
+      "help": "03_schematics/dexpi/<code>-PLANT.dexpi.xml"
+    },
+    {
+      "id": "lines",
+      "label": "Line list + ODS",
+      "cmd": [
+        "lines",
+        "--ods"
+      ],
+      "help": "04_lists/line_list/<code>-LL-001.ods: Lines, Cases, Networks"
+    },
+    {
+      "id": "equipment",
+      "label": "Equipment list + ODS",
+      "cmd": [
+        "tags",
+        "--ods"
+      ],
+      "help": "04_lists/equipment_list/<code>-EL-001.ods: Items (same as, quantity on the master) and Groups (one row per item to buy, master attributes)"
+    },
+    {
+      "id": "datasheets",
+      "label": "Datasheets (ODS)",
+      "cmd": [
+        "datasheets"
+      ],
+      "help": "04_lists/datasheets/<code>-DS-001.ods: one sheet per item to buy (master with its same-as copies), attributes, components, control rows; 15P letterhead"
+    },
+    {
+      "id": "motors",
+      "label": "Motor list + ODS",
+      "cmd": [
+        "motors",
+        "--ods"
+      ],
+      "help": "04_lists/motor_list/<code>-ML-001.ods: every motor (the machine it drives, its drive, power, voltage, speed…) and every drive — the package for the electrical engineering"
+    },
+    {
+      "id": "rfq",
+      "label": "RFQ packages",
+      "cmd": [
+        "rfq",
+        "--all"
+      ],
+      "help": "05_procurement/rfq/<code>-RFQ-<tag>/: one package per group of items to buy (datasheet, nozzle list, the P&ID pages when they exist, README)"
+    },
+    {
+      "id": "io",
+      "label": "I/O list + ODS",
+      "cmd": [
+        "io",
+        "--ods"
+      ],
+      "help": "04_lists/io_list/<code>-IO-001.ods: signals to the PLC (AI/AO/DI/DO, channel), power connections, cables"
+    },
+    {
+      "id": "nozzles",
+      "label": "Nozzle list + ODS",
+      "cmd": [
+        "nozzles",
+        "--ods"
+      ],
+      "help": "04_lists/nozzle_list/<code>-NL-001.ods: every nozzle with size, rating, facing, position and its line"
+    },
+    {
+      "id": "tieins",
+      "label": "Tie-in list + ODS",
+      "cmd": [
+        "tieins",
+        "--ods"
+      ],
+      "help": "04_lists/tie_ins/<code>-TI-001.ods: the ports of the instances of the typicals, what joins them inside and outside"
+    },
+    {
+      "id": "safety",
+      "label": "Safety parameters + ODS",
+      "cmd": [
+        "safety",
+        "--ods"
+      ],
+      "help": "04_lists/safety/<code>-SP-001.ods: the values marked as safety requirements, with their reference, and the safety keys of the catalog"
+    }
+  ]
+}

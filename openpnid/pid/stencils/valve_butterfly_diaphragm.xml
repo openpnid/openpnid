@@ -1,0 +1,15 @@
+<!-- OpenPnID symbol "valve_butterfly_diaphragm": butterfly valve with diaphragm actuator (dome).
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_butterfly_diaphragm" w="40" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="20" y="10"/><line x="20" y="27.8"/></path><stroke/>
+    <path><move x="8" y="10"/><arc rx="12" ry="6" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="32" y="10"/><close/></path><fillstroke/>
+    <path><move x="0" y="15.6"/><line x="0" y="40"/><move x="40" y="15.6"/><line x="40" y="40"/></path><stroke/>
+    <path><move x="6" y="37"/><line x="34" y="18.6"/></path><stroke/>
+    <save/>
+    <fillcolor color="#1a1a1a"/>
+    <ellipse x="17.5" y="25.3" w="5" h="5"/><fillstroke/>
+    <restore/>
+  </foreground>
+</shape>

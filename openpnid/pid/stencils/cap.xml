@@ -1,0 +1,8 @@
+<!-- OpenPnID symbol "cap": pipe cap (dished end).
+     Drawn from ISO 10628-2.
+     Units: px of the symbol (8 x 16, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="cap" w="8" h="16" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><arc rx="8" ry="8" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="0" y="16"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,21 @@
+{
+  "_doc": [
+    "Stream properties of the balance (level BAL): base catalog seeded into table stream_property at init.",
+    "A project may add properties or change the uom of one in balance_model.json ('properties'): the uom is per",
+    "property and per project, never per value. Values are recorded, never computed, by the toolchain."
+  ],
+  "properties": [
+    {"code": "mass_flow",       "name": "Mass flow",              "uom": "kg/h",    "sort": 10},
+    {"code": "vol_flow",        "name": "Volume flow",            "uom": "m3/h",    "sort": 20},
+    {"code": "temperature",     "name": "Temperature",            "uom": "°C",      "sort": 30},
+    {"code": "pressure",        "name": "Pressure",               "uom": "bar(a)",  "sort": 40},
+    {"code": "phase",           "name": "Phase",                  "uom": "",        "sort": 50},
+    {"code": "vapour_fraction", "name": "Vapour fraction (mass)", "uom": "-",       "sort": 60},
+    {"code": "density",         "name": "Density",                "uom": "kg/m3",   "sort": 70},
+    {"code": "viscosity",       "name": "Viscosity",              "uom": "mPa·s",   "sort": 80},
+    {"code": "moisture",        "name": "Moisture",               "uom": "%",       "sort": 90},
+    {"code": "dry_matter",      "name": "Dry matter",             "uom": "%",       "sort": 100},
+    {"code": "enthalpy_flow",   "name": "Enthalpy flow",          "uom": "kW",      "sort": 110},
+    {"code": "duty",            "name": "Heat duty",              "uom": "kW",      "sort": 120}
+  ]
+}
