@@ -47,7 +47,7 @@
     python3 -m openpnid safety [--ods]             safety parameters (point 71): 04_lists/safety/<code>-SP-001.ods
     python3 -m openpnid io [--ods]             I/O list, power list, cable list (0.11.11): 04_lists/io_list/<code>-IO-001.ods
     python3 -m openpnid datasheets [--tag T…] [--odt] [--pdf]  datasheets by group (0.11.9, .odt / .pdf 0.11.12): 04_lists/datasheets/<code>-DS-001.ods, one sheet per
-                                               item to buy (master + same-as copies), A4 with the 15P letterhead
+                                               item to buy (master + same-as copies), A4 with the letterhead of the project
     python3 -m openpnid lines [--ods]          line list (0.11): lines of the piping model, values of the master case;
                         [--network N]          --ods writes 04_lists/line_list/<code>-LL-001.ods (Lines, Cases, Networks)
     python3 -m openpnid pipeclass list         pipe classes (0.11): the project's and the library's
@@ -262,7 +262,7 @@ def main():
     ld.add_argument("--prune", action="store_true", help=_("delete records of this level not present in the model"))
     ld.add_argument("--force", action="store_true", help=_("load a PFD model of an older version (no tags in the file) into an empty database: the tags are numbered again"))
     ck = sub.add_parser("check", help=_("consistency checks"))
-    ck.add_argument("--json", action="store_true", help=_("0.14: the issues as data (severity, message, the tags and lines named), in English"))
+    ck.add_argument("--json", action="store_true", help=_("the issues as data (severity, message, the tags and lines named), in English"))
     from .ops import cli as ops_cli
     ops_cli.add_parsers(sub)
     sub.add_parser("verify", help=_("rebuild the database from the model files in a temporary folder and compare tags, equipment ids and line numbers with this one"))
@@ -273,14 +273,14 @@ def main():
     tg.add_argument("--ods", action="store_true", help=_("also as .ods: Items and Groups (quantity, same as) — 04_lists/equipment_list/<code>-EL-001.ods"))
     rq = sub.add_parser("rfq", help=_("RFQ package of one group: datasheet .odt/.ods/.pdf, nozzle list, P&ID pages, README — 05_procurement/rfq/<code>-RFQ-<tag>/"))
     rq.add_argument("--tag", nargs="+", metavar="TAG", help=_("the master tag (or a copy's tag) of each group to package"))
-    rq.add_argument("--all", action="store_true", help=_("one package for every group of items to buy (0.14.7)"))
+    rq.add_argument("--all", action="store_true", help=_("one package for every group of items to buy"))
     rq.add_argument("--no-pdf", action="store_true", help=_("do not call LibreOffice for the PDF"))
     dx = sub.add_parser("dexpi", help=_("DEXPI P&IDs (Proteus XML 4.1, DEXPI 1.3) — one file per P&ID sheet in 03_schematics/dexpi; --plant: one file"))
     dx.add_argument("--plant", action="store_true", help=_("the whole plant in one file (no positions)"))
     dx.add_argument("--import", dest="import_file", metavar="FILE", help=_("read a DEXPI file (1.3 Proteus or 2.0.1) and propose its objects for the model files"))
     dx.add_argument("--apply", action="store_true", help=_("with --import: write the proposal into the model files (as a new unit / equipment)"))
     dx.add_argument("--unit", help=_("with --import --apply: the unit (cell + unit, e.g. 30050) that receives the imported equipment"))
-    im = sub.add_parser("import-items", help=_("tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes (0.15)"))
+    im = sub.add_parser("import-items", help=_("tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes"))
     im.add_argument("file", help=_("the spreadsheet"))
     im.add_argument("--sheet", help=_("the sheet to read (default: the first)"))
     im.add_argument("--create", action="store_true", help=_("create the cells, units and equipment the sheet names and the project has not"))
@@ -298,14 +298,14 @@ def main():
     ti.add_argument("--ods", action="store_true", help=_("write 04_lists/tie_ins/<code>-TI-001.ods"))
     io_ = sub.add_parser("io", help=_("I/O list: signals to the PLC, power connections, cables — printed, or .ods with --ods"))
     io_.add_argument("--ods", action="store_true", help=_("write 04_lists/io_list/<code>-IO-001.ods (sheets IO, Power, Cables)"))
-    ds = sub.add_parser("datasheets", help=_("datasheets by group: one sheet per item to buy, 15P letterhead — 04_lists/datasheets/<code>-DS-001.ods"))
+    ds = sub.add_parser("datasheets", help=_("datasheets by group: one sheet per item to buy, on the letterhead of the project — 04_lists/datasheets/<code>-DS-001.ods"))
     ds.add_argument("--tag", nargs="*", metavar="TAG", help=_("only the groups of these tags (master or copy)"))
     ds.add_argument("--odt", action="store_true", help=_("also the text document: <code>-DS-001.odt, one chapter per item on a letterhead page (project.json › letterhead.background)"))
     ds.add_argument("--pdf", action="store_true", help=_("also convert the .odt to PDF with LibreOffice (soffice --headless), when installed"))
-    ln = sub.add_parser("lines", help=_("line list (0.11): the lines of the piping model with their values on the master case"))
+    ln = sub.add_parser("lines", help=_("line list: the lines of the piping model with their values on the master case"))
     ln.add_argument("--ods", action="store_true", help=_("also write the line list as .ods (Lines, Cases, Networks) into 04_lists/line_list"))
     ln.add_argument("--network", help=_("one network only (its number)"))
-    pc = sub.add_parser("pipeclass", help=_("pipe classes (0.11): list the library and the project's classes, import library classes into the project"))
+    pc = sub.add_parser("pipeclass", help=_("pipe classes: list the library and the project's classes, import library classes into the project"))
     pc.add_argument("action", choices=["list", "import"])
     pc.add_argument("codes", nargs="*", help=_("import: class codes to copy into the piping model"))
     ut = sub.add_parser("utilities", help=_("utility demand per case and sizing load"))
@@ -408,7 +408,8 @@ def main():
         print(_("Created ({n}): {items}").format(n=len(r["created"]), items=", ".join(r["created"])))
         if r["skipped"]:
             print(_("Already present, untouched ({n}): {items}").format(n=len(r["skipped"]), items=", ".join(r["skipped"])))
-        print(_("Next: cd {root} && python3 -m openpnid init").format(root=r["root"]))
+        how = "python3 -m openpnid" if Path(sys.argv[0]).name == "__main__.py" else "openpnid"   # the command the user typed
+        print(_("Next: cd {root} && {cmd} init").format(root=r["root"], cmd=how))
         return
     if a.cmd == "projects":
         rows = prj.list_projects()
@@ -1203,6 +1204,14 @@ def run():
     except (KeyError, ValueError, sqlite3.IntegrityError) as e:   # model/data errors: clear message, nothing committed
         msg = e.args[0] if e.args else e
         print(_("ERROR: {message}").format(message=msg) + "\n" + _("Nothing was written to the database."), file=sys.stderr)
+        sys.exit(1)
+    except sqlite3.OperationalError as e:
+        if "no such table" not in str(e):
+            raise
+        # 0.15.116: a project folder whose database was never built on this computer (copied, synchronised, cloned) — the
+        # dashboard builds it at the first opening; the command line says what to do instead of a traceback
+        print(_("ERROR: the database of this project is not built on this computer ({detail}): run openpnid init, then openpnid load "
+                "of each model file — or open the project in the dashboard, which builds it by itself.").format(detail=e), file=sys.stderr)
         sys.exit(1)
 
 

@@ -59,6 +59,24 @@ def _base_title_block(config: dict) -> dict:
     return _package_title_block()
 
 
+LETTERHEAD_15P = ("www.15p.solutions – info@15p.solutions – +39 335 5636 205",
+                  "15P solutions – via Palladio 3 - 35020 Maserà di Padova - Italy – VAT 05699940283")
+
+
+def letterhead_default(config: dict) -> dict:
+    """0.15.117: the page header and footer of the datasheets and the company in the footer of the lists, where project.json ›
+    letterhead says nothing. A project of before 0.15.86 keeps the 15P texts; a project made by openpnid new (title block base
+    neutral) takes its own title block — the contacts in the header, the company in the footer — empty until they are written in
+    Settings › Sheets and title block."""
+    own = ((config or {}).get("drawings") or {}).get("title_block") or {}
+    if own.get("base") != "neutral":
+        return {"header": LETTERHEAD_15P[0], "footer": LETTERHEAD_15P[1], "company": "15P solutions"}
+    tb = title_block(config)
+    company = " ".join(x for x in (str(tb.get("company") or "").strip(), str(tb.get("company_2") or "").strip()) if x)
+    contacts = " – ".join(c.strip() for c in tb.get("contacts") or [] if str(c).strip())
+    return {"header": contacts, "footer": company, "company": company}
+
+
 def languages() -> list[str]:
     """Languages the documents can be written in: English and those with a translation of the program."""
     found = {"en"}

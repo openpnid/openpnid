@@ -3,7 +3,7 @@
 The changes of OpenPnID that a user sees, newest first. The program is a preview: until 1.0 the format of the files can still
 change, and every change of a file comes with its own migration (the chapter *Older projects* of the help).
 
-## 0.15.107 — First public release
+## 0.15.116 — First public release
 
 The first public version of OpenPnID: free software under the GNU Affero General Public License v3.0 or later. A preview — it
 works, it is not perfect yet; the help has a chapter *Known limits*.
@@ -34,7 +34,7 @@ works, it is not perfect yet; the help has a chapter *Known limits*.
 - **Working with an AI**: every operation of the program is described in `docs/AI_GUIDE.md`, so an AI assistant can read and
   change a project through the same checks as the dashboard; what it proposes waits for you. The assistant strip of the dashboard
   and the views of OpenPnID inside the chat of an assistant are **experimental**. `INSTALL_AI.md` lets an assistant guide the
-  installation.
+  installation, and `TOUR_AI.md` a first tour of the program fitted to your work, on a practice project.
 - Help in the program (English), with a worked example and a troubleshooting chapter.
 - **Windows**: double-click `install-windows.bat` — it installs everything and puts an *OpenPnID* shortcut on the Desktop.
 - **Safety of the dashboard**: it answers only its own address and refuses requests from other sites (stricter request checks,

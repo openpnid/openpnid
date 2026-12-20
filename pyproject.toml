@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openpnid"
-version = "0.15.111"
+version = "0.15.116"
 description = "Intelligent P&IDs, lists and datasheets from plain model files (BFD, PFD, balance, control, piping)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -23,7 +23,7 @@ classifiers = [
 dependencies = []
 
 [project.urls]
-Homepage = "https://www.15p.solutions/openpnid/"
+Homepage = "https://openpnid.org"
 Repository = "https://github.com/openpnid/openpnid"
 Issues = "https://github.com/openpnid/openpnid/issues"
 Changelog = "https://github.com/openpnid/openpnid/blob/main/CHANGELOG.md"

@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: openpnid\n"
-"POT-Creation-Date: 2026-12-18\n"
+"POT-Creation-Date: 2026-12-20\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
@@ -24,7 +24,7 @@ msgstr ""
 msgid " — the short code alone is accepted too"
 msgstr ""
 
-#: openpnid/__main__.py:470
+#: openpnid/__main__.py:471
 msgid "# Install: openpnid service --install, then  systemctl --user daemon-reload && systemctl --user enable --now openpnid ; to keep it running after logout:  loginctl enable-linger $USER  (Linux with systemd; on Windows / macOS use the task scheduler / launchd)"
 msgstr ""
 
@@ -362,7 +362,7 @@ msgstr ""
 msgid "(edit)"
 msgstr ""
 
-#: openpnid/settings.py:259
+#: openpnid/settings.py:277
 msgid "(empty)"
 msgstr ""
 
@@ -379,7 +379,7 @@ msgstr ""
 msgid "(missing)"
 msgstr ""
 
-#: openpnid/ods_export.py:767 openpnid/odt_export.py:254
+#: openpnid/ods_export.py:770 openpnid/odt_export.py:255
 msgid "(no attributes yet)"
 msgstr ""
 
@@ -387,7 +387,7 @@ msgstr ""
 msgid "(no change listed)"
 msgstr ""
 
-#: openpnid/ods_export.py:778 openpnid/odt_export.py:260
+#: openpnid/ods_export.py:781 openpnid/odt_export.py:261
 msgid "(no components yet)"
 msgstr ""
 
@@ -399,7 +399,7 @@ msgstr ""
 msgid "(no unit)"
 msgstr ""
 
-#: openpnid/settings.py:228 openpnid/settings.py:429 openpnid/settings.py:394 openpnid/settings.py:407
+#: openpnid/settings.py:246 openpnid/settings.py:447 openpnid/settings.py:412 openpnid/settings.py:425
 msgid "(none)"
 msgstr ""
 
@@ -407,7 +407,7 @@ msgstr ""
 msgid "(older than the drawing)"
 msgstr ""
 
-#: openpnid/ods_export.py:623
+#: openpnid/ods_export.py:626
 msgid "(on nothing)"
 msgstr ""
 
@@ -436,7 +436,7 @@ msgstr ""
 msgid "(start)"
 msgstr ""
 
-#: openpnid/__main__.py:1043
+#: openpnid/__main__.py:1044
 msgid "(tab Status › Fix…)"
 msgstr ""
 
@@ -453,7 +453,7 @@ msgstr ""
 msgid "(write {code}: the code of a port is in capitals)"
 msgstr ""
 
-#: openpnid/__main__.py:848
+#: openpnid/__main__.py:849
 msgid "* = assumption. Values recorded in the balance model, never computed by the toolchain."
 msgstr ""
 
@@ -513,52 +513,8 @@ msgstr ""
 msgid "--json takes one JSON object"
 msgstr ""
 
-#: openpnid/__main__.py:891
+#: openpnid/__main__.py:892
 msgid "--restore needs the snapshot hash and at least one file"
-msgstr ""
-
-#: openpnid/ops/cli.py:43
-msgid "0.14: approve a request of an AI — it is carried out (asks for confirmation on the terminal)"
-msgstr ""
-
-#: openpnid/ops/cli.py:35
-msgid "0.14: everything about one tagged item, as JSON"
-msgstr ""
-
-#: openpnid/ops/cli.py:45
-msgid "0.14: reject a request of an AI"
-msgstr ""
-
-#: openpnid/ops/cli.py:28
-msgid "0.14: run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON"
-msgstr ""
-
-#: openpnid/ops/cli.py:57
-msgid "0.14: the guide to give to an AI so that it can use this OpenPnID (generated from the operations)"
-msgstr ""
-
-#: openpnid/__main__.py:265
-msgid "0.14: the issues as data (severity, message, the tags and lines named), in English"
-msgstr ""
-
-#: openpnid/ops/cli.py:47
-msgid "0.14: the operations as tools for an AI (Model Context Protocol on standard input / output)"
-msgstr ""
-
-#: openpnid/ops/cli.py:26
-msgid "0.14: the operations of the project (what the dashboard, a script or an AI can ask), with their parameters"
-msgstr ""
-
-#: openpnid/ops/cli.py:42
-msgid "0.14: what an AI asked and a person has to approve"
-msgstr ""
-
-#: openpnid/ops/cli.py:34
-msgid "0.14: where the project stands, as JSON (counts, what is missing, requests waiting)"
-msgstr ""
-
-#: openpnid/ops/cli.py:49
-msgid "0.15.66: the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON"
 msgstr ""
 
 #: openpnid/webui/server.py:816
@@ -638,7 +594,7 @@ msgstr ""
 msgid "A tag opens the form of its object. Disconnect takes an object off the line (it stays in the model, free); Delete tap removes the tap; 'put in line' moves a valve from a tap (a branch) into the line, at the same place."
 msgstr ""
 
-#: openpnid/ods_export.py:354
+#: openpnid/ods_export.py:356
 msgid "A tap has no data of its own: the size is that of the object mounted on it, the connection the one that mates with it (a male thread on the object, a female one on the tap). An open tap has neither: mount an object or a cap."
 msgstr ""
 
@@ -680,7 +636,7 @@ msgstr ""
 msgid "AND inside parentheses in '{text}': only OR is allowed in a group — deeper logic goes in another interlock used as a term"
 msgstr ""
 
-#: openpnid/ods_export.py:913
+#: openpnid/ods_export.py:916
 msgid "ATEX"
 msgstr ""
 
@@ -712,15 +668,15 @@ msgstr ""
 msgid "Accept…"
 msgstr ""
 
-#: openpnid/ods_export.py:613
+#: openpnid/ods_export.py:616
 msgid "Accessories"
 msgstr ""
 
-#: openpnid/ods_export.py:615
+#: openpnid/ods_export.py:618
 msgid "Accessories — caps, plugs and blind flanges that close the free nozzles and taps (not in the equipment list)"
 msgstr ""
 
-#: openpnid/ods_export.py:793 openpnid/odt_export.py:268
+#: openpnid/ods_export.py:796 openpnid/odt_export.py:269
 msgid "Action"
 msgstr ""
 
@@ -752,16 +708,16 @@ msgstr ""
 msgid "Add to it"
 msgstr ""
 
-#: openpnid/__main__.py:775
+#: openpnid/__main__.py:776
 #, python-brace-format
 msgid "Added to {file}: {codes} — then Load the piping model"
 msgstr ""
 
-#: openpnid/ods_export.py:345
+#: openpnid/ods_export.py:347
 msgid "After"
 msgstr ""
 
-#: openpnid/__main__.py:456
+#: openpnid/__main__.py:457
 msgid "Again: "
 msgstr ""
 
@@ -774,11 +730,11 @@ msgstr ""
 msgid "Agitator of {name}"
 msgstr ""
 
-#: openpnid/ods_export.py:789 openpnid/odt_export.py:266
+#: openpnid/ods_export.py:792 openpnid/odt_export.py:267
 msgid "Alarm — state"
 msgstr ""
 
-#: openpnid/ods_export.py:945 openpnid/webui/cards.py:192
+#: openpnid/ods_export.py:948 openpnid/webui/cards.py:192
 msgid "Alarms"
 msgstr ""
 
@@ -841,15 +797,15 @@ msgstr ""
 msgid "Approve and carry out"
 msgstr ""
 
-#: openpnid/ods_export.py:765 openpnid/odt_export.py:251
+#: openpnid/ods_export.py:768 openpnid/odt_export.py:252
 msgid "Attribute"
 msgstr ""
 
-#: openpnid/ods_export.py:764 openpnid/ods_export.py:776 openpnid/odt_export.py:249 openpnid/odt_export.py:257 openpnid/webui/cards.py:184 openpnid/webui/parts_page.py:333 openpnid/webui/server.py:2391
+#: openpnid/ods_export.py:767 openpnid/ods_export.py:779 openpnid/odt_export.py:250 openpnid/odt_export.py:258 openpnid/webui/cards.py:184 openpnid/webui/parts_page.py:333 openpnid/webui/server.py:2391
 msgid "Attributes"
 msgstr ""
 
-#: openpnid/ods_export.py:587
+#: openpnid/ods_export.py:590
 msgid "Attributes of the master"
 msgstr ""
 
@@ -874,7 +830,7 @@ msgstr ""
 msgid "Automatic export ({status})"
 msgstr ""
 
-#: openpnid/__main__.py:888 openpnid/webui/server.py:4873
+#: openpnid/__main__.py:889 openpnid/webui/server.py:4873
 #, python-brace-format
 msgid "Automatic snapshot before every Load: {state}"
 msgstr ""
@@ -938,7 +894,7 @@ msgstr ""
 msgid "Balance page"
 msgstr ""
 
-#: openpnid/ods_export.py:152
+#: openpnid/ods_export.py:154
 msgid "Basis"
 msgstr ""
 
@@ -946,7 +902,7 @@ msgstr ""
 msgid "Becomes"
 msgstr ""
 
-#: openpnid/ods_export.py:819
+#: openpnid/ods_export.py:822
 msgid "Blind"
 msgstr ""
 
@@ -967,11 +923,11 @@ msgstr ""
 msgid "Blueprints"
 msgstr ""
 
-#: openpnid/ods_export.py:971
+#: openpnid/ods_export.py:974
 msgid "Board"
 msgstr ""
 
-#: openpnid/ods_export.py:915
+#: openpnid/ods_export.py:918
 msgid "Braking"
 msgstr ""
 
@@ -983,7 +939,7 @@ msgstr ""
 msgid "By role"
 msgstr ""
 
-#: openpnid/ods_export.py:1120
+#: openpnid/ods_export.py:1123
 msgid "C&E list"
 msgstr ""
 
@@ -1041,15 +997,15 @@ msgstr ""
 msgid "CSV"
 msgstr ""
 
-#: openpnid/ods_export.py:945 openpnid/ods_export.py:971 openpnid/ods_export.py:982
+#: openpnid/ods_export.py:948 openpnid/ods_export.py:974 openpnid/ods_export.py:985
 msgid "Cable"
 msgstr ""
 
-#: openpnid/ods_export.py:981
+#: openpnid/ods_export.py:984
 msgid "Cable list — one row per connection; a connection without a cable number is still to number"
 msgstr ""
 
-#: openpnid/ods_export.py:980
+#: openpnid/ods_export.py:983
 msgid "Cables"
 msgstr ""
 
@@ -1074,15 +1030,15 @@ msgstr ""
 msgid "Careful"
 msgstr ""
 
-#: openpnid/ods_export.py:819 openpnid/webui/server.py:3184
+#: openpnid/ods_export.py:822 openpnid/webui/server.py:3184
 msgid "Carries"
 msgstr ""
 
-#: openpnid/ods_export.py:275 openpnid/ods_export.py:153 openpnid/ods_export.py:222 openpnid/ods_export.py:313
+#: openpnid/ods_export.py:277 openpnid/ods_export.py:155 openpnid/ods_export.py:224 openpnid/ods_export.py:315
 msgid "Case"
 msgstr ""
 
-#: openpnid/__main__.py:835
+#: openpnid/__main__.py:836
 #, python-brace-format
 msgid "Case {code} — {name}"
 msgstr ""
@@ -1091,7 +1047,7 @@ msgstr ""
 msgid "Case:"
 msgstr ""
 
-#: openpnid/ods_export.py:309
+#: openpnid/ods_export.py:311
 msgid "Cases"
 msgstr ""
 
@@ -1100,7 +1056,7 @@ msgstr ""
 msgid "Cases ({n})"
 msgstr ""
 
-#: openpnid/ods_export.py:150
+#: openpnid/ods_export.py:152
 #, python-brace-format
 msgid "Cases: {cases}"
 msgstr ""
@@ -1113,23 +1069,23 @@ msgstr ""
 msgid "Catalogs"
 msgstr ""
 
-#: openpnid/ods_export.py:1079 openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1082 openpnid/ods_export.py:1127
 msgid "Cause"
 msgstr ""
 
-#: openpnid/ods_export.py:1122
+#: openpnid/ods_export.py:1125
 msgid "Cause & effect list — one row per cause and effect: what the cause means (switch function, alarm value, threshold) and what the effect does"
 msgstr ""
 
-#: openpnid/ods_export.py:1076
+#: openpnid/ods_export.py:1079
 msgid "Cause & effect matrix — rows: causes (terms), columns: interlocks / targets"
 msgstr ""
 
-#: openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1127
 msgid "Cause object"
 msgstr ""
 
-#: openpnid/ods_export.py:1074
+#: openpnid/ods_export.py:1077
 msgid "Cause-effect"
 msgstr ""
 
@@ -1147,7 +1103,7 @@ msgstr ""
 msgid "Cell {code} — {name}"
 msgstr ""
 
-#: openpnid/ods_export.py:1077
+#: openpnid/ods_export.py:1080
 msgid "Cell: kind letter (P permission, I interlock, T trip, A absolute) + N when the term is negated + 'or' + group number when the term is in an OR group"
 msgstr ""
 
@@ -1182,7 +1138,7 @@ msgstr ""
 msgid "Changed since the last load: <b>{models}</b> — Load in this order: BFD, PFD, balance, control, piping."
 msgstr ""
 
-#: openpnid/__main__.py:908
+#: openpnid/__main__.py:909
 #, python-brace-format
 msgid "Changed since the last snapshot ({n} files):"
 msgstr ""
@@ -1191,7 +1147,7 @@ msgstr ""
 msgid "Changes of the line that the next Generate draws without spoiling the P&ID: two objects that exchange places exchange them in the drawing; an object moved further is placed again between its new neighbours; only the pieces that change are drawn again. A preview first."
 msgstr ""
 
-#: openpnid/ods_export.py:871
+#: openpnid/ods_export.py:874
 msgid "Changes since the mark"
 msgstr ""
 
@@ -1204,7 +1160,7 @@ msgstr ""
 msgid "Changing this group changes the {n} part(s) under it; the projects that use them see it in their Check."
 msgstr ""
 
-#: openpnid/ods_export.py:944
+#: openpnid/ods_export.py:947
 msgid "Channel"
 msgstr ""
 
@@ -1212,7 +1168,7 @@ msgstr ""
 msgid "Check"
 msgstr ""
 
-#: openpnid/__main__.py:527
+#: openpnid/__main__.py:528
 #, python-brace-format
 msgid "Check after the Load: {e} error(s), {w} warning(s) — the forms of the objects show theirs"
 msgstr ""
@@ -1222,7 +1178,7 @@ msgstr ""
 msgid "Check of {when}"
 msgstr ""
 
-#: openpnid/settings.py:377
+#: openpnid/settings.py:395
 #, python-brace-format
 msgid "Check: {state}"
 msgstr ""
@@ -1247,11 +1203,11 @@ msgstr ""
 msgid "Choose the object, then its nozzle: the line is made, the piping model is loaded and its form opens (service, class, DN). The in-line objects (valves, flow meters) are added afterwards, in the form of the line. A grey button means a tee is made."
 msgstr ""
 
-#: openpnid/__main__.py:786 openpnid/ods_export.py:275 openpnid/ods_export.py:688 openpnid/ods_export.py:568 openpnid/ods_export.py:586 openpnid/ods_export.py:754 openpnid/ods_export.py:818 openpnid/ods_export.py:944 openpnid/ods_export.py:971 openpnid/ods_export.py:345 openpnid/ods_export.py:346 openpnid/odt_export.py:242
+#: openpnid/__main__.py:787 openpnid/ods_export.py:277 openpnid/ods_export.py:689 openpnid/ods_export.py:571 openpnid/ods_export.py:589 openpnid/ods_export.py:757 openpnid/ods_export.py:821 openpnid/ods_export.py:947 openpnid/ods_export.py:974 openpnid/ods_export.py:347 openpnid/ods_export.py:348 openpnid/odt_export.py:243
 msgid "Class"
 msgstr ""
 
-#: openpnid/ods_export.py:277
+#: openpnid/ods_export.py:279
 msgid "Class limit\n[bar(g)]"
 msgstr ""
 
@@ -1311,15 +1267,15 @@ msgstr ""
 msgid "Click a tag or an equipment: its card opens here."
 msgstr ""
 
-#: openpnid/ods_export.py:274
+#: openpnid/ods_export.py:276
 msgid "Client no."
 msgstr ""
 
-#: openpnid/ods_export.py:687 openpnid/ods_export.py:568
+#: openpnid/ods_export.py:688 openpnid/ods_export.py:571
 msgid "Client tag"
 msgstr ""
 
-#: openpnid/ods_export.py:706
+#: openpnid/ods_export.py:707
 #, python-brace-format
 msgid "Client: {client} · Datasheets rev. {rev} · {date} · generated by OpenPnID (edit the model files, not this sheet)"
 msgstr ""
@@ -1350,15 +1306,15 @@ msgstr ""
 msgid "Close {ref} with a cap"
 msgstr ""
 
-#: openpnid/ods_export.py:617
+#: openpnid/ods_export.py:620
 msgid "Closes"
 msgstr ""
 
-#: openpnid/ods_export.py:218
+#: openpnid/ods_export.py:220
 msgid "Closure"
 msgstr ""
 
-#: openpnid/ods_export.py:1060 openpnid/ods_export.py:793 openpnid/odt_export.py:268 openpnid/webui/server.py:7080 openpnid/webui/server.py:3315 openpnid/webui/server.py:3361
+#: openpnid/ods_export.py:1063 openpnid/ods_export.py:796 openpnid/odt_export.py:269 openpnid/webui/server.py:7080 openpnid/webui/server.py:3315 openpnid/webui/server.py:3361
 msgid "Code"
 msgstr ""
 
@@ -1366,7 +1322,7 @@ msgstr ""
 msgid "Compare with the library"
 msgstr ""
 
-#: openpnid/settings.py:173
+#: openpnid/settings.py:191
 msgid "Complete project"
 msgstr ""
 
@@ -1375,7 +1331,7 @@ msgstr ""
 msgid "Completed. Issue the documents as revision {rev}?"
 msgstr ""
 
-#: openpnid/ods_export.py:944 openpnid/ods_export.py:971
+#: openpnid/ods_export.py:947 openpnid/ods_export.py:974
 msgid "Component"
 msgstr ""
 
@@ -1388,7 +1344,7 @@ msgstr ""
 msgid "Components"
 msgstr ""
 
-#: openpnid/ods_export.py:775 openpnid/odt_export.py:255
+#: openpnid/ods_export.py:778 openpnid/odt_export.py:256
 msgid "Components (nozzles, shaft, connections, internals)"
 msgstr ""
 
@@ -1401,7 +1357,7 @@ msgstr ""
 msgid "Composition — case {case}"
 msgstr ""
 
-#: openpnid/ods_export.py:1079 openpnid/ods_export.py:793 openpnid/odt_export.py:268
+#: openpnid/ods_export.py:1082 openpnid/ods_export.py:796 openpnid/odt_export.py:269
 msgid "Condition"
 msgstr ""
 
@@ -1434,7 +1390,7 @@ msgstr ""
 msgid "Connected"
 msgstr ""
 
-#: openpnid/ods_export.py:617 openpnid/ods_export.py:818
+#: openpnid/ods_export.py:620 openpnid/ods_export.py:821
 msgid "Connection"
 msgstr ""
 
@@ -1442,7 +1398,7 @@ msgstr ""
 msgid "Connections"
 msgstr ""
 
-#: openpnid/ods_export.py:1004 openpnid/parts_ods.py:59 openpnid/webui/server.py:962
+#: openpnid/ods_export.py:1007 openpnid/parts_ods.py:59 openpnid/webui/server.py:962
 msgid "Content"
 msgstr ""
 
@@ -1450,11 +1406,11 @@ msgstr ""
 msgid "Contents"
 msgstr ""
 
-#: openpnid/ods_export.py:915 openpnid/webui/cards.py:203 openpnid/webui/cards.py:109
+#: openpnid/ods_export.py:918 openpnid/webui/cards.py:203 openpnid/webui/cards.py:109
 msgid "Control"
 msgstr ""
 
-#: openpnid/ods_export.py:783 openpnid/odt_export.py:262
+#: openpnid/ods_export.py:786 openpnid/odt_export.py:263
 msgid "Control (setpoints, alarms, thresholds of the master; linked copies follow it)"
 msgstr ""
 
@@ -1530,7 +1486,7 @@ msgstr ""
 msgid "Ctrl + wheel = zoom on the cursor · drag = move"
 msgstr ""
 
-#: openpnid/ods_export.py:915
+#: openpnid/ods_export.py:918
 msgid "Current"
 msgstr ""
 
@@ -1552,7 +1508,7 @@ msgstr ""
 msgid "Custom: {list}"
 msgstr ""
 
-#: openpnid/ods_export.py:700
+#: openpnid/ods_export.py:701
 #, python-brace-format
 msgid "DATASHEET — {cls} — {tag}"
 msgstr ""
@@ -1561,7 +1517,7 @@ msgstr ""
 msgid "DB schema"
 msgstr ""
 
-#: openpnid/__main__.py:557
+#: openpnid/__main__.py:558
 msgid "DELETED"
 msgstr ""
 
@@ -1589,12 +1545,12 @@ msgstr ""
 msgid "DEXPI tag"
 msgstr ""
 
-#: openpnid/__main__.py:626
+#: openpnid/__main__.py:627
 #, python-brace-format
 msgid "DEXPI {file}: {drawing}"
 msgstr ""
 
-#: openpnid/ods_export.py:617 openpnid/ods_export.py:848 openpnid/webui/server.py:1005 openpnid/webui/server.py:3644 openpnid/webui/server.py:2230 openpnid/webui/server.py:2279
+#: openpnid/ods_export.py:620 openpnid/ods_export.py:851 openpnid/webui/server.py:1005 openpnid/webui/server.py:3644 openpnid/webui/server.py:2230 openpnid/webui/server.py:2279
 msgid "DN"
 msgstr ""
 
@@ -1628,12 +1584,12 @@ msgstr ""
 msgid "Database built on this computer from the model files ({file}): init and Load of every model"
 msgstr ""
 
-#: openpnid/ods_export.py:1001
+#: openpnid/ods_export.py:1004
 #, python-brace-format
 msgid "Database export — schema {version} — {date}. READ ONLY: edit the model files, not this spreadsheet."
 msgstr ""
 
-#: openpnid/__main__.py:508
+#: openpnid/__main__.py:509
 #, python-brace-format
 msgid "Database moved out of the project folder: {old} -> {new} (0.12.5: a local copy on each computer, rebuilt from the model files)"
 msgstr ""
@@ -1642,7 +1598,7 @@ msgstr ""
 msgid "Database prepared on this computer"
 msgstr ""
 
-#: openpnid/__main__.py:509
+#: openpnid/__main__.py:510
 #, python-brace-format
 msgid "Database ready: {file} (schema {version})"
 msgstr ""
@@ -1656,7 +1612,7 @@ msgstr ""
 msgid "Database schema"
 msgstr ""
 
-#: openpnid/__main__.py:495
+#: openpnid/__main__.py:496
 #, python-brace-format
 msgid "Database upgraded from schema {old} to {new} (nothing is renumbered)"
 msgstr ""
@@ -1670,7 +1626,7 @@ msgstr ""
 msgid "Database views"
 msgstr ""
 
-#: openpnid/odt_export.py:242
+#: openpnid/odt_export.py:243
 msgid "Datasheet"
 msgstr ""
 
@@ -1678,24 +1634,24 @@ msgstr ""
 msgid "Datasheets"
 msgstr ""
 
-#: openpnid/odt_export.py:238
+#: openpnid/odt_export.py:239
 #, python-brace-format
 msgid "Datasheets {code}"
 msgstr ""
 
-#: openpnid/odt_export.py:241
+#: openpnid/odt_export.py:242
 msgid "Datasheets — one per item to buy (master with its same-as copies, or standalone item)"
 msgstr ""
 
-#: openpnid/ods_export.py:753
+#: openpnid/ods_export.py:756
 msgid "Datasheets — one sheet per item to buy (master with its same-as copies, or standalone item)"
 msgstr ""
 
-#: openpnid/ods_export.py:1061
+#: openpnid/ods_export.py:1064
 msgid "Delay [s]"
 msgstr ""
 
-#: openpnid/ods_export.py:1124 openpnid/ods_export.py:789 openpnid/odt_export.py:266
+#: openpnid/ods_export.py:1127 openpnid/ods_export.py:792 openpnid/odt_export.py:267
 msgid "Delay s"
 msgstr ""
 
@@ -1760,7 +1716,7 @@ msgstr ""
 msgid "Deleted objects"
 msgstr ""
 
-#: openpnid/__main__.py:1094 openpnid/webui/server.py:4981
+#: openpnid/__main__.py:1095 openpnid/webui/server.py:4981
 #, python-brace-format
 msgid "Deleted: {file}"
 msgstr ""
@@ -1770,7 +1726,7 @@ msgstr ""
 msgid "Deliverable {id} — target {target} % at the end of phase {phase}"
 msgstr ""
 
-#: openpnid/ods_export.py:1061 openpnid/ods_export.py:776 openpnid/odt_export.py:257
+#: openpnid/ods_export.py:1064 openpnid/ods_export.py:779 openpnid/odt_export.py:258
 msgid "Description"
 msgstr ""
 
@@ -1778,15 +1734,15 @@ msgstr ""
 msgid "Design"
 msgstr ""
 
-#: openpnid/ods_export.py:277
+#: openpnid/ods_export.py:279
 msgid "Design P\n[bar(g)]"
 msgstr ""
 
-#: openpnid/ods_export.py:277
+#: openpnid/ods_export.py:279
 msgid "Design T\n[°C]"
 msgstr ""
 
-#: openpnid/ods_export.py:306
+#: openpnid/ods_export.py:308
 msgid "Design pressure in orange: above the class limit at the design temperature. Class limit empty: no data at that temperature."
 msgstr ""
 
@@ -1812,11 +1768,11 @@ msgstr ""
 msgid "Details"
 msgstr ""
 
-#: openpnid/ods_export.py:818 openpnid/ods_export.py:848
+#: openpnid/ods_export.py:821 openpnid/ods_export.py:851
 msgid "Dir."
 msgstr ""
 
-#: openpnid/ods_export.py:776 openpnid/odt_export.py:257
+#: openpnid/ods_export.py:779 openpnid/odt_export.py:258
 msgid "Direction"
 msgstr ""
 
@@ -1885,15 +1841,15 @@ msgstr ""
 msgid "Drawn in the P&ID"
 msgstr ""
 
-#: openpnid/ods_export.py:914
+#: openpnid/ods_export.py:917
 msgid "Drive list — every variable speed drive with the motor it drives"
 msgstr ""
 
-#: openpnid/ods_export.py:918 openpnid/webui/server.py:3223
+#: openpnid/ods_export.py:921 openpnid/webui/server.py:3223
 msgid "Driven by"
 msgstr ""
 
-#: openpnid/ods_export.py:914 openpnid/ods_export.py:918
+#: openpnid/ods_export.py:917 openpnid/ods_export.py:921
 msgid "Drives"
 msgstr ""
 
@@ -1913,21 +1869,26 @@ msgstr ""
 msgid "ER diagram"
 msgstr ""
 
-#: openpnid/__main__.py:1197
+#: openpnid/__main__.py:1198
 #, python-brace-format
 msgid "ERROR: cannot write {file} — it is open in another program (draw.io, a PDF reader, LibreOffice) or protected: close it and repeat the command."
 msgstr ""
 
-#: openpnid/__main__.py:518
+#: openpnid/__main__.py:1213
+#, python-brace-format
+msgid "ERROR: the database of this project is not built on this computer ({detail}): run openpnid init, then openpnid load of each model file — or open the project in the dashboard, which builds it by itself."
+msgstr ""
+
+#: openpnid/__main__.py:519
 msgid "ERROR: this database has no tagged item yet and the PFD model does not record the tags (a project of before 0.12.5, or an item without its tag): loading it here would number the tags again. Load the project first on the computer that has its database (OpenPnID 0.12.5), wait for the synchronisation, then load here — or add --force for a new numbering."
 msgstr ""
 
-#: openpnid/__main__.py:491 openpnid/__main__.py:1201 openpnid/__main__.py:435 openpnid/__main__.py:457 openpnid/__main__.py:1205 openpnid/__main__.py:773 openpnid/__main__.py:831 openpnid/__main__.py:891 openpnid/__main__.py:956 openpnid/__main__.py:992 openpnid/__main__.py:1073 openpnid/__main__.py:1083 openpnid/__main__.py:1089 openpnid/__main__.py:1093 openpnid/__main__.py:1097 openpnid/__main__.py:1110 openpnid/__main__.py:1121 openpnid/ops/cli.py:216 openpnid/webui/server.py:7124
+#: openpnid/__main__.py:492 openpnid/__main__.py:1202 openpnid/__main__.py:436 openpnid/__main__.py:458 openpnid/__main__.py:1206 openpnid/__main__.py:774 openpnid/__main__.py:832 openpnid/__main__.py:892 openpnid/__main__.py:957 openpnid/__main__.py:993 openpnid/__main__.py:1074 openpnid/__main__.py:1084 openpnid/__main__.py:1090 openpnid/__main__.py:1094 openpnid/__main__.py:1098 openpnid/__main__.py:1111 openpnid/__main__.py:1122 openpnid/ops/cli.py:216 openpnid/webui/server.py:7124
 #, python-brace-format
 msgid "ERROR: {message}"
 msgstr ""
 
-#: openpnid/__main__.py:589 openpnid/__main__.py:602 openpnid/__main__.py:669
+#: openpnid/__main__.py:590 openpnid/__main__.py:603 openpnid/__main__.py:670
 #, python-brace-format
 msgid "ERROR: {msg}"
 msgstr ""
@@ -1957,19 +1918,19 @@ msgstr ""
 msgid "Edit {section}"
 msgstr ""
 
-#: openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1127
 msgid "Effect"
 msgstr ""
 
-#: openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1127
 msgid "Effect name"
 msgstr ""
 
-#: openpnid/ods_export.py:913
+#: openpnid/ods_export.py:916
 msgid "Efficiency"
 msgstr ""
 
-#: openpnid/ods_export.py:819
+#: openpnid/ods_export.py:822
 msgid "Elevation"
 msgstr ""
 
@@ -1981,7 +1942,7 @@ msgstr ""
 msgid "Empty: the value of the group above. The fluid and the operating point belong to the object in the plant, not to the part."
 msgstr ""
 
-#: openpnid/ods_export.py:222 openpnid/ods_export.py:689 openpnid/ods_export.py:124 openpnid/ods_export.py:568 openpnid/ods_export.py:586 openpnid/ods_export.py:617 openpnid/webui/balance.py:222 openpnid/webui/cards.py:326
+#: openpnid/ods_export.py:224 openpnid/ods_export.py:690 openpnid/ods_export.py:126 openpnid/ods_export.py:571 openpnid/ods_export.py:589 openpnid/ods_export.py:620 openpnid/webui/balance.py:222 openpnid/webui/cards.py:326
 msgid "Equipment"
 msgstr ""
 
@@ -1990,11 +1951,11 @@ msgstr ""
 msgid "Equipment #{id} {name} has no tagged items yet: add its tank, pump, valves, instruments"
 msgstr ""
 
-#: openpnid/ods_export.py:584
+#: openpnid/ods_export.py:587
 msgid "Equipment by group — one row per item to buy: a master with its same-as copies, or a standalone item (one datasheet per row)"
 msgstr ""
 
-#: openpnid/ods_export.py:566
+#: openpnid/ods_export.py:569
 msgid "Equipment list — one row per tagged item; 'same as' = the master this item is identical to; quantity on the master"
 msgstr ""
 
@@ -2060,7 +2021,7 @@ msgstr ""
 msgid "Export SVG + PDF"
 msgstr ""
 
-#: openpnid/__main__.py:947 openpnid/__main__.py:1062 openpnid/__main__.py:1184
+#: openpnid/__main__.py:948 openpnid/__main__.py:1063 openpnid/__main__.py:1185
 #, python-brace-format
 msgid "Export skipped: {details}"
 msgstr ""
@@ -2094,7 +2055,7 @@ msgstr ""
 msgid "Export {name}"
 msgstr ""
 
-#: openpnid/__main__.py:947 openpnid/__main__.py:1062 openpnid/__main__.py:1184
+#: openpnid/__main__.py:948 openpnid/__main__.py:1063 openpnid/__main__.py:1185
 #, python-brace-format
 msgid "Exported: {details}"
 msgstr ""
@@ -2103,19 +2064,19 @@ msgstr ""
 msgid "FAILED"
 msgstr ""
 
-#: openpnid/ods_export.py:819
+#: openpnid/ods_export.py:822
 msgid "Facing"
 msgstr ""
 
-#: openpnid/ods_export.py:971 openpnid/ods_export.py:918
+#: openpnid/ods_export.py:974 openpnid/ods_export.py:921
 msgid "Fed by"
 msgstr ""
 
-#: openpnid/ods_export.py:971
+#: openpnid/ods_export.py:974
 msgid "Feeder"
 msgstr ""
 
-#: openpnid/ods_export.py:915
+#: openpnid/ods_export.py:918
 msgid "Fieldbus"
 msgstr ""
 
@@ -2143,7 +2104,7 @@ msgstr ""
 msgid "Flows, compositions and utility consumptions per case"
 msgstr ""
 
-#: openpnid/ods_export.py:274 openpnid/ods_export.py:196
+#: openpnid/ods_export.py:276 openpnid/ods_export.py:198
 msgid "Fluid"
 msgstr ""
 
@@ -2155,11 +2116,11 @@ msgstr ""
 msgid "Forget this project? (the folder is not touched)"
 msgstr ""
 
-#: openpnid/ods_export.py:913
+#: openpnid/ods_export.py:916
 msgid "Frequency"
 msgstr ""
 
-#: openpnid/__main__.py:786 openpnid/ods_export.py:274 openpnid/ods_export.py:313 openpnid/ods_export.py:196 openpnid/ods_export.py:982 openpnid/webui/server.py:3361
+#: openpnid/__main__.py:787 openpnid/ods_export.py:276 openpnid/ods_export.py:315 openpnid/ods_export.py:198 openpnid/ods_export.py:985 openpnid/webui/server.py:3361
 msgid "From"
 msgstr ""
 
@@ -2196,7 +2157,7 @@ msgstr ""
 msgid "Full"
 msgstr ""
 
-#: openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1127
 msgid "Function"
 msgstr ""
 
@@ -2245,32 +2206,32 @@ msgstr ""
 msgid "Generate the P&ID to see it."
 msgstr ""
 
-#: openpnid/ods_export.py:968
+#: openpnid/ods_export.py:971
 #, python-brace-format
 msgid "Generated {date} by OpenPnID from the database (openpnid io --ods). Edit the control model (connections), not this sheet."
 msgstr ""
 
-#: openpnid/ods_export.py:926
+#: openpnid/ods_export.py:929
 #, python-brace-format
 msgid "Generated {date} by OpenPnID from the database (openpnid motors --ods). The values are the attributes of the items: change them in the PFD model, not in this sheet."
 msgstr ""
 
-#: openpnid/ods_export.py:829
+#: openpnid/ods_export.py:832
 #, python-brace-format
 msgid "Generated {date} by OpenPnID from the database (openpnid nozzles --ods). A nozzle without a line is still to connect (Connections page). Carries: the object mounted on the nozzle (an instrument, a valve, a cap); Mounted on: for the connection of a mounted object, the nozzle or the tap of a line (L0012:T1) that carries it."
 msgstr ""
 
-#: openpnid/ods_export.py:877
+#: openpnid/ods_export.py:880
 #, python-brace-format
 msgid "Generated {date} by OpenPnID from the database (openpnid safety --ods). A value is marked by a person on the form of its object, with its reference; changing it asks for the reason, written in the log of the mark."
 msgstr ""
 
-#: openpnid/ods_export.py:580
+#: openpnid/ods_export.py:583
 #, python-brace-format
 msgid "Generated {date} by OpenPnID from the database (openpnid tags --ods). Edit the model files, not this spreadsheet."
 msgstr ""
 
-#: openpnid/ods_export.py:853
+#: openpnid/ods_export.py:856
 #, python-brace-format
 msgid "Generated {date} by OpenPnID from the database (openpnid tieins --ods). Service and DN of a port are proposals; open: nothing joins the port yet (Connect from the table of the ports of the typical)."
 msgstr ""
@@ -2295,7 +2256,7 @@ msgstr ""
 msgid "Goal of the project"
 msgstr ""
 
-#: openpnid/ods_export.py:582
+#: openpnid/ods_export.py:585
 msgid "Groups"
 msgstr ""
 
@@ -2307,7 +2268,7 @@ msgstr ""
 msgid "Help"
 msgstr ""
 
-#: openpnid/__main__.py:916
+#: openpnid/__main__.py:917
 #, python-brace-format
 msgid "History started: git repository in {folder} (on this computer, outside the project folder)"
 msgstr ""
@@ -2332,11 +2293,11 @@ msgstr ""
 msgid "I have compared the two lines: the one I do not keep is deleted and its number retired"
 msgstr ""
 
-#: openpnid/ods_export.py:944 openpnid/webui/cards.py:326
+#: openpnid/ods_export.py:947 openpnid/webui/cards.py:326
 msgid "I/O"
 msgstr ""
 
-#: openpnid/ods_export.py:943
+#: openpnid/ods_export.py:946
 msgid "I/O list — every signal connected to a control system (PLC / DCS)"
 msgstr ""
 
@@ -2348,7 +2309,7 @@ msgstr ""
 msgid "I/O list: signals to the PLC, power connections, cables — printed, or .ods with --ods"
 msgstr ""
 
-#: openpnid/ods_export.py:942
+#: openpnid/ods_export.py:945
 msgid "IO"
 msgstr ""
 
@@ -2396,12 +2357,12 @@ msgstr ""
 msgid "Imported"
 msgstr ""
 
-#: openpnid/__main__.py:1146 openpnid/webui/server.py:4974
+#: openpnid/__main__.py:1147 openpnid/webui/server.py:4974
 #, python-brace-format
 msgid "Imported typical {code} from {source}: {layers}"
 msgstr ""
 
-#: openpnid/__main__.py:1126 openpnid/webui/server.py:4956
+#: openpnid/__main__.py:1127 openpnid/webui/server.py:4956
 #, python-brace-format
 msgid "Imported {bp} as objects of equipment '{name}' (unit {unit}) from {source}: {layers}"
 msgstr ""
@@ -2415,7 +2376,7 @@ msgstr ""
 msgid "In 60 seconds"
 msgstr ""
 
-#: openpnid/ods_export.py:222
+#: openpnid/ods_export.py:224
 msgid "In [kg/h]"
 msgstr ""
 
@@ -2427,7 +2388,7 @@ msgstr ""
 msgid "In the order of the flow, from 'from' to 'to'. ↑ ↓ move one element: an in-line object passes the taps, which keep their place; a tap that passes an in-line object is then after the other one. Each move saves and loads the line."
 msgstr ""
 
-#: openpnid/ods_export.py:275
+#: openpnid/ods_export.py:277
 msgid "In-line items"
 msgstr ""
 
@@ -2435,19 +2396,19 @@ msgstr ""
 msgid "In-line objects on no line yet"
 msgstr ""
 
-#: openpnid/ods_export.py:752 openpnid/ods_export.py:999 openpnid/parts_ods.py:53
+#: openpnid/ods_export.py:755 openpnid/ods_export.py:1002 openpnid/parts_ods.py:53
 msgid "Index"
 msgstr ""
 
-#: openpnid/ods_export.py:277
+#: openpnid/ods_export.py:279
 msgid "Ins. thk\n[mm]"
 msgstr ""
 
-#: openpnid/ods_export.py:849
+#: openpnid/ods_export.py:852
 msgid "Inside the typical"
 msgstr ""
 
-#: openpnid/ods_export.py:848
+#: openpnid/ods_export.py:851
 msgid "Instance"
 msgstr ""
 
@@ -2459,19 +2420,19 @@ msgstr ""
 msgid "Instruments, caps and valves on nothing yet: those that go on a nozzle of this role first (a TT on a thermowell), the others with show all. The object is bolted on the nozzle: no line."
 msgstr ""
 
-#: openpnid/ods_export.py:277
+#: openpnid/ods_export.py:279
 msgid "Insulation"
 msgstr ""
 
-#: openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1127
 msgid "Interlock"
 msgstr ""
 
-#: openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1127
 msgid "Interlock kind"
 msgstr ""
 
-#: openpnid/interlock_drawio.py:217 openpnid/ods_export.py:1054 openpnid/webui/cards.py:203 openpnid/webui/cards.py:323 openpnid/webui/server.py:3826
+#: openpnid/interlock_drawio.py:217 openpnid/ods_export.py:1057 openpnid/webui/cards.py:203 openpnid/webui/cards.py:323 openpnid/webui/server.py:3826
 msgid "Interlocks"
 msgstr ""
 
@@ -2483,7 +2444,7 @@ msgstr ""
 msgid "Interlocks of this object"
 msgstr ""
 
-#: openpnid/ods_export.py:1056
+#: openpnid/ods_export.py:1059
 msgid "Interlocks — list"
 msgstr ""
 
@@ -2514,11 +2475,11 @@ msgstr ""
 msgid "It leaves the line, and the P&ID at the next Generate; its name is not given again."
 msgstr ""
 
-#: openpnid/ods_export.py:818 openpnid/ods_export.py:870 openpnid/ods_export.py:944 openpnid/ods_export.py:971 openpnid/ods_export.py:345 openpnid/ods_export.py:918
+#: openpnid/ods_export.py:821 openpnid/ods_export.py:873 openpnid/ods_export.py:947 openpnid/ods_export.py:974 openpnid/ods_export.py:347 openpnid/ods_export.py:921
 msgid "Item"
 msgstr ""
 
-#: openpnid/ods_export.py:560
+#: openpnid/ods_export.py:563
 msgid "Items"
 msgstr ""
 
@@ -2569,15 +2530,15 @@ msgstr ""
 msgid "Join {n} pair(s): the second lines are deleted and their numbers retired"
 msgstr ""
 
-#: openpnid/ods_export.py:945
+#: openpnid/ods_export.py:948
 msgid "Junction box"
 msgstr ""
 
-#: openpnid/ods_export.py:848 openpnid/ods_export.py:982 openpnid/ods_export.py:1060 openpnid/ods_export.py:1124 openpnid/ods_export.py:776 openpnid/odt_export.py:257
+#: openpnid/ods_export.py:851 openpnid/ods_export.py:985 openpnid/ods_export.py:1063 openpnid/ods_export.py:1127 openpnid/ods_export.py:779 openpnid/odt_export.py:258
 msgid "Kind"
 msgstr ""
 
-#: openpnid/ods_export.py:1057
+#: openpnid/ods_export.py:1060
 msgid "Kind: permission = checked at the command; interlock = continuous, automatic return; trip = continuous, latched, manual reset; absolute = holds even with the PLC in manual."
 msgstr ""
 
@@ -2631,25 +2592,25 @@ msgstr ""
 msgid "Library"
 msgstr ""
 
-#: openpnid/__main__.py:767
+#: openpnid/__main__.py:768
 #, python-brace-format
 msgid "Library ({n}, {files}):"
 msgstr ""
 
-#: openpnid/__main__.py:786 openpnid/ods_export.py:274 openpnid/ods_export.py:313 openpnid/ods_export.py:819 openpnid/ods_export.py:345
+#: openpnid/__main__.py:787 openpnid/ods_export.py:276 openpnid/ods_export.py:315 openpnid/ods_export.py:822 openpnid/ods_export.py:347
 msgid "Line"
 msgstr ""
 
-#: openpnid/ods_export.py:819 openpnid/ods_export.py:346
+#: openpnid/ods_export.py:822 openpnid/ods_export.py:348
 msgid "Line DN"
 msgstr ""
 
-#: openpnid/ods_export.py:282
+#: openpnid/ods_export.py:284
 #, python-brace-format
 msgid "Line list — values of the master case ({case})"
 msgstr ""
 
-#: openpnid/ods_export.py:332
+#: openpnid/ods_export.py:334
 msgid "Line numbers"
 msgstr ""
 
@@ -2663,7 +2624,7 @@ msgstr ""
 msgid "Line {local} of typical {typical}"
 msgstr ""
 
-#: openpnid/ods_export.py:280 openpnid/ods_export.py:332 openpnid/webui/cards.py:326 openpnid/webui/server.py:3409 openpnid/webui/settings_tab.py:91
+#: openpnid/ods_export.py:282 openpnid/ods_export.py:334 openpnid/webui/cards.py:326 openpnid/webui/server.py:3409 openpnid/webui/settings_tab.py:91
 msgid "Lines"
 msgstr ""
 
@@ -2671,11 +2632,11 @@ msgstr ""
 msgid "Lines with an open end"
 msgstr ""
 
-#: openpnid/ods_export.py:587
+#: openpnid/ods_export.py:590
 msgid "Linked ctrl"
 msgstr ""
 
-#: openpnid/ods_export.py:871
+#: openpnid/ods_export.py:874
 msgid "Listed as"
 msgstr ""
 
@@ -2731,11 +2692,11 @@ msgstr ""
 msgid "Loaded {level}: {summary}"
 msgstr ""
 
-#: openpnid/__main__.py:642
+#: openpnid/__main__.py:643
 msgid "Loading the BFD and PFD models to give the new objects their tags:"
 msgstr ""
 
-#: openpnid/__main__.py:1132
+#: openpnid/__main__.py:1133
 msgid "Loading the PFD model to give the new objects their tags:"
 msgstr ""
 
@@ -2743,11 +2704,11 @@ msgstr ""
 msgid "Log in"
 msgstr ""
 
-#: openpnid/ods_export.py:1061
+#: openpnid/ods_export.py:1064
 msgid "Logic"
 msgstr ""
 
-#: openpnid/ods_export.py:1048
+#: openpnid/ods_export.py:1051
 #, python-brace-format
 msgid "Logic = the condition that lets the target run (NOT = negated term; OR inside parentheses; groups in AND). Interlocks hold in every plant state. Generated {date} by OpenPnID from the control model."
 msgstr ""
@@ -2797,7 +2758,7 @@ msgstr ""
 msgid "Make this item the master? The other copies will follow it; the old master becomes a copy of it."
 msgstr ""
 
-#: openpnid/ods_export.py:690 openpnid/ods_export.py:569 openpnid/ods_export.py:586 openpnid/ods_export.py:754 openpnid/odt_export.py:242
+#: openpnid/ods_export.py:691 openpnid/ods_export.py:572 openpnid/ods_export.py:589 openpnid/ods_export.py:757 openpnid/odt_export.py:243
 msgid "Maker / model"
 msgstr ""
 
@@ -2829,15 +2790,15 @@ msgstr ""
 msgid "Mark as done"
 msgstr ""
 
-#: openpnid/ods_export.py:871
+#: openpnid/ods_export.py:874
 msgid "Marked by"
 msgstr ""
 
-#: openpnid/ods_export.py:871
+#: openpnid/ods_export.py:874
 msgid "Marked on"
 msgstr ""
 
-#: openpnid/ods_export.py:220
+#: openpnid/ods_export.py:222
 msgid "Mass closure per equipment and case — from the recorded mass flows of the PFD streams (check, not calculation)"
 msgstr ""
 
@@ -2845,7 +2806,7 @@ msgstr ""
 msgid "Mass fractions; the sum of a row must be 1 (check warns otherwise)."
 msgstr ""
 
-#: openpnid/ods_export.py:586
+#: openpnid/ods_export.py:589
 msgid "Master"
 msgstr ""
 
@@ -2870,7 +2831,7 @@ msgstr ""
 msgid "Match…"
 msgstr ""
 
-#: openpnid/ods_export.py:618 openpnid/ods_export.py:819
+#: openpnid/ods_export.py:621 openpnid/ods_export.py:822
 msgid "Material"
 msgstr ""
 
@@ -2878,7 +2839,7 @@ msgstr ""
 msgid "Matrix units × phases"
 msgstr ""
 
-#: openpnid/ods_export.py:765 openpnid/odt_export.py:251
+#: openpnid/ods_export.py:768 openpnid/odt_export.py:252
 msgid "Max"
 msgstr ""
 
@@ -2891,7 +2852,7 @@ msgstr ""
 msgid "Migrated schema {old} -> {new}"
 msgstr ""
 
-#: openpnid/ods_export.py:765 openpnid/odt_export.py:251
+#: openpnid/ods_export.py:768 openpnid/odt_export.py:252
 msgid "Min"
 msgstr ""
 
@@ -2899,7 +2860,7 @@ msgstr ""
 msgid "Minimum"
 msgstr ""
 
-#: openpnid/ods_export.py:785 openpnid/odt_export.py:264
+#: openpnid/ods_export.py:788 openpnid/odt_export.py:265
 msgid "Mode"
 msgstr ""
 
@@ -2917,11 +2878,11 @@ msgstr ""
 msgid "Motor (MO) that drives the agitator"
 msgstr ""
 
-#: openpnid/ods_export.py:912
+#: openpnid/ods_export.py:915
 msgid "Motor list — every motor with the machine it drives and its drive"
 msgstr ""
 
-#: openpnid/ods_export.py:912 openpnid/webui/cards.py:326
+#: openpnid/ods_export.py:915 openpnid/webui/cards.py:326
 msgid "Motors"
 msgstr ""
 
@@ -2951,11 +2912,11 @@ msgstr ""
 msgid "Mount {item} on…"
 msgstr ""
 
-#: openpnid/ods_export.py:345
+#: openpnid/ods_export.py:347
 msgid "Mounted item"
 msgstr ""
 
-#: openpnid/ods_export.py:569 openpnid/ods_export.py:819 openpnid/webui/server.py:3181
+#: openpnid/ods_export.py:572 openpnid/ods_export.py:822 openpnid/webui/server.py:3181
 msgid "Mounted on"
 msgstr ""
 
@@ -2987,7 +2948,7 @@ msgstr ""
 msgid "NOTE: a Load skipped some records (see above): what was generated does not contain them. Correct the model and generate again."
 msgstr ""
 
-#: openpnid/__main__.py:787 openpnid/ods_export.py:274 openpnid/ods_export.py:688 openpnid/ods_export.py:568 openpnid/ods_export.py:586 openpnid/ods_export.py:754 openpnid/ods_export.py:848 openpnid/ods_export.py:776 openpnid/odt_export.py:242 openpnid/odt_export.py:257 openpnid/webui/server.py:7080 openpnid/webui/server.py:3315 openpnid/webui/server.py:3361
+#: openpnid/__main__.py:788 openpnid/ods_export.py:276 openpnid/ods_export.py:689 openpnid/ods_export.py:571 openpnid/ods_export.py:589 openpnid/ods_export.py:757 openpnid/ods_export.py:851 openpnid/ods_export.py:779 openpnid/odt_export.py:243 openpnid/odt_export.py:258 openpnid/webui/server.py:7080 openpnid/webui/server.py:3315 openpnid/webui/server.py:3361
 msgid "Name"
 msgstr ""
 
@@ -2995,15 +2956,15 @@ msgstr ""
 msgid "Needed again"
 msgstr ""
 
-#: openpnid/__main__.py:786 openpnid/ods_export.py:274 openpnid/ods_export.py:332
+#: openpnid/__main__.py:787 openpnid/ods_export.py:276 openpnid/ods_export.py:334
 msgid "Network"
 msgstr ""
 
-#: openpnid/ods_export.py:328
+#: openpnid/ods_export.py:330
 msgid "Networks"
 msgstr ""
 
-#: openpnid/ods_export.py:330
+#: openpnid/ods_export.py:332
 msgid "Networks — lines connected through tees, reducers and in-line objects (number = smallest line of the network)"
 msgstr ""
 
@@ -3043,7 +3004,7 @@ msgstr ""
 msgid "New part"
 msgstr ""
 
-#: openpnid/__main__.py:455
+#: openpnid/__main__.py:456
 #, python-brace-format
 msgid "New password for {user}: "
 msgstr ""
@@ -3083,11 +3044,11 @@ msgstr ""
 msgid "Next step"
 msgstr ""
 
-#: openpnid/__main__.py:1118 openpnid/webui/server.py:4987
+#: openpnid/__main__.py:1119 openpnid/webui/server.py:4987
 msgid "Next: Load the PFD model (the instances follow the typical), then the control model and the piping model"
 msgstr ""
 
-#: openpnid/__main__.py:1151
+#: openpnid/__main__.py:1152
 #, python-brace-format
 msgid "Next: add equipment rows with \"typical\": \"{code}\" and \"n\" to the PFD model, then load the PFD model, then the control model and the piping model"
 msgstr ""
@@ -3097,9 +3058,9 @@ msgstr ""
 msgid "Next: add equipment rows with typical = {code} and n (PFD model), then Load the PFD model, then Load the control model and the piping model"
 msgstr ""
 
-#: openpnid/__main__.py:411
+#: openpnid/__main__.py:412
 #, python-brace-format
-msgid "Next: cd {root} && python3 -m openpnid init"
+msgid "Next: cd {root} && {cmd} init"
 msgstr ""
 
 #: openpnid/webui/server.py:3724
@@ -3114,7 +3075,7 @@ msgstr ""
 msgid "No PFD streams in the database: load the PFD model first."
 msgstr ""
 
-#: openpnid/__main__.py:825
+#: openpnid/__main__.py:826
 msgid "No PFD streams — load a PFD model first"
 msgstr ""
 
@@ -3122,7 +3083,7 @@ msgstr ""
 msgid "No PLC or MCC yet: add a BFD terminal of kind control (PLC-01) or electrical (MCC-01) to connect signals and power."
 msgstr ""
 
-#: openpnid/__main__.py:1068
+#: openpnid/__main__.py:1069
 #, python-brace-format
 msgid "No blueprints in the library ({folders})"
 msgstr ""
@@ -3140,12 +3101,12 @@ msgstr ""
 msgid "No cells and units yet: define the structure of the plant"
 msgstr ""
 
-#: openpnid/__main__.py:444
+#: openpnid/__main__.py:445
 #, python-brace-format
 msgid "No dashboard passwords yet ({file})"
 msgstr ""
 
-#: openpnid/__main__.py:1103 openpnid/webui/server.py:3428
+#: openpnid/__main__.py:1104 openpnid/webui/server.py:3428
 msgid "No differences"
 msgstr ""
 
@@ -3170,11 +3131,11 @@ msgstr ""
 msgid "No free nozzle to join it to: the inlets and outlets of the other objects are all on a line (or the objects have no nozzles yet: add them in the item form)."
 msgstr ""
 
-#: openpnid/__main__.py:925
+#: openpnid/__main__.py:926
 msgid "No interlocks — add an 'interlocks' section to the control model (ctrl_model.json) and load it"
 msgstr ""
 
-#: openpnid/__main__.py:416
+#: openpnid/__main__.py:417
 msgid "No known projects yet — run any command inside a project folder, or: openpnid new <folder> --code <code>"
 msgstr ""
 
@@ -3186,7 +3147,7 @@ msgstr ""
 msgid "No line with an open end that fits this nozzle."
 msgstr ""
 
-#: openpnid/__main__.py:961
+#: openpnid/__main__.py:962
 msgid "No lines drawn by hand between P&ID objects (unit and typical pages)"
 msgstr ""
 
@@ -3194,7 +3155,7 @@ msgstr ""
 msgid "No lines yet."
 msgstr ""
 
-#: openpnid/__main__.py:782
+#: openpnid/__main__.py:783
 msgid "No lines — add a 'lines' section to the piping model (piping_model.json) and load it"
 msgstr ""
 
@@ -3226,11 +3187,11 @@ msgstr ""
 msgid "No parts catalog yet."
 msgstr ""
 
-#: openpnid/__main__.py:712
+#: openpnid/__main__.py:713
 msgid "No port on an instance of a typical yet — the table of the ports of a typical (PFD model › Typicals)"
 msgstr ""
 
-#: openpnid/__main__.py:828
+#: openpnid/__main__.py:829
 msgid "No recorded values — load a balance model (balance_model.json, level BAL)"
 msgstr ""
 
@@ -3238,7 +3199,7 @@ msgstr ""
 msgid "No requests."
 msgstr ""
 
-#: openpnid/__main__.py:700
+#: openpnid/__main__.py:701
 msgid "No safety parameter yet: mark a value on the form of its object (box Safety requirements), or operation safety_mark"
 msgstr ""
 
@@ -3254,7 +3215,7 @@ msgstr ""
 msgid "No signal component on the objects of the plant yet."
 msgstr ""
 
-#: openpnid/__main__.py:724
+#: openpnid/__main__.py:725
 msgid "No signal connected to a control terminal yet — Connections page, or 'connections' in the control model (PLC-01:AI03)"
 msgstr ""
 
@@ -3262,7 +3223,7 @@ msgstr ""
 msgid "No snapshots yet"
 msgstr ""
 
-#: openpnid/__main__.py:897 openpnid/__main__.py:902
+#: openpnid/__main__.py:898 openpnid/__main__.py:903
 msgid "No snapshots yet — openpnid snapshot \"message\" takes the first one (the history is kept on this computer, outside the project folder)"
 msgstr ""
 
@@ -3278,11 +3239,11 @@ msgstr ""
 msgid "No tag renames recorded in this database."
 msgstr ""
 
-#: openpnid/__main__.py:743
+#: openpnid/__main__.py:744
 msgid "No tagged items (or none of the tags given) — load a PFD model with an 'equipment' section"
 msgstr ""
 
-#: openpnid/__main__.py:551
+#: openpnid/__main__.py:552
 msgid "No tagged items — load a PFD model with an 'equipment' section"
 msgstr ""
 
@@ -3294,7 +3255,7 @@ msgstr ""
 msgid "No utilities in the database: define them in the PFD model (Utilities)."
 msgstr ""
 
-#: openpnid/__main__.py:804
+#: openpnid/__main__.py:805
 msgid "No utilities — load a PFD model with a 'utilities' section"
 msgstr ""
 
@@ -3310,12 +3271,12 @@ msgstr ""
 msgid "No versions yet: they are kept from the next Generate."
 msgstr ""
 
-#: openpnid/__main__.py:1164
+#: openpnid/__main__.py:1165
 #, python-brace-format
 msgid "No {kind} diagram in the database — add a 'diagrams' entry to the {kind} model"
 msgstr ""
 
-#: openpnid/__main__.py:837 openpnid/ods_export.py:196 openpnid/webui/balance.py:201 openpnid/webui/balance.py:181
+#: openpnid/__main__.py:838 openpnid/ods_export.py:198 openpnid/webui/balance.py:201 openpnid/webui/balance.py:181
 msgid "No."
 msgstr ""
 
@@ -3381,7 +3342,7 @@ msgstr ""
 msgid "Not translated yet: shown in English."
 msgstr ""
 
-#: openpnid/ods_export.py:278 openpnid/ods_export.py:945 openpnid/ods_export.py:982 openpnid/ods_export.py:346 openpnid/ods_export.py:785 openpnid/odt_export.py:264 openpnid/webui/help.py:61
+#: openpnid/ods_export.py:280 openpnid/ods_export.py:948 openpnid/ods_export.py:985 openpnid/ods_export.py:348 openpnid/ods_export.py:788 openpnid/odt_export.py:265 openpnid/webui/help.py:61
 msgid "Note"
 msgstr ""
 
@@ -3393,7 +3354,7 @@ msgstr ""
 msgid "Nothing changed in the files. To carry the new tags into the model files and drawings: openpnid renames --apply"
 msgstr ""
 
-#: openpnid/__main__.py:918 openpnid/__main__.py:906
+#: openpnid/__main__.py:919 openpnid/__main__.py:907
 msgid "Nothing changed since the last snapshot"
 msgstr ""
 
@@ -3421,7 +3382,7 @@ msgstr ""
 msgid "Nothing orphan: every required nozzle and every terminal has its line."
 msgstr ""
 
-#: openpnid/__main__.py:982
+#: openpnid/__main__.py:983
 msgid "Nothing to accept (only 'new' proposals are added)"
 msgstr ""
 
@@ -3449,7 +3410,7 @@ msgstr ""
 msgid "Nothing to mount: every instrument, cap and valve is already on a nozzle, a tap or a line. Add the object in the PFD model first."
 msgstr ""
 
-#: openpnid/__main__.py:597
+#: openpnid/__main__.py:598
 msgid "Nothing to package: no tagged item to buy yet."
 msgstr ""
 
@@ -3498,19 +3459,19 @@ msgstr ""
 msgid "Nothing was decided. An AI does not accept or confirm a finding of the review: proposal {n} waits for the user in the assistant strip (Accept / Reject). Tell the user what you propose and why."
 msgstr ""
 
-#: openpnid/__main__.py:1205
+#: openpnid/__main__.py:1206
 msgid "Nothing was written to the database."
 msgstr ""
 
-#: openpnid/__main__.py:637
+#: openpnid/__main__.py:638
 msgid "Nothing written. To import:  openpnid dexpi --import FILE --apply --unit 30050"
 msgstr ""
 
-#: openpnid/ods_export.py:818
+#: openpnid/ods_export.py:821
 msgid "Nozzle"
 msgstr ""
 
-#: openpnid/ods_export.py:817
+#: openpnid/ods_export.py:820
 msgid "Nozzle list — every nozzle of a tagged item with its line"
 msgstr ""
 
@@ -3518,7 +3479,7 @@ msgstr ""
 msgid "Nozzle of the vessel that carries the agitator"
 msgstr ""
 
-#: openpnid/ods_export.py:816 openpnid/webui/cards.py:326
+#: openpnid/ods_export.py:819 openpnid/webui/cards.py:326
 msgid "Nozzles"
 msgstr ""
 
@@ -3538,11 +3499,11 @@ msgstr ""
 msgid "OK"
 msgstr ""
 
-#: openpnid/__main__.py:544
+#: openpnid/__main__.py:545
 msgid "OK — no issues"
 msgstr ""
 
-#: openpnid/__main__.py:546
+#: openpnid/__main__.py:547
 msgid "OK — warnings only"
 msgstr ""
 
@@ -3555,7 +3516,7 @@ msgstr ""
 msgid "OPENPNID_PROJECT / P15_PROJECT = {path}: {file} not found there"
 msgstr ""
 
-#: openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1127
 msgid "OR group"
 msgstr ""
 
@@ -3563,7 +3524,7 @@ msgstr ""
 msgid "Objects"
 msgstr ""
 
-#: openpnid/ods_export.py:595
+#: openpnid/ods_export.py:598
 msgid "Objects of a typical are listed per instance (not grouped): a typical is a template, 'same as' is the identity of two items. Attributes: ? = proposed, ~ = work in progress, plain = confirmed."
 msgstr ""
 
@@ -3619,11 +3580,11 @@ msgstr ""
 msgid "Open a folder"
 msgstr ""
 
-#: openpnid/__main__.py:861
+#: openpnid/__main__.py:862
 msgid "Open it in ProjectLibre: File > Open, file type 'Microsoft Project XML'; then save as .pod."
 msgstr ""
 
-#: openpnid/__main__.py:437
+#: openpnid/__main__.py:438
 #, python-brace-format
 msgid "Open it: openpnid web --project {folder}"
 msgstr ""
@@ -3665,7 +3626,7 @@ msgstr ""
 msgid "Operating cases"
 msgstr ""
 
-#: openpnid/ods_export.py:690 openpnid/ods_export.py:569
+#: openpnid/ods_export.py:691 openpnid/ods_export.py:572
 msgid "Optional"
 msgstr ""
 
@@ -3673,7 +3634,7 @@ msgstr ""
 msgid "Orange: suggested by the balance (rewritten at every Load). A value you type becomes manual and is kept; the check warns when it drifts more than 5 % from the suggestion. Empty a manual value to go back to the suggestion."
 msgstr ""
 
-#: openpnid/ods_export.py:819
+#: openpnid/ods_export.py:822
 msgid "Orientation"
 msgstr ""
 
@@ -3685,7 +3646,7 @@ msgstr ""
 msgid "Orphans — what has no line / connection yet"
 msgstr ""
 
-#: openpnid/ods_export.py:819
+#: openpnid/ods_export.py:822
 msgid "Other end"
 msgstr ""
 
@@ -3697,7 +3658,7 @@ msgstr ""
 msgid "Our valves and motors"
 msgstr ""
 
-#: openpnid/ods_export.py:223
+#: openpnid/ods_export.py:225
 msgid "Out [kg/h]"
 msgstr ""
 
@@ -3710,7 +3671,7 @@ msgstr ""
 msgid "Outputs of {loop}"
 msgstr ""
 
-#: openpnid/ods_export.py:849
+#: openpnid/ods_export.py:852
 msgid "Outside"
 msgstr ""
 
@@ -3764,7 +3725,7 @@ msgstr ""
 msgid "PARTIAL — records skipped"
 msgstr ""
 
-#: openpnid/__main__.py:758 openpnid/rfq.py:53
+#: openpnid/__main__.py:759 openpnid/rfq.py:53
 msgid "PDF not written: LibreOffice (soffice) not found — open the .odt and export it"
 msgstr ""
 
@@ -3843,15 +3804,15 @@ msgstr ""
 msgid "PFD streams"
 msgstr ""
 
-#: openpnid/ods_export.py:944
+#: openpnid/ods_export.py:947
 msgid "PLC"
 msgstr ""
 
-#: openpnid/ods_export.py:945
+#: openpnid/ods_export.py:948
 msgid "Panel"
 msgstr ""
 
-#: openpnid/ods_export.py:870
+#: openpnid/ods_export.py:873
 msgid "Parameter"
 msgstr ""
 
@@ -3872,12 +3833,12 @@ msgstr ""
 msgid "Parts without a tag: nozzles (N1, N2…), shaft, electrical / signal connections, internals, spare parts. The role (catalog: R required, D default, O optional) tells what the part is; 'edit' opens its attributes (size, rating, connection, position…). Empty name = row ignored; × removes the row, '+ row' adds one."
 msgstr ""
 
-#: openpnid/__main__.py:449
+#: openpnid/__main__.py:450
 #, python-brace-format
 msgid "Password of {user} removed"
 msgstr ""
 
-#: openpnid/__main__.py:459
+#: openpnid/__main__.py:460
 #, python-brace-format
 msgid "Password of {user} set ({file}){admin}"
 msgstr ""
@@ -3919,11 +3880,11 @@ msgstr ""
 msgid "Plant states"
 msgstr ""
 
-#: openpnid/ods_export.py:913
+#: openpnid/ods_export.py:916
 msgid "Poles"
 msgstr ""
 
-#: openpnid/ods_export.py:848
+#: openpnid/ods_export.py:851
 msgid "Port"
 msgstr ""
 
@@ -3941,20 +3902,20 @@ msgstr ""
 msgid "Port {port} of the typical {typical} ({kind}, {direction}): the same for every instance — also the instances added later. Written in the model files like a nozzle, a tap and a line made by hand (they keep their number); a line written by hand at the port of one instance wins."
 msgstr ""
 
-#: openpnid/ods_export.py:819
+#: openpnid/ods_export.py:822
 msgid "Position"
 msgstr ""
 
-#: openpnid/ods_export.py:969 openpnid/ods_export.py:913 openpnid/ods_export.py:915
+#: openpnid/ods_export.py:972 openpnid/ods_export.py:916 openpnid/ods_export.py:918
 msgid "Power"
 msgstr ""
 
-#: openpnid/__main__.py:729
+#: openpnid/__main__.py:730
 #, python-brace-format
 msgid "Power ({n}):"
 msgstr ""
 
-#: openpnid/ods_export.py:970
+#: openpnid/ods_export.py:973
 msgid "Power list — every electrical connection (consumer ← board / feeder, or item ← item)"
 msgstr ""
 
@@ -3991,7 +3952,7 @@ msgstr ""
 msgid "Process reference: {n} PFD streams of this equipment (recorded balance — not copied into the attributes)"
 msgstr ""
 
-#: openpnid/ods_export.py:311
+#: openpnid/ods_export.py:313
 msgid "Process values of the lines per operating case (master case marked)"
 msgstr ""
 
@@ -4020,7 +3981,7 @@ msgstr ""
 msgid "Project"
 msgstr ""
 
-#: openpnid/__main__.py:763
+#: openpnid/__main__.py:764
 #, python-brace-format
 msgid "Project ({n}):"
 msgstr ""
@@ -4081,7 +4042,7 @@ msgstr ""
 msgid "Proposed: the nozzles of the vessel that carry nothing, the agitators of this equipment that are mounted on nothing, the motors that drive nothing. Tags are given by the database at the Load that follows. On the P&ID the vessel is then drawn without the agitator of its symbol. A VSD, if there is one, is added by hand: it drives the motor."
 msgstr ""
 
-#: openpnid/ods_export.py:913
+#: openpnid/ods_export.py:916
 msgid "Protection"
 msgstr ""
 
@@ -4090,11 +4051,11 @@ msgstr ""
 msgid "Pruned: {items}"
 msgstr ""
 
-#: openpnid/ods_export.py:569 openpnid/ods_export.py:586 openpnid/ods_export.py:754 openpnid/odt_export.py:242
+#: openpnid/ods_export.py:572 openpnid/ods_export.py:589 openpnid/ods_export.py:757 openpnid/odt_export.py:243
 msgid "Qty"
 msgstr ""
 
-#: openpnid/ods_export.py:687
+#: openpnid/ods_export.py:688
 msgid "Quantity"
 msgstr ""
 
@@ -4127,15 +4088,15 @@ msgstr ""
 msgid "RFQ package of one group: datasheet .odt/.ods/.pdf, nozzle list, P&ID pages, README — 05_procurement/rfq/<code>-RFQ-<tag>/"
 msgstr ""
 
-#: openpnid/ods_export.py:275
+#: openpnid/ods_export.py:277
 msgid "Rank"
 msgstr ""
 
-#: openpnid/ods_export.py:617 openpnid/ods_export.py:818
+#: openpnid/ods_export.py:620 openpnid/ods_export.py:821
 msgid "Rating"
 msgstr ""
 
-#: openpnid/ods_export.py:789 openpnid/odt_export.py:266
+#: openpnid/ods_export.py:792 openpnid/odt_export.py:267
 msgid "Reaction"
 msgstr ""
 
@@ -4169,7 +4130,7 @@ msgstr ""
 msgid "Recording the tags of the database in the model files (first run of 0.12.5)…"
 msgstr ""
 
-#: openpnid/ods_export.py:870
+#: openpnid/ods_export.py:873
 msgid "Reference"
 msgstr ""
 
@@ -4230,7 +4191,7 @@ msgstr ""
 msgid "Remove {unit} from the table?"
 msgstr ""
 
-#: openpnid/__main__.py:1090 openpnid/webui/server.py:4979
+#: openpnid/__main__.py:1091 openpnid/webui/server.py:4979
 #, python-brace-format
 msgid "Renamed: {file}"
 msgstr ""
@@ -4259,7 +4220,7 @@ msgstr ""
 msgid "Reposition lays the sheet out again from how its objects are connected: the flow from left to right, the process on top and the utilities below, the in-line objects on their stretch, the mounted objects above what carries them, the motors at their machine."
 msgstr ""
 
-#: openpnid/__main__.py:1011
+#: openpnid/__main__.py:1012
 #, python-brace-format
 msgid "Reposition of {sheet}: {moved} object(s) placed from the topology ({nodes} nodes, {edges} lines between them); crossings {before}{after}{fits}"
 msgstr ""
@@ -4329,7 +4290,7 @@ msgstr ""
 msgid "Required"
 msgstr ""
 
-#: openpnid/ods_export.py:1061
+#: openpnid/ods_export.py:1064
 msgid "Reset"
 msgstr ""
 
@@ -4337,12 +4298,12 @@ msgstr ""
 msgid "Restore"
 msgstr ""
 
-#: openpnid/__main__.py:893
+#: openpnid/__main__.py:894
 #, python-brace-format
 msgid "Restored from {ref}: {files} — Load the model files you restored; take a snapshot to keep this state"
 msgstr ""
 
-#: openpnid/ods_export.py:1106
+#: openpnid/ods_export.py:1109
 msgid "Result"
 msgstr ""
 
@@ -4363,7 +4324,7 @@ msgstr ""
 msgid "Reviewed, still valid"
 msgstr ""
 
-#: openpnid/ods_export.py:818 openpnid/ods_export.py:345 openpnid/ods_export.py:776 openpnid/odt_export.py:257
+#: openpnid/ods_export.py:821 openpnid/ods_export.py:347 openpnid/ods_export.py:779 openpnid/odt_export.py:258
 msgid "Role"
 msgstr ""
 
@@ -4388,11 +4349,11 @@ msgstr ""
 msgid "Roles…"
 msgstr ""
 
-#: openpnid/ods_export.py:1106
+#: openpnid/ods_export.py:1109
 msgid "Row"
 msgstr ""
 
-#: openpnid/ods_export.py:1004 openpnid/webui/server.py:962
+#: openpnid/ods_export.py:1007 openpnid/webui/server.py:962
 msgid "Rows"
 msgstr ""
 
@@ -4401,12 +4362,12 @@ msgstr ""
 msgid "Run openpnid approve {n} again if they are right."
 msgstr ""
 
-#: openpnid/ods_export.py:694
+#: openpnid/ods_export.py:695
 #, python-brace-format
 msgid "SAFETY: {ref}"
 msgstr ""
 
-#: openpnid/__main__.py:807
+#: openpnid/__main__.py:808
 msgid "SIZING"
 msgstr ""
 
@@ -4415,11 +4376,11 @@ msgstr ""
 msgid "SKIPPED — {n} record(s) with errors were NOT loaded (the database keeps their previous version); everything else is loaded:"
 msgstr ""
 
-#: openpnid/ods_export.py:915
+#: openpnid/ods_export.py:918
 msgid "STO"
 msgstr ""
 
-#: openpnid/ods_export.py:1060 openpnid/ods_export.py:1124
+#: openpnid/ods_export.py:1063 openpnid/ods_export.py:1127
 msgid "Safe state"
 msgstr ""
 
@@ -4427,7 +4388,7 @@ msgstr ""
 msgid "Safety"
 msgstr ""
 
-#: openpnid/ods_export.py:868 openpnid/webui/safety_page.py:41 openpnid/webui/server.py:4239
+#: openpnid/ods_export.py:871 openpnid/webui/safety_page.py:41 openpnid/webui/server.py:4239
 msgid "Safety parameters"
 msgstr ""
 
@@ -4436,11 +4397,11 @@ msgstr ""
 msgid "Safety parameters here: {keys}. Changing one of them needs the reason:"
 msgstr ""
 
-#: openpnid/ods_export.py:869
+#: openpnid/ods_export.py:872
 msgid "Safety parameters — values a safety study asks for, and the safety keys of the catalog"
 msgstr ""
 
-#: openpnid/ods_export.py:570
+#: openpnid/ods_export.py:573
 msgid "Safety requirements"
 msgstr ""
 
@@ -4449,7 +4410,7 @@ msgstr ""
 msgid "Safety requirements ({n})"
 msgstr ""
 
-#: openpnid/ods_export.py:569 openpnid/webui/server.py:2451 openpnid/webui/server.py:2466
+#: openpnid/ods_export.py:572 openpnid/webui/server.py:2451 openpnid/webui/server.py:2466
 msgid "Same as"
 msgstr ""
 
@@ -4530,7 +4491,7 @@ msgstr ""
 msgid "Schema"
 msgstr ""
 
-#: openpnid/ods_export.py:618
+#: openpnid/ods_export.py:621
 msgid "Seal"
 msgstr ""
 
@@ -4551,11 +4512,11 @@ msgstr ""
 msgid "Send this entry to the trash of the catalog?"
 msgstr ""
 
-#: openpnid/__main__.py:786 openpnid/ods_export.py:274 openpnid/ods_export.py:313 openpnid/ods_export.py:688 openpnid/ods_export.py:568 openpnid/ods_export.py:586 openpnid/ods_export.py:818 openpnid/ods_export.py:848 openpnid/ods_export.py:346
+#: openpnid/__main__.py:787 openpnid/ods_export.py:276 openpnid/ods_export.py:315 openpnid/ods_export.py:689 openpnid/ods_export.py:571 openpnid/ods_export.py:589 openpnid/ods_export.py:821 openpnid/ods_export.py:851 openpnid/ods_export.py:348
 msgid "Service"
 msgstr ""
 
-#: openpnid/ods_export.py:332
+#: openpnid/ods_export.py:334
 msgid "Services"
 msgstr ""
 
@@ -4574,7 +4535,7 @@ msgstr ""
 msgid "Session {n} undone."
 msgstr ""
 
-#: openpnid/ods_export.py:785 openpnid/odt_export.py:264
+#: openpnid/ods_export.py:788 openpnid/odt_export.py:265
 msgid "Setpoint — state"
 msgstr ""
 
@@ -4606,7 +4567,7 @@ msgstr ""
 msgid "Sheet"
 msgstr ""
 
-#: openpnid/ods_export.py:754
+#: openpnid/ods_export.py:757
 msgid "Sheet / master"
 msgstr ""
 
@@ -4634,7 +4595,7 @@ msgstr ""
 msgid "Shutdown"
 msgstr ""
 
-#: openpnid/ods_export.py:944
+#: openpnid/ods_export.py:947
 msgid "Signal type"
 msgstr ""
 
@@ -4642,19 +4603,19 @@ msgstr ""
 msgid "Signals and power"
 msgstr ""
 
-#: openpnid/ods_export.py:818 openpnid/ods_export.py:345
+#: openpnid/ods_export.py:821 openpnid/ods_export.py:347
 msgid "Size"
 msgstr ""
 
-#: openpnid/ods_export.py:628
+#: openpnid/ods_export.py:631
 msgid "Size and connection: those of the cap, else the ones of the nozzle it closes (the mating connection)."
 msgstr ""
 
-#: openpnid/ods_export.py:147 openpnid/ods_export.py:153
+#: openpnid/ods_export.py:149 openpnid/ods_export.py:155
 msgid "Sizing"
 msgstr ""
 
-#: openpnid/__main__.py:817
+#: openpnid/__main__.py:818
 msgid "Sizing = max over operating cases (no extra margin). Negative = production."
 msgstr ""
 
@@ -4667,12 +4628,12 @@ msgstr ""
 msgid "Snapshot {hash} taken before the load ({n} files changed)"
 msgstr ""
 
-#: openpnid/__main__.py:920
+#: openpnid/__main__.py:921
 #, python-brace-format
 msgid "Snapshot {hash}: {message} ({n} files)"
 msgstr ""
 
-#: openpnid/ods_export.py:314 openpnid/ods_export.py:765 openpnid/odt_export.py:251
+#: openpnid/ods_export.py:316 openpnid/ods_export.py:768 openpnid/odt_export.py:252
 msgid "Source"
 msgstr ""
 
@@ -4693,7 +4654,7 @@ msgstr ""
 msgid "Spares and loose parts"
 msgstr ""
 
-#: openpnid/ods_export.py:913
+#: openpnid/ods_export.py:916
 msgid "Speed"
 msgstr ""
 
@@ -4713,7 +4674,7 @@ msgstr ""
 msgid "Start-up"
 msgstr ""
 
-#: openpnid/ods_export.py:913
+#: openpnid/ods_export.py:916
 msgid "Starting"
 msgstr ""
 
@@ -4721,7 +4682,7 @@ msgstr ""
 msgid "Statistics"
 msgstr ""
 
-#: openpnid/ods_export.py:870 openpnid/ods_export.py:765 openpnid/odt_export.py:251 openpnid/webui/fixes_page.py:140 openpnid/webui/server.py:4351 openpnid/webui/server.py:5877 openpnid/webui/settings_tab.py:18
+#: openpnid/ods_export.py:873 openpnid/ods_export.py:768 openpnid/odt_export.py:252 openpnid/webui/fixes_page.py:140 openpnid/webui/server.py:4351 openpnid/webui/server.py:5877 openpnid/webui/settings_tab.py:18
 msgid "Status"
 msgstr ""
 
@@ -4741,11 +4702,11 @@ msgstr ""
 msgid "Stopped"
 msgstr ""
 
-#: openpnid/__main__.py:837 openpnid/ods_export.py:196 openpnid/webui/balance.py:201 openpnid/webui/balance.py:181 openpnid/webui/server.py:3249
+#: openpnid/__main__.py:838 openpnid/ods_export.py:198 openpnid/webui/balance.py:201 openpnid/webui/balance.py:181 openpnid/webui/server.py:3249
 msgid "Stream"
 msgstr ""
 
-#: openpnid/ods_export.py:193
+#: openpnid/ods_export.py:195
 #, python-brace-format
 msgid "Stream list (PFD) — case {code}: {name}"
 msgstr ""
@@ -4768,7 +4729,7 @@ msgstr ""
 msgid "Streams in the file but not in the database (kept as they are): {streams}"
 msgstr ""
 
-#: openpnid/ods_export.py:223
+#: openpnid/ods_export.py:225
 msgid "Streams with flow"
 msgstr ""
 
@@ -4797,7 +4758,7 @@ msgstr ""
 msgid "Suppliers"
 msgstr ""
 
-#: openpnid/ods_export.py:913 openpnid/ods_export.py:915
+#: openpnid/ods_export.py:916 openpnid/ods_export.py:918
 msgid "Supply"
 msgstr ""
 
@@ -4828,7 +4789,7 @@ msgstr ""
 msgid "Tables"
 msgstr ""
 
-#: openpnid/ods_export.py:686 openpnid/ods_export.py:568 openpnid/ods_export.py:617 openpnid/ods_export.py:818 openpnid/ods_export.py:870 openpnid/ods_export.py:944 openpnid/ods_export.py:971 openpnid/ods_export.py:918 openpnid/webui/server.py:1375
+#: openpnid/ods_export.py:687 openpnid/ods_export.py:571 openpnid/ods_export.py:620 openpnid/ods_export.py:821 openpnid/ods_export.py:873 openpnid/ods_export.py:947 openpnid/ods_export.py:974 openpnid/ods_export.py:921 openpnid/webui/server.py:1375
 msgid "Tag"
 msgstr ""
 
@@ -4840,7 +4801,7 @@ msgstr ""
 msgid "Tagged items (sub-equipment)"
 msgstr ""
 
-#: openpnid/ods_export.py:587 openpnid/ods_export.py:754 openpnid/odt_export.py:242
+#: openpnid/ods_export.py:590 openpnid/ods_export.py:757 openpnid/odt_export.py:243
 msgid "Tags"
 msgstr ""
 
@@ -4852,7 +4813,7 @@ msgstr ""
 msgid "Tags changed: now run  openpnid renames --apply  (model files and drawings still carry the old tags; do not run pid / interlocks --drawio before)"
 msgstr ""
 
-#: openpnid/ods_export.py:569
+#: openpnid/ods_export.py:572
 msgid "Tags of the group"
 msgstr ""
 
@@ -4873,27 +4834,27 @@ msgstr ""
 msgid "Take {what} out of {line}?"
 msgstr ""
 
-#: openpnid/ods_export.py:345
+#: openpnid/ods_export.py:347
 msgid "Tap"
 msgstr ""
 
-#: openpnid/ods_export.py:345
+#: openpnid/ods_export.py:347
 msgid "Tap connection"
 msgstr ""
 
-#: openpnid/ods_export.py:341
+#: openpnid/ods_export.py:343
 msgid "Taps"
 msgstr ""
 
-#: openpnid/ods_export.py:343
+#: openpnid/ods_export.py:345
 msgid "Taps — the minor nozzles of the lines (instrument, drain, vent, sample) and the object mounted on each"
 msgstr ""
 
-#: openpnid/ods_export.py:1080 openpnid/ods_export.py:1060 openpnid/ods_export.py:765 openpnid/odt_export.py:251
+#: openpnid/ods_export.py:1083 openpnid/ods_export.py:1063 openpnid/ods_export.py:768 openpnid/odt_export.py:252
 msgid "Target"
 msgstr ""
 
-#: openpnid/ods_export.py:1060
+#: openpnid/ods_export.py:1063
 msgid "Target name"
 msgstr ""
 
@@ -4911,7 +4872,7 @@ msgstr ""
 msgid "Tee of {line} for #{id} {instance}"
 msgstr ""
 
-#: openpnid/ods_export.py:278
+#: openpnid/ods_export.py:280
 msgid "Test"
 msgstr ""
 
@@ -5001,7 +4962,7 @@ msgstr ""
 msgid "The drawing is missing: go back to a version, or Generate (it starts from the newest version)."
 msgstr ""
 
-#: openpnid/__main__.py:1001
+#: openpnid/__main__.py:1002
 #, python-brace-format
 msgid "The drawing was missing: started from its newest version, {file} — the layout is kept (to draw it from scratch:  openpnid pid --from-scratch)"
 msgstr ""
@@ -5249,7 +5210,7 @@ msgstr ""
 msgid "Three ways from this nozzle: mount an object on it, attach a line left open, or start a new line. Each table has its filter."
 msgstr ""
 
-#: openpnid/ods_export.py:793 openpnid/odt_export.py:268
+#: openpnid/ods_export.py:796 openpnid/odt_export.py:269
 msgid "Threshold — state"
 msgstr ""
 
@@ -5265,11 +5226,11 @@ msgstr ""
 msgid "Tick the confirmation: a line is never deleted without it. Nothing was changed."
 msgstr ""
 
-#: openpnid/ods_export.py:847
+#: openpnid/ods_export.py:850
 msgid "Tie-in list — the ports of the instances of the typicals and what joins them"
 msgstr ""
 
-#: openpnid/ods_export.py:846 openpnid/webui/cards.py:326
+#: openpnid/ods_export.py:849 openpnid/webui/cards.py:326
 msgid "Tie-ins"
 msgstr ""
 
@@ -5291,7 +5252,7 @@ msgstr ""
 msgid "Title block and sheets"
 msgstr ""
 
-#: openpnid/__main__.py:786 openpnid/ods_export.py:274 openpnid/ods_export.py:313 openpnid/ods_export.py:196 openpnid/ods_export.py:982
+#: openpnid/__main__.py:787 openpnid/ods_export.py:276 openpnid/ods_export.py:315 openpnid/ods_export.py:198 openpnid/ods_export.py:985
 msgid "To"
 msgstr ""
 
@@ -5316,11 +5277,11 @@ msgstr ""
 msgid "To the dashboard"
 msgstr ""
 
-#: openpnid/ods_export.py:134
+#: openpnid/ods_export.py:136
 msgid "Total"
 msgstr ""
 
-#: openpnid/ods_export.py:277
+#: openpnid/ods_export.py:279
 msgid "Tracing"
 msgstr ""
 
@@ -5332,16 +5293,16 @@ msgstr ""
 msgid "Tree"
 msgstr ""
 
-#: openpnid/ods_export.py:1095
+#: openpnid/ods_export.py:1098
 msgid "Truth"
 msgstr ""
 
-#: openpnid/ods_export.py:1097
+#: openpnid/ods_export.py:1100
 #, python-brace-format
 msgid "Truth tables — one block per interlock with at most {n} terms (1 = term true, result 1 = the target may run)"
 msgstr ""
 
-#: openpnid/ods_export.py:617 openpnid/ods_export.py:971 openpnid/ods_export.py:982 openpnid/ods_export.py:789 openpnid/odt_export.py:266
+#: openpnid/ods_export.py:620 openpnid/ods_export.py:974 openpnid/ods_export.py:985 openpnid/ods_export.py:792 openpnid/odt_export.py:267
 msgid "Type"
 msgstr ""
 
@@ -5350,7 +5311,7 @@ msgstr ""
 msgid "Type '{word}' to carry it out: "
 msgstr ""
 
-#: openpnid/ods_export.py:278 openpnid/ods_export.py:692 openpnid/ods_export.py:848 openpnid/ods_export.py:346
+#: openpnid/ods_export.py:280 openpnid/ods_export.py:693 openpnid/ods_export.py:851 openpnid/ods_export.py:348
 msgid "Typical"
 msgstr ""
 
@@ -5358,7 +5319,7 @@ msgstr ""
 msgid "Typical ports: a port may be bidir, with a kind, a service and a DN (table rebuilt)"
 msgstr ""
 
-#: openpnid/__main__.py:1113 openpnid/webui/server.py:4985
+#: openpnid/__main__.py:1114 openpnid/webui/server.py:4985
 #, python-brace-format
 msgid "Typical {code} updated from blueprint {bp}"
 msgstr ""
@@ -5368,7 +5329,7 @@ msgstr ""
 msgid "Typical {code} vs blueprint"
 msgstr ""
 
-#: openpnid/__main__.py:1100
+#: openpnid/__main__.py:1101
 #, python-brace-format
 msgid "Typical {code} vs blueprint {bp} {version} ({path}); imported: version {iv}, hash {ih}; blueprint hash {h}"
 msgstr ""
@@ -5378,7 +5339,7 @@ msgstr ""
 msgid "Typical {code} written to {file}: roles {roles}"
 msgstr ""
 
-#: openpnid/__main__.py:1155
+#: openpnid/__main__.py:1156
 #, python-brace-format
 msgid "Typical {code} written to {file}: {n} objects, roles {roles} — rename the roles in the dashboard if needed, then load the PFD model"
 msgstr ""
@@ -5415,11 +5376,11 @@ msgstr ""
 msgid "Undo: go back to this one"
 msgstr ""
 
-#: openpnid/ods_export.py:274 openpnid/ods_export.py:222 openpnid/ods_export.py:332 openpnid/ods_export.py:689 openpnid/ods_export.py:124 openpnid/ods_export.py:568 openpnid/ods_export.py:617 openpnid/ods_export.py:819 openpnid/ods_export.py:848 openpnid/ods_export.py:870 openpnid/ods_export.py:945 openpnid/ods_export.py:971 openpnid/ods_export.py:1060 openpnid/ods_export.py:346 openpnid/ods_export.py:918
+#: openpnid/ods_export.py:276 openpnid/ods_export.py:224 openpnid/ods_export.py:334 openpnid/ods_export.py:690 openpnid/ods_export.py:126 openpnid/ods_export.py:571 openpnid/ods_export.py:620 openpnid/ods_export.py:822 openpnid/ods_export.py:851 openpnid/ods_export.py:873 openpnid/ods_export.py:948 openpnid/ods_export.py:974 openpnid/ods_export.py:1063 openpnid/ods_export.py:348 openpnid/ods_export.py:921
 msgid "Unit"
 msgstr ""
 
-#: openpnid/__main__.py:1182
+#: openpnid/__main__.py:1183
 #, python-brace-format
 msgid "Unit nodes renamed to cell + unit (layout kept): {units}"
 msgstr ""
@@ -5444,7 +5405,7 @@ msgstr ""
 msgid "Unit {unit} removed from the table."
 msgstr ""
 
-#: openpnid/__main__.py:928
+#: openpnid/__main__.py:929
 #, python-brace-format
 msgid "Unit {unit} {name}"
 msgstr ""
@@ -5474,11 +5435,11 @@ msgstr ""
 msgid "Unsaved changes: leave without saving?"
 msgstr ""
 
-#: openpnid/ods_export.py:870
+#: openpnid/ods_export.py:873
 msgid "UoM"
 msgstr ""
 
-#: openpnid/ods_export.py:765 openpnid/ods_export.py:785 openpnid/ods_export.py:789 openpnid/ods_export.py:793 openpnid/odt_export.py:251 openpnid/odt_export.py:264 openpnid/odt_export.py:266 openpnid/odt_export.py:268
+#: openpnid/ods_export.py:768 openpnid/ods_export.py:788 openpnid/ods_export.py:792 openpnid/ods_export.py:796 openpnid/odt_export.py:252 openpnid/odt_export.py:265 openpnid/odt_export.py:267 openpnid/odt_export.py:269
 msgid "Uom"
 msgstr ""
 
@@ -5490,17 +5451,17 @@ msgstr ""
 msgid "Update the typical from the blueprint"
 msgstr ""
 
-#: openpnid/__main__.py:1107
+#: openpnid/__main__.py:1108
 #, python-brace-format
 msgid "Update the typical from the blueprint: openpnid blueprint update {code} — or the blueprint from the typical: openpnid blueprint export {code} --force"
 msgstr ""
 
-#: openpnid/__main__.py:1176
+#: openpnid/__main__.py:1177
 #, python-brace-format
 msgid "Updated: {file} — layout kept for {kept} objects, {placed} placed automatically"
 msgstr ""
 
-#: openpnid/__main__.py:943 openpnid/__main__.py:1005
+#: openpnid/__main__.py:944 openpnid/__main__.py:1006
 #, python-brace-format
 msgid "Updated: {file} — {pages} page(s), layout kept for {kept} objects, {placed} placed automatically"
 msgstr ""
@@ -5509,7 +5470,7 @@ msgstr ""
 msgid "Used as a cause in"
 msgstr ""
 
-#: openpnid/__main__.py:1191
+#: openpnid/__main__.py:1192
 #, python-brace-format
 msgid "User folder copied for OpenPnID: {move}"
 msgstr ""
@@ -5522,7 +5483,7 @@ msgstr ""
 msgid "Utilities"
 msgstr ""
 
-#: openpnid/__main__.py:807 openpnid/ods_export.py:152
+#: openpnid/__main__.py:808 openpnid/ods_export.py:154
 msgid "Utility"
 msgstr ""
 
@@ -5535,43 +5496,43 @@ msgstr ""
 msgid "Utility consumptions — case {case}"
 msgstr ""
 
-#: openpnid/ods_export.py:121
+#: openpnid/ods_export.py:123
 #, python-brace-format
 msgid "Utility consumptions — case {code}: {name}"
 msgstr ""
 
-#: openpnid/ods_export.py:149
+#: openpnid/ods_export.py:151
 msgid "Utility consumptions — sizing loads (maximum over the operating cases, no margin)"
 msgstr ""
 
-#: openpnid/ods_export.py:971
+#: openpnid/ods_export.py:974
 msgid "V"
 msgstr ""
 
-#: openpnid/ods_export.py:870 openpnid/ods_export.py:765 openpnid/ods_export.py:785 openpnid/ods_export.py:789 openpnid/ods_export.py:793 openpnid/odt_export.py:251 openpnid/odt_export.py:264 openpnid/odt_export.py:266 openpnid/odt_export.py:268
+#: openpnid/ods_export.py:873 openpnid/ods_export.py:768 openpnid/ods_export.py:788 openpnid/ods_export.py:792 openpnid/ods_export.py:796 openpnid/odt_export.py:252 openpnid/odt_export.py:265 openpnid/odt_export.py:267 openpnid/odt_export.py:269
 msgid "Value"
 msgstr ""
 
-#: openpnid/ods_export.py:184
+#: openpnid/ods_export.py:186
 #, python-brace-format
 msgid "Values in orange (*) are assumptions. Recorded in the balance model (balance_model.json), never computed by the toolchain. Generated {date} by OpenPnID."
 msgstr ""
 
-#: openpnid/ods_export.py:111
+#: openpnid/ods_export.py:113
 #, python-brace-format
 msgid "Values in orange (*) are assumptions. Source: project database (utility consumptions recorded in the balance model). Generated {date} by OpenPnID."
 msgstr ""
 
-#: openpnid/ods_export.py:259
+#: openpnid/ods_export.py:261
 #, python-brace-format
 msgid "Values in orange (*) are suggested by the balance (stream x fraction, utility consumption, sum of the branches); plain values were typed or confirmed by the engineer. Recorded in the piping model (piping_model.json), never computed. No velocity nor pressure drop: they are calculated apart. Generated {date} by OpenPnID."
 msgstr ""
 
-#: openpnid/ods_export.py:797 openpnid/odt_export.py:269
+#: openpnid/ods_export.py:800 openpnid/odt_export.py:270
 msgid "Values in orange are still proposed (not validated by the engineer). Objects of a typical are listed per instance."
 msgstr ""
 
-#: openpnid/__main__.py:795
+#: openpnid/__main__.py:796
 #, python-brace-format
 msgid "Values of the master case {case}; suggested by the balance unless typed by hand (see v_line_value)."
 msgstr ""
@@ -5589,7 +5550,7 @@ msgstr ""
 msgid "Versions of {name}"
 msgstr ""
 
-#: openpnid/ods_export.py:1004 openpnid/webui/server.py:962
+#: openpnid/ods_export.py:1007 openpnid/webui/server.py:962
 msgid "View"
 msgstr ""
 
@@ -5605,11 +5566,11 @@ msgstr ""
 msgid "Virgil — next step"
 msgstr ""
 
-#: openpnid/ods_export.py:913 openpnid/ods_export.py:915
+#: openpnid/ods_export.py:916 openpnid/ods_export.py:918
 msgid "Voltage"
 msgstr ""
 
-#: openpnid/ods_export.py:275
+#: openpnid/ods_export.py:277
 msgid "Wall\n[mm]"
 msgstr ""
 
@@ -5694,42 +5655,42 @@ msgstr ""
 msgid "Writes the PFD model (one equipment per DEXPI equipment, one for the valves and instruments), the battery limits in the BFD model, loads them, then writes the lines into the piping model: Load the piping model afterwards."
 msgstr ""
 
-#: openpnid/__main__.py:585 openpnid/__main__.py:617 openpnid/__main__.py:659 openpnid/__main__.py:683 openpnid/__main__.py:695 openpnid/__main__.py:707 openpnid/__main__.py:720 openpnid/__main__.py:736 openpnid/__main__.py:755 openpnid/__main__.py:800 openpnid/__main__.py:758 openpnid/__main__.py:821 openpnid/__main__.py:852 openpnid/__main__.py:876 openpnid/__main__.py:937 openpnid/__main__.py:1080 openpnid/ops/cli.py:129 openpnid/renames.py:108 openpnid/webui/server.py:4940
+#: openpnid/__main__.py:586 openpnid/__main__.py:618 openpnid/__main__.py:660 openpnid/__main__.py:684 openpnid/__main__.py:696 openpnid/__main__.py:708 openpnid/__main__.py:721 openpnid/__main__.py:737 openpnid/__main__.py:756 openpnid/__main__.py:801 openpnid/__main__.py:759 openpnid/__main__.py:822 openpnid/__main__.py:853 openpnid/__main__.py:877 openpnid/__main__.py:938 openpnid/__main__.py:1081 openpnid/ops/cli.py:129 openpnid/renames.py:108 openpnid/webui/server.py:4940
 #, python-brace-format
 msgid "Written: {file}"
 msgstr ""
 
-#: openpnid/__main__.py:979
+#: openpnid/__main__.py:980
 #, python-brace-format
 msgid "Written: {file} — Load the piping model, then  openpnid pid : the hand edges become the generated lines (waypoints kept)"
 msgstr ""
 
-#: openpnid/__main__.py:1177
+#: openpnid/__main__.py:1178
 #, python-brace-format
 msgid "Written: {file} — layout kept for {kept} objects, {placed} placed automatically"
 msgstr ""
 
-#: openpnid/__main__.py:476
+#: openpnid/__main__.py:477
 #, python-brace-format
 msgid "Written: {file} — now:  systemctl --user daemon-reload && systemctl --user enable --now openpnid  (and  loginctl enable-linger $USER  to run without a login)"
 msgstr ""
 
-#: openpnid/__main__.py:747
+#: openpnid/__main__.py:748
 #, python-brace-format
 msgid "Written: {file} — {n} datasheet(s): {names}"
 msgstr ""
 
-#: openpnid/__main__.py:860
+#: openpnid/__main__.py:861
 #, python-brace-format
 msgid "Written: {file} — {n} tasks, {start} -> {finish}"
 msgstr ""
 
-#: openpnid/__main__.py:944 openpnid/__main__.py:1006
+#: openpnid/__main__.py:945 openpnid/__main__.py:1007
 #, python-brace-format
 msgid "Written: {file} — {pages} page(s), layout kept for {kept} objects, {placed} placed automatically"
 msgstr ""
 
-#: openpnid/__main__.py:604
+#: openpnid/__main__.py:605
 #, python-brace-format
 msgid "Written: {folder}/ ({n} files)"
 msgstr ""
@@ -6087,7 +6048,7 @@ msgstr ""
 msgid "already joined inside: {what}"
 msgstr ""
 
-#: openpnid/settings.py:377 openpnid/webui/settings_tab.py:99
+#: openpnid/settings.py:395 openpnid/webui/settings_tab.py:99
 msgid "also after every Load"
 msgstr ""
 
@@ -6176,7 +6137,7 @@ msgstr ""
 msgid "an unknown element"
 msgstr ""
 
-#: openpnid/ods_export.py:686
+#: openpnid/ods_export.py:687
 msgid "and copies:"
 msgstr ""
 
@@ -6214,6 +6175,10 @@ msgstr ""
 
 #: openpnid/webui/import_tab.py:74
 msgid "apply to all the others"
+msgstr ""
+
+#: openpnid/ops/cli.py:43
+msgid "approve a request of an AI — it is carried out (asks for confirmation on the terminal)"
 msgstr ""
 
 #: openpnid/ops/cli.py:200
@@ -6270,7 +6235,7 @@ msgstr ""
 msgid "assigned by the database at the next Load PFD model"
 msgstr ""
 
-#: openpnid/__main__.py:814
+#: openpnid/__main__.py:815
 msgid "assumption"
 msgstr ""
 
@@ -6403,7 +6368,7 @@ msgstr ""
 msgid "automatic snapshot"
 msgstr ""
 
-#: openpnid/settings.py:383
+#: openpnid/settings.py:401
 #, python-brace-format
 msgid "automatic snapshot before every Load: {state}"
 msgstr ""
@@ -6476,7 +6441,7 @@ msgstr ""
 msgid "balance: values of stream {number} ({cases})"
 msgstr ""
 
-#: openpnid/__main__.py:787
+#: openpnid/__main__.py:788
 msgid "bar"
 msgstr ""
 
@@ -6510,12 +6475,12 @@ msgstr ""
 msgid "before Generate"
 msgstr ""
 
-#: openpnid/__main__.py:1000
+#: openpnid/__main__.py:1001
 #, python-brace-format
 msgid "before Generate (the drawing was missing: started from its version of {when})"
 msgstr ""
 
-#: openpnid/__main__.py:995
+#: openpnid/__main__.py:996
 #, python-brace-format
 msgid "before Reposition of {sheets}"
 msgstr ""
@@ -6560,7 +6525,7 @@ msgstr ""
 msgid "blueprint '{what}' not found (file or library code; see: openpnid blueprint list)"
 msgstr ""
 
-#: openpnid/__main__.py:1083 openpnid/__main__.py:1093 openpnid/__main__.py:1121
+#: openpnid/__main__.py:1084 openpnid/__main__.py:1094 openpnid/__main__.py:1122
 msgid "blueprint file or library name required"
 msgstr ""
 
@@ -6572,12 +6537,12 @@ msgstr ""
 msgid "blueprint libraries"
 msgstr ""
 
-#: openpnid/settings.py:407
+#: openpnid/settings.py:425
 #, python-brace-format
 msgid "blueprint libraries: {paths}"
 msgstr ""
 
-#: openpnid/settings.py:400
+#: openpnid/settings.py:418
 #, python-brace-format
 msgid "blueprint library: the folder {path} does not exist"
 msgstr ""
@@ -6624,7 +6589,7 @@ msgstr ""
 msgid "cap on {ref}"
 msgstr ""
 
-#: openpnid/settings.py:316
+#: openpnid/settings.py:334
 #, python-brace-format
 msgid "caps '{value}' unknown: hidden or symbol"
 msgstr ""
@@ -6633,7 +6598,7 @@ msgstr ""
 msgid "caps in the P&ID"
 msgstr ""
 
-#: openpnid/settings.py:322
+#: openpnid/settings.py:340
 #, python-brace-format
 msgid "caps in the P&ID: {value}"
 msgstr ""
@@ -6642,11 +6607,11 @@ msgstr ""
 msgid "carries"
 msgstr ""
 
-#: openpnid/__main__.py:807 openpnid/webui/server.py:2373
+#: openpnid/__main__.py:808 openpnid/webui/server.py:2373
 msgid "case"
 msgstr ""
 
-#: openpnid/__main__.py:831
+#: openpnid/__main__.py:832
 #, python-brace-format
 msgid "case '{case}' not found"
 msgstr ""
@@ -6656,7 +6621,7 @@ msgstr ""
 msgid "case {code}"
 msgstr ""
 
-#: openpnid/ods_export.py:876 openpnid/safety.py:134
+#: openpnid/ods_export.py:879 openpnid/safety.py:134
 msgid "catalog"
 msgstr ""
 
@@ -6808,7 +6773,7 @@ msgstr ""
 msgid "class '{cls}' is not in the catalog"
 msgstr ""
 
-#: openpnid/__main__.py:773
+#: openpnid/__main__.py:774
 msgid "class codes required (openpnid pipeclass list shows the library)"
 msgstr ""
 
@@ -6899,7 +6864,7 @@ msgstr ""
 msgid "colour of {kind}: #rrggbb, e.g. #0369a3"
 msgstr ""
 
-#: openpnid/settings.py:298
+#: openpnid/settings.py:316
 #, python-brace-format
 msgid "colour of {kind}: {value}"
 msgstr ""
@@ -7013,7 +6978,7 @@ msgstr ""
 msgid "condition"
 msgstr ""
 
-#: openpnid/ods_export.py:665 openpnid/webui/status_tab.py:115
+#: openpnid/ods_export.py:666 openpnid/webui/status_tab.py:115
 msgid "confirmed"
 msgstr ""
 
@@ -7208,7 +7173,7 @@ msgstr ""
 msgid "data of the lines"
 msgstr ""
 
-#: openpnid/__main__.py:1047
+#: openpnid/__main__.py:1048
 #, python-brace-format
 msgid "data of {n} shape(s) changed in draw.io (Edit Data) is not read back — the database is the master, change it in the dashboard; written again from the database: {tags}"
 msgstr ""
@@ -7227,7 +7192,7 @@ msgid "datasheet — identification, attributes, components, control (text docum
 msgstr ""
 
 #: openpnid/__main__.py:301
-msgid "datasheets by group: one sheet per item to buy, 15P letterhead — 04_lists/datasheets/<code>-DS-001.ods"
+msgid "datasheets by group: one sheet per item to buy, on the letterhead of the project — 04_lists/datasheets/<code>-DS-001.ods"
 msgstr ""
 
 #: openpnid/webui/parts_page.py:218
@@ -7313,7 +7278,7 @@ msgstr ""
 msgid "deleted with the typical"
 msgstr ""
 
-#: openpnid/settings.py:222
+#: openpnid/settings.py:240
 #, python-brace-format
 msgid "deliverable(s) unknown: {bad} — {list}"
 msgstr ""
@@ -7414,7 +7379,7 @@ msgstr ""
 msgid "documents"
 msgstr ""
 
-#: openpnid/settings.py:228
+#: openpnid/settings.py:246
 #, python-brace-format
 msgid "documents of the goal: {list}"
 msgstr ""
@@ -7452,12 +7417,12 @@ msgstr ""
 msgid "draw.io desktop executable not found: install draw.io desktop (Linux .deb / snap / AppImage, Windows installer, macOS app) or set toolchain.drawio in project.json to its path"
 msgstr ""
 
-#: openpnid/settings.py:449
+#: openpnid/settings.py:467
 #, python-brace-format
 msgid "draw.io on this computer: {path}"
 msgstr ""
 
-#: openpnid/settings.py:443
+#: openpnid/settings.py:461
 #, python-brace-format
 msgid "draw.io: there is no file {path}"
 msgstr ""
@@ -7822,6 +7787,10 @@ msgstr ""
 msgid "every nozzle is the end of a line ({list}) — Disconnect one of them (column joined to) to mount it"
 msgstr ""
 
+#: openpnid/ops/cli.py:35
+msgid "everything about one tagged item, as JSON"
+msgstr ""
+
 #: openpnid/webui/server.py:1911
 msgid "exchange places with the next in-line object (the drawing exchanges their places too)"
 msgstr ""
@@ -7904,7 +7873,7 @@ msgstr ""
 msgid "file"
 msgstr ""
 
-#: openpnid/__main__.py:1086
+#: openpnid/__main__.py:1087
 #, python-brace-format
 msgid "file: {path} · hash {hash}"
 msgstr ""
@@ -7934,7 +7903,7 @@ msgstr ""
 msgid "first day of the Gantt (empty: today)"
 msgstr ""
 
-#: openpnid/settings.py:306
+#: openpnid/settings.py:324
 #, python-brace-format
 msgid "first layout '{value}' unknown: topology or grid"
 msgstr ""
@@ -8006,7 +7975,7 @@ msgstr ""
 msgid "format"
 msgstr ""
 
-#: openpnid/pid/sheets.py:584 openpnid/pid/sheets.py:513 openpnid/settings.py:326
+#: openpnid/pid/sheets.py:584 openpnid/pid/sheets.py:513 openpnid/settings.py:344
 #, python-brace-format
 msgid "format '{format}' unknown: A4, A3, A2, A1 or A0"
 msgstr ""
@@ -8044,7 +8013,7 @@ msgstr ""
 msgid "formula: {names} not defined — add them to the inputs (a signal or a parameter)"
 msgstr ""
 
-#: openpnid/settings.py:449 openpnid/webui/settings_tab.py:110
+#: openpnid/settings.py:467 openpnid/webui/settings_tab.py:110
 msgid "found by itself"
 msgstr ""
 
@@ -8052,7 +8021,7 @@ msgstr ""
 msgid "frees the mount: the nozzle or the tap stays free, the object is to mount again"
 msgstr ""
 
-#: openpnid/__main__.py:837 openpnid/webui/roles_page.py:79 openpnid/webui/server.py:3151 openpnid/webui/server.py:3472 openpnid/webui/server.py:3572 openpnid/webui/server.py:3684 openpnid/webui/server.py:1879 openpnid/webui/server.py:3585 openpnid/webui/server.py:3644 openpnid/webui/server.py:3664 openpnid/webui/server.py:3678
+#: openpnid/__main__.py:838 openpnid/webui/roles_page.py:79 openpnid/webui/server.py:3151 openpnid/webui/server.py:3472 openpnid/webui/server.py:3572 openpnid/webui/server.py:3684 openpnid/webui/server.py:1879 openpnid/webui/server.py:3585 openpnid/webui/server.py:3644 openpnid/webui/server.py:3664 openpnid/webui/server.py:3678
 msgid "from"
 msgstr ""
 
@@ -8106,7 +8075,7 @@ msgstr ""
 msgid "git {args} failed: {error}"
 msgstr ""
 
-#: openpnid/__main__.py:589
+#: openpnid/__main__.py:590
 msgid "give --tag TAG… or --all"
 msgstr ""
 
@@ -8139,12 +8108,12 @@ msgstr ""
 msgid "goal"
 msgstr ""
 
-#: openpnid/settings.py:245
+#: openpnid/settings.py:263
 #, python-brace-format
 msgid "goal '{goal}' unknown: {list}"
 msgstr ""
 
-#: openpnid/settings.py:251
+#: openpnid/settings.py:269
 #, python-brace-format
 msgid "goal of the project: {goal}"
 msgstr ""
@@ -8174,7 +8143,7 @@ msgstr ""
 msgid "groups of the class {cls} in {catalog}"
 msgstr ""
 
-#: openpnid/__main__.py:1050
+#: openpnid/__main__.py:1051
 #, python-brace-format
 msgid "hand line no longer connected (its end object is gone): {line}"
 msgstr ""
@@ -8340,7 +8309,7 @@ msgstr ""
 msgid "in the drawing {tag} is placed again next to what carries it now"
 msgstr ""
 
-#: openpnid/__main__.py:769
+#: openpnid/__main__.py:770
 msgid "in the project"
 msgstr ""
 
@@ -8410,7 +8379,7 @@ msgstr ""
 msgid "input: alias '{alias}' — letters, digits and _, not starting with a digit"
 msgstr ""
 
-#: openpnid/__main__.py:715
+#: openpnid/__main__.py:716
 msgid "inside"
 msgstr ""
 
@@ -8580,7 +8549,7 @@ msgstr ""
 msgid "it does not fit its format: choose a larger one (sheets_edit)"
 msgstr ""
 
-#: openpnid/__main__.py:1014
+#: openpnid/__main__.py:1015
 msgid "it does not fit its format: choose a larger one in the tab Sheets"
 msgstr ""
 
@@ -8634,7 +8603,7 @@ msgstr ""
 msgid "joined to"
 msgstr ""
 
-#: openpnid/ods_export.py:971
+#: openpnid/ods_export.py:974
 msgid "kW"
 msgstr ""
 
@@ -8657,7 +8626,7 @@ msgstr ""
 msgid "kept between two lines: {list}"
 msgstr ""
 
-#: openpnid/__main__.py:1037
+#: openpnid/__main__.py:1038
 #, python-brace-format
 msgid "kept from the drawing: {cells} cell(s) drawn by hand, {pages} page(s) added by hand, title-block data typed in draw.io"
 msgstr ""
@@ -8678,7 +8647,7 @@ msgstr ""
 msgid "keys"
 msgstr ""
 
-#: openpnid/__main__.py:787
+#: openpnid/__main__.py:788
 msgid "kg/h"
 msgstr ""
 
@@ -8711,7 +8680,7 @@ msgstr ""
 msgid "label of the lines"
 msgstr ""
 
-#: openpnid/settings.py:206
+#: openpnid/settings.py:224
 #, python-brace-format
 msgid "language '{lang}': the documents can be written in {langs}"
 msgstr ""
@@ -8732,12 +8701,12 @@ msgstr ""
 msgid "layout of a new page of the P&ID"
 msgstr ""
 
-#: openpnid/settings.py:312
+#: openpnid/settings.py:330
 #, python-brace-format
 msgid "layout of a new page of the P&ID: {value}"
 msgstr ""
 
-#: openpnid/__main__.py:1035
+#: openpnid/__main__.py:1036
 #, python-brace-format
 msgid "layout of imported typicals applied to {n} cell(s)"
 msgstr ""
@@ -8793,7 +8762,7 @@ msgid "line list"
 msgstr ""
 
 #: openpnid/__main__.py:305
-msgid "line list (0.11): the lines of the piping model with their values on the master case"
+msgid "line list: the lines of the piping model with their values on the master case"
 msgstr ""
 
 #: openpnid/webui/settings_tab.py:93
@@ -9009,7 +8978,7 @@ msgstr ""
 msgid "line {n}"
 msgstr ""
 
-#: openpnid/piping.py:394 openpnid/settings.py:421
+#: openpnid/piping.py:394 openpnid/settings.py:439
 msgid "line_label must be 'number' or 'name'"
 msgstr ""
 
@@ -9034,7 +9003,7 @@ msgstr ""
 msgid "lines without service, class, DN or design conditions"
 msgstr ""
 
-#: openpnid/settings.py:429
+#: openpnid/settings.py:447
 #, python-brace-format
 msgid "lines {key}: {value}"
 msgstr ""
@@ -9104,7 +9073,7 @@ msgstr ""
 msgid "login required (passwords: openpnid passwd), read-only without an R / A role in the RASCI"
 msgstr ""
 
-#: openpnid/settings.py:302
+#: openpnid/settings.py:320
 #, python-brace-format
 msgid "look of the P&ID: {list}"
 msgstr ""
@@ -9162,7 +9131,7 @@ msgstr ""
 msgid "maker and model equal"
 msgstr ""
 
-#: openpnid/ods_export.py:876 openpnid/safety.py:134
+#: openpnid/ods_export.py:879 openpnid/safety.py:134
 msgid "marked"
 msgstr ""
 
@@ -9207,7 +9176,7 @@ msgstr ""
 msgid "max"
 msgstr ""
 
-#: openpnid/__main__.py:573
+#: openpnid/__main__.py:574
 #, python-brace-format
 msgid "max {value}"
 msgstr ""
@@ -9237,7 +9206,7 @@ msgstr ""
 msgid "min"
 msgstr ""
 
-#: openpnid/__main__.py:572
+#: openpnid/__main__.py:573
 #, python-brace-format
 msgid "min {value}"
 msgstr ""
@@ -9250,7 +9219,7 @@ msgstr ""
 msgid "minimum operating value"
 msgstr ""
 
-#: openpnid/__main__.py:418
+#: openpnid/__main__.py:419
 msgid "missing"
 msgstr ""
 
@@ -9481,7 +9450,7 @@ msgstr ""
 msgid "new sheet {drawing} for {what}"
 msgstr ""
 
-#: openpnid/settings.py:332
+#: openpnid/settings.py:350
 #, python-brace-format
 msgid "new sheets of the P&ID: {format}"
 msgstr ""
@@ -9538,7 +9507,7 @@ msgstr ""
 msgid "next step"
 msgstr ""
 
-#: openpnid/ods_export.py:690 openpnid/parts_ods.py:39 openpnid/webui/parts_page.py:345
+#: openpnid/ods_export.py:691 openpnid/parts_ods.py:39 openpnid/webui/parts_page.py:345
 msgid "no"
 msgstr ""
 
@@ -9560,7 +9529,7 @@ msgstr ""
 msgid "no P&ID drawing in {dir} — run 'pid' first"
 msgstr ""
 
-#: openpnid/__main__.py:956
+#: openpnid/__main__.py:957
 #, python-brace-format
 msgid "no P&ID drawing yet ({file}): run  openpnid pid  first"
 msgstr ""
@@ -9663,7 +9632,7 @@ msgstr ""
 msgid "no sheet '{sheet}' in {name}"
 msgstr ""
 
-#: openpnid/__main__.py:992 openpnid/ops/sheets.py:64
+#: openpnid/__main__.py:993 openpnid/ops/sheets.py:64
 #, python-brace-format
 msgid "no sheet '{sheet}' — the sheets: {list}"
 msgstr ""
@@ -9753,7 +9722,7 @@ msgstr ""
 msgid "not loaded yet"
 msgstr ""
 
-#: openpnid/__main__.py:702 openpnid/ods_export.py:875 openpnid/webui/safety_page.py:53
+#: openpnid/__main__.py:703 openpnid/ods_export.py:878 openpnid/webui/safety_page.py:53
 msgid "not marked"
 msgstr ""
 
@@ -9831,7 +9800,7 @@ msgstr ""
 msgid "note (optional)"
 msgstr ""
 
-#: openpnid/__main__.py:635
+#: openpnid/__main__.py:636
 #, python-brace-format
 msgid "note: {message}"
 msgstr ""
@@ -9946,7 +9915,7 @@ msgstr ""
 msgid "nozzles"
 msgstr ""
 
-#: openpnid/settings.py:233
+#: openpnid/settings.py:251
 #, python-brace-format
 msgid "nozzles '{v}': one of {list}"
 msgstr ""
@@ -9959,12 +9928,12 @@ msgstr ""
 msgid "nozzles without a line"
 msgstr ""
 
-#: openpnid/__main__.py:629
+#: openpnid/__main__.py:630
 #, python-brace-format
 msgid "nozzles {n}"
 msgstr ""
 
-#: openpnid/settings.py:239
+#: openpnid/settings.py:257
 #, python-brace-format
 msgid "nozzles: {v}"
 msgstr ""
@@ -10016,7 +9985,7 @@ msgstr ""
 msgid "obsolete"
 msgstr ""
 
-#: openpnid/ops/cli.py:166 openpnid/settings.py:383 openpnid/webui/design_rules_page.py:150 openpnid/webui/design_rules_page.py:78 openpnid/webui/server.py:4873
+#: openpnid/ops/cli.py:166 openpnid/settings.py:401 openpnid/webui/design_rules_page.py:150 openpnid/webui/design_rules_page.py:78 openpnid/webui/server.py:4873
 msgid "off"
 msgstr ""
 
@@ -10047,7 +10016,7 @@ msgstr ""
 msgid "older than {n} months, or without a date: ask again before quoting"
 msgstr ""
 
-#: openpnid/settings.py:383 openpnid/webui/manoeuvres_page.py:113 openpnid/webui/server.py:2542 openpnid/webui/server.py:403 openpnid/webui/server.py:4873 openpnid/webui/server.py:3184
+#: openpnid/settings.py:401 openpnid/webui/manoeuvres_page.py:113 openpnid/webui/server.py:2542 openpnid/webui/server.py:403 openpnid/webui/server.py:4873 openpnid/webui/server.py:3184
 msgid "on"
 msgstr ""
 
@@ -10064,7 +10033,7 @@ msgstr ""
 msgid "on nothing yet: mount it on the nozzle or the tap it closes"
 msgstr ""
 
-#: openpnid/settings.py:377
+#: openpnid/settings.py:395
 msgid "on request"
 msgstr ""
 
@@ -10104,7 +10073,7 @@ msgid "one operating case (default: all)"
 msgstr ""
 
 #: openpnid/__main__.py:276
-msgid "one package for every group of items to buy (0.14.7)"
+msgid "one package for every group of items to buy"
 msgstr ""
 
 #: openpnid/webui/server.py:6049
@@ -10180,7 +10149,7 @@ msgstr ""
 msgid "only units with something open"
 msgstr ""
 
-#: openpnid/__main__.py:715 openpnid/__main__.py:715 openpnid/interlock_drawio.py:60 openpnid/ods_export.py:852 openpnid/ods_export.py:852 openpnid/ods_export.py:349 openpnid/webui/server.py:3803 openpnid/webui/server.py:1648 openpnid/webui/server.py:7074 openpnid/webui/server.py:1893 openpnid/webui/status_tab.py:82 openpnid/webui/status_tab.py:73
+#: openpnid/__main__.py:716 openpnid/__main__.py:716 openpnid/interlock_drawio.py:60 openpnid/ods_export.py:855 openpnid/ods_export.py:855 openpnid/ods_export.py:351 openpnid/webui/server.py:3803 openpnid/webui/server.py:1648 openpnid/webui/server.py:7074 openpnid/webui/server.py:1893 openpnid/webui/status_tab.py:82 openpnid/webui/status_tab.py:73
 msgid "open"
 msgstr ""
 
@@ -10258,7 +10227,7 @@ msgstr ""
 msgid "operating cases"
 msgstr ""
 
-#: openpnid/__main__.py:557
+#: openpnid/__main__.py:558
 msgid "optional"
 msgstr ""
 
@@ -10318,7 +10287,7 @@ msgstr ""
 msgid "output: alias '{alias}' — letters, digits and _, not starting with a digit"
 msgstr ""
 
-#: openpnid/__main__.py:715
+#: openpnid/__main__.py:716
 msgid "outside"
 msgstr ""
 
@@ -10400,7 +10369,7 @@ msgstr ""
 msgid "part {ref} is obsolete in its catalog ({n} object(s))"
 msgstr ""
 
-#: openpnid/__main__.py:814
+#: openpnid/__main__.py:815
 msgid "partly assumption"
 msgstr ""
 
@@ -10412,12 +10381,12 @@ msgstr ""
 msgid "parts catalogs"
 msgstr ""
 
-#: openpnid/settings.py:401
+#: openpnid/settings.py:419
 #, python-brace-format
 msgid "parts catalogs: the folder {path} does not exist"
 msgstr ""
 
-#: openpnid/settings.py:407
+#: openpnid/settings.py:425
 #, python-brace-format
 msgid "parts catalogs: {paths}"
 msgstr ""
@@ -10519,12 +10488,12 @@ msgstr ""
 msgid "pipe class library"
 msgstr ""
 
-#: openpnid/settings.py:387
+#: openpnid/settings.py:405
 #, python-brace-format
 msgid "pipe class library: the folder {path} does not exist"
 msgstr ""
 
-#: openpnid/settings.py:394
+#: openpnid/settings.py:412
 #, python-brace-format
 msgid "pipe class library: {path}"
 msgstr ""
@@ -10549,12 +10518,12 @@ msgstr ""
 msgid "pipe class {code}: limits are pairs [temperature °C, max pressure bar(g)]"
 msgstr ""
 
-#: openpnid/__main__.py:308
-msgid "pipe classes (0.11): list the library and the project's classes, import library classes into the project"
-msgstr ""
-
 #: openpnid/ops/setup.py:163 openpnid/webui/workflow_tab.py:32
 msgid "pipe classes and services"
+msgstr ""
+
+#: openpnid/__main__.py:308
+msgid "pipe classes: list the library and the project's classes, import library classes into the project"
 msgstr ""
 
 #: openpnid/dexpi_import.py:432
@@ -10798,7 +10767,7 @@ msgstr ""
 msgid "process values"
 msgstr ""
 
-#: openpnid/settings.py:371
+#: openpnid/settings.py:389
 #, python-brace-format
 msgid "program.check is one of: {values}"
 msgstr ""
@@ -10815,7 +10784,7 @@ msgstr ""
 msgid "project start date YYYY-MM-DD (default: project.start in project.json, else today)"
 msgstr ""
 
-#: openpnid/settings.py:259
+#: openpnid/settings.py:277
 #, python-brace-format
 msgid "project {key}: {value}"
 msgstr ""
@@ -10867,7 +10836,7 @@ msgstr ""
 msgid "proposal {n} waiting"
 msgstr ""
 
-#: openpnid/ods_export.py:665 openpnid/ods_export.py:899 openpnid/webui/fixes_page.py:103
+#: openpnid/ods_export.py:666 openpnid/ods_export.py:902 openpnid/webui/fixes_page.py:103
 msgid "proposed"
 msgstr ""
 
@@ -11033,6 +11002,10 @@ msgstr ""
 msgid "refusing to create a project in {root}"
 msgstr ""
 
+#: openpnid/ops/cli.py:45
+msgid "reject a request of an AI"
+msgstr ""
+
 #: openpnid/webui/parts_project.py:317
 msgid "rejected"
 msgstr ""
@@ -11077,7 +11050,7 @@ msgstr ""
 msgid "rename"
 msgstr ""
 
-#: openpnid/__main__.py:1089
+#: openpnid/__main__.py:1090
 msgid "rename needs the blueprint and the new code"
 msgstr ""
 
@@ -11203,12 +11176,12 @@ msgstr ""
 msgid "roles library"
 msgstr ""
 
-#: openpnid/settings.py:388
+#: openpnid/settings.py:406
 #, python-brace-format
 msgid "roles library: the folder {path} does not exist"
 msgstr ""
 
-#: openpnid/settings.py:394
+#: openpnid/settings.py:412
 #, python-brace-format
 msgid "roles library: {path}"
 msgstr ""
@@ -11242,7 +11215,7 @@ msgstr ""
 msgid "row {n}: {why} — left out"
 msgstr ""
 
-#: openpnid/__main__.py:865
+#: openpnid/__main__.py:866
 msgid "rows"
 msgstr ""
 
@@ -11291,6 +11264,10 @@ msgstr ""
 
 #: openpnid/ops/write.py:853
 msgid "rules of the ports applied"
+msgstr ""
+
+#: openpnid/ops/cli.py:28
+msgid "run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON"
 msgstr ""
 
 #: openpnid/interlock_drawio.py:62
@@ -11426,7 +11403,7 @@ msgstr ""
 msgid "scale of {kind}: between {lo} and {hi}"
 msgstr ""
 
-#: openpnid/settings.py:295
+#: openpnid/settings.py:313
 #, python-brace-format
 msgid "scale of {kind}: {value}"
 msgstr ""
@@ -11585,7 +11562,7 @@ msgstr ""
 msgid "setpoints, alarms, thresholds, interlocks, loops"
 msgstr ""
 
-#: openpnid/settings.py:456
+#: openpnid/settings.py:474
 msgid "settings"
 msgstr ""
 
@@ -11656,12 +11633,12 @@ msgstr ""
 msgid "sheet {old}: drawing number {new}"
 msgstr ""
 
-#: openpnid/__main__.py:1059 openpnid/status.py:165
+#: openpnid/__main__.py:1060 openpnid/status.py:165
 #, python-brace-format
 msgid "sheet {sheet}: what is drawn does not fit even on A0 — move something to another sheet"
 msgstr ""
 
-#: openpnid/__main__.py:1058 openpnid/status.py:164
+#: openpnid/__main__.py:1059 openpnid/status.py:164
 #, python-brace-format
 msgid "sheet {sheet}: what is drawn does not fit {format} — {needs} would do"
 msgstr ""
@@ -11696,7 +11673,7 @@ msgstr ""
 msgid "signal"
 msgstr ""
 
-#: openpnid/ods_export.py:967
+#: openpnid/ods_export.py:970
 msgid "signal not connected yet in the control model"
 msgstr ""
 
@@ -11800,7 +11777,7 @@ msgstr ""
 msgid "start"
 msgstr ""
 
-#: openpnid/settings.py:213
+#: openpnid/settings.py:231
 #, python-brace-format
 msgid "start date '{date}': write it YYYY-MM-DD"
 msgstr ""
@@ -12046,7 +12023,7 @@ msgid "tagged items"
 msgstr ""
 
 #: openpnid/__main__.py:283
-msgid "tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes (0.15)"
+msgid "tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes"
 msgstr ""
 
 #: openpnid/webui/parts_project.py:242
@@ -12136,7 +12113,7 @@ msgstr ""
 msgid "target"
 msgstr ""
 
-#: openpnid/__main__.py:571
+#: openpnid/__main__.py:572
 #, python-brace-format
 msgid "target {value}"
 msgstr ""
@@ -12237,7 +12214,7 @@ msgstr ""
 msgid "texts"
 msgstr ""
 
-#: openpnid/settings.py:301
+#: openpnid/settings.py:319
 #, python-brace-format
 msgid "texts {text}: {size} pt {color}"
 msgstr ""
@@ -12395,7 +12372,7 @@ msgstr ""
 msgid "the drawing as it was is kept as a version: going back to it undoes this"
 msgstr ""
 
-#: openpnid/__main__.py:1009
+#: openpnid/__main__.py:1010
 #, python-brace-format
 msgid "the drawing as it was is kept in {file} (tab Drawings › versions: go back to it)"
 msgstr ""
@@ -12520,6 +12497,10 @@ msgstr ""
 msgid "the group {id} it was in is not there any more: restore that first"
 msgstr ""
 
+#: openpnid/ops/cli.py:57
+msgid "the guide to give to an AI so that it can use this OpenPnID (generated from the operations)"
+msgstr ""
+
 #: openpnid/ops/removal.py:694
 #, python-brace-format
 msgid "the header was changed after: the tee {tee} is back, its pieces of line are to check"
@@ -12542,6 +12523,10 @@ msgstr ""
 #: openpnid/ops/manoeuvres.py:531
 #, python-brace-format
 msgid "the interlock {code}"
+msgstr ""
+
+#: openpnid/__main__.py:265
+msgid "the issues as data (severity, message, the tags and lines named), in English"
 msgstr ""
 
 #: openpnid/ops/write.py:331
@@ -12691,6 +12676,14 @@ msgstr ""
 msgid "the objects of this project that are not from a catalog, grouped: put them into the catalog"
 msgstr ""
 
+#: openpnid/ops/cli.py:47
+msgid "the operations as tools for an AI (Model Context Protocol on standard input / output)"
+msgstr ""
+
+#: openpnid/ops/cli.py:26
+msgid "the operations of the project (what the dashboard, a script or an AI can ask), with their parameters"
+msgstr ""
+
 #: openpnid/ops/manoeuvres.py:108
 msgid "the order does not change: nothing to do"
 msgstr ""
@@ -12744,6 +12737,10 @@ msgstr ""
 msgid "the parts catalog {catalog} is not reachable from this computer: the project uses its copies of {refs}"
 msgstr ""
 
+#: openpnid/ops/cli.py:49
+msgid "the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON"
+msgstr ""
+
 #: openpnid/webui/import_tab.py:51
 msgid "the path of the file on this computer"
 msgstr ""
@@ -12790,11 +12787,11 @@ msgstr ""
 msgid "the price is a number"
 msgstr ""
 
-#: openpnid/settings.py:194
+#: openpnid/settings.py:212
 msgid "the project code cannot be changed: it is in the names of the files and in the drawing numbers"
 msgstr ""
 
-#: openpnid/settings.py:202
+#: openpnid/settings.py:220
 msgid "the project needs a name"
 msgstr ""
 
@@ -12827,15 +12824,15 @@ msgstr ""
 msgid "the same symbol again changes its quantity and description"
 msgstr ""
 
-#: openpnid/settings.py:414
+#: openpnid/settings.py:432
 msgid "the settings of the lines need the piping model"
 msgstr ""
 
-#: openpnid/settings.py:440
+#: openpnid/settings.py:458
 msgid "the settings of this computer are changed by a person, in the dashboard"
 msgstr ""
 
-#: openpnid/__main__.py:1054
+#: openpnid/__main__.py:1055
 #, python-brace-format
 msgid "the sheet '{name}' is no longer in the P&ID: what was drawn on it by hand is on the page 'REMOVED {name}'"
 msgstr ""
@@ -12947,7 +12944,7 @@ msgstr ""
 msgid "the ticked members of a series: one new group (under the group chosen for the first) with what they share, and one part per size"
 msgstr ""
 
-#: openpnid/settings.py:343
+#: openpnid/settings.py:361
 msgid "the title block has room for three lines of contacts"
 msgstr ""
 
@@ -12955,7 +12952,7 @@ msgstr ""
 msgid "the trash changed in the meantime: look at it again"
 msgstr ""
 
-#: openpnid/__main__.py:457
+#: openpnid/__main__.py:458
 msgid "the two passwords differ"
 msgstr ""
 
@@ -13197,12 +13194,12 @@ msgstr ""
 msgid "title (empty: from what is on it)"
 msgstr ""
 
-#: openpnid/settings.py:352
+#: openpnid/settings.py:370
 #, python-brace-format
 msgid "title block {key}: {value}"
 msgstr ""
 
-#: openpnid/__main__.py:837 openpnid/webui/manoeuvres_page.py:67 openpnid/webui/server.py:3152 openpnid/webui/server.py:3472 openpnid/webui/server.py:3574 openpnid/webui/server.py:3684 openpnid/webui/server.py:1915 openpnid/webui/server.py:3644 openpnid/webui/server.py:3665 openpnid/webui/server.py:3678
+#: openpnid/__main__.py:838 openpnid/webui/manoeuvres_page.py:67 openpnid/webui/server.py:3152 openpnid/webui/server.py:3472 openpnid/webui/server.py:3574 openpnid/webui/server.py:3684 openpnid/webui/server.py:1915 openpnid/webui/server.py:3644 openpnid/webui/server.py:3665 openpnid/webui/server.py:3678
 msgid "to"
 msgstr ""
 
@@ -13314,7 +13311,7 @@ msgstr ""
 msgid "typical code (export, diff, update) or blueprint file / library name (import, show, rename, delete)"
 msgstr ""
 
-#: openpnid/__main__.py:1073 openpnid/__main__.py:1097 openpnid/__main__.py:1110
+#: openpnid/__main__.py:1074 openpnid/__main__.py:1098 openpnid/__main__.py:1111
 msgid "typical code required"
 msgstr ""
 
@@ -13346,7 +13343,7 @@ msgstr ""
 msgid "typical {code} did not come from a blueprint and the library has none with its code: give the blueprint to update from"
 msgstr ""
 
-#: openpnid/__main__.py:1052
+#: openpnid/__main__.py:1053
 #, python-brace-format
 msgid "typical {code} has no instance: its page is kept as it was (nothing new drawn on it); restore an instance or add one to draw it again"
 msgstr ""
@@ -13720,12 +13717,12 @@ msgstr ""
 msgid "unknown project in {path}"
 msgstr ""
 
-#: openpnid/settings.py:189
+#: openpnid/settings.py:207
 #, python-brace-format
 msgid "unknown section(s) of the settings: {names} — project, drawings, lines, program, computer"
 msgstr ""
 
-#: openpnid/settings.py:438
+#: openpnid/settings.py:456
 #, python-brace-format
 msgid "unknown setting computer.{key}"
 msgstr ""
@@ -13745,32 +13742,32 @@ msgstr ""
 msgid "unknown setting drawings.pid.text.{key}"
 msgstr ""
 
-#: openpnid/settings.py:337
+#: openpnid/settings.py:355
 #, python-brace-format
 msgid "unknown setting drawings.title_block.{key}"
 msgstr ""
 
-#: openpnid/settings.py:265
+#: openpnid/settings.py:283
 #, python-brace-format
 msgid "unknown setting drawings.{key}"
 msgstr ""
 
-#: openpnid/settings.py:418
+#: openpnid/settings.py:436
 #, python-brace-format
 msgid "unknown setting lines.{key}"
 msgstr ""
 
-#: openpnid/settings.py:367
+#: openpnid/settings.py:385
 #, python-brace-format
 msgid "unknown setting program.{key}"
 msgstr ""
 
-#: openpnid/settings.py:199
+#: openpnid/settings.py:217
 #, python-brace-format
 msgid "unknown setting project.{key}"
 msgstr ""
 
-#: openpnid/__main__.py:807 openpnid/ods_export.py:152 openpnid/webui/tables.py:243
+#: openpnid/__main__.py:808 openpnid/ods_export.py:154 openpnid/webui/tables.py:243
 msgid "uom"
 msgstr ""
 
@@ -13920,7 +13917,7 @@ msgstr ""
 msgid "versions"
 msgstr ""
 
-#: openpnid/settings.py:272 openpnid/settings.py:270
+#: openpnid/settings.py:290 openpnid/settings.py:288
 #, python-brace-format
 msgid "versions kept '{value}': a whole number from 1 to 200"
 msgstr ""
@@ -13929,7 +13926,7 @@ msgstr ""
 msgid "versions kept of every drawing"
 msgstr ""
 
-#: openpnid/settings.py:278
+#: openpnid/settings.py:296
 #, python-brace-format
 msgid "versions kept of every drawing: {n}"
 msgstr ""
@@ -13965,7 +13962,7 @@ msgstr ""
 msgid "warn: --auth but no passwords yet: set one with  openpnid passwd CODE --admin  (nobody can log in)"
 msgstr ""
 
-#: openpnid/__main__.py:753
+#: openpnid/__main__.py:754
 #, python-brace-format
 msgid "warn: letterhead background {file} not found — the datasheets have header and footer text only"
 msgstr ""
@@ -13975,17 +13972,17 @@ msgstr ""
 msgid "warn: serving {host} without --auth: anybody on the network can change the projects"
 msgstr ""
 
-#: openpnid/__main__.py:500
+#: openpnid/__main__.py:501
 #, python-brace-format
 msgid "warn: this project is open in the dashboard on the computer {host} ({user}, since {since}): close it there and wait for the synchronisation, or one of the two databases will overwrite the other"
 msgstr ""
 
-#: openpnid/__main__.py:107 openpnid/__main__.py:619 openpnid/__main__.py:648 openpnid/__main__.py:1020 openpnid/__main__.py:1047 openpnid/__main__.py:1050 openpnid/__main__.py:1052 openpnid/__main__.py:1054 openpnid/__main__.py:1058 openpnid/__main__.py:1043 openpnid/__main__.py:1158 openpnid/__main__.py:1014 openpnid/__main__.py:1117 openpnid/__main__.py:1131 openpnid/__main__.py:1150 openpnid/__main__.py:1140 openpnid/webui/server.py:4958 openpnid/webui/server.py:4975 openpnid/webui/server.py:4970 openpnid/webui/server.py:4992 openpnid/webui/server.py:4986
+#: openpnid/__main__.py:107 openpnid/__main__.py:620 openpnid/__main__.py:649 openpnid/__main__.py:1021 openpnid/__main__.py:1048 openpnid/__main__.py:1051 openpnid/__main__.py:1053 openpnid/__main__.py:1055 openpnid/__main__.py:1059 openpnid/__main__.py:1044 openpnid/__main__.py:1159 openpnid/__main__.py:1015 openpnid/__main__.py:1118 openpnid/__main__.py:1132 openpnid/__main__.py:1151 openpnid/__main__.py:1141 openpnid/webui/server.py:4958 openpnid/webui/server.py:4975 openpnid/webui/server.py:4970 openpnid/webui/server.py:4992 openpnid/webui/server.py:4986
 #, python-brace-format
 msgid "warn: {message}"
 msgstr ""
 
-#: openpnid/__main__.py:606 openpnid/__main__.py:674
+#: openpnid/__main__.py:607 openpnid/__main__.py:675
 #, python-brace-format
 msgid "warn: {msg}"
 msgstr ""
@@ -14001,6 +13998,10 @@ msgstr ""
 
 #: openpnid/webui/server.py:2630 openpnid/webui/server.py:3431 openpnid/webui/server.py:1520 openpnid/webui/status_tab.py:63
 msgid "what"
+msgstr ""
+
+#: openpnid/ops/cli.py:42
+msgid "what an AI asked and a person has to approve"
 msgstr ""
 
 #: openpnid/webui/assistant_strip.py:175
@@ -14061,6 +14062,10 @@ msgstr ""
 
 #: openpnid/webui/design_rules_page.py:81
 msgid "where it comes from"
+msgstr ""
+
+#: openpnid/ops/cli.py:34
+msgid "where the project stands, as JSON (counts, what is missing, requests waiting)"
 msgstr ""
 
 #: openpnid/webui/server.py:880 openpnid/webui/server.py:3777
@@ -14128,7 +14133,7 @@ msgstr ""
 msgid "words: code, name, maker, model, stock code, supplier code, values"
 msgstr ""
 
-#: openpnid/ods_export.py:665 openpnid/ods_export.py:899
+#: openpnid/ods_export.py:666 openpnid/ods_export.py:902
 msgid "work in progress"
 msgstr ""
 
@@ -14205,7 +14210,7 @@ msgstr ""
 msgid "written here"
 msgstr ""
 
-#: openpnid/__main__.py:641 openpnid/__main__.py:1115 openpnid/__main__.py:1129 openpnid/__main__.py:1148 openpnid/__main__.py:1138 openpnid/ops/roles.py:220 openpnid/ops/roles.py:281 openpnid/webui/parts_page.py:674 openpnid/webui/server.py:4958 openpnid/webui/server.py:4975 openpnid/webui/server.py:4970 openpnid/webui/server.py:4986
+#: openpnid/__main__.py:642 openpnid/__main__.py:1116 openpnid/__main__.py:1130 openpnid/__main__.py:1149 openpnid/__main__.py:1139 openpnid/ops/roles.py:220 openpnid/ops/roles.py:281 openpnid/webui/parts_page.py:674 openpnid/webui/server.py:4958 openpnid/webui/server.py:4975 openpnid/webui/server.py:4970 openpnid/webui/server.py:4986
 #, python-brace-format
 msgid "written: {file}"
 msgstr ""
@@ -14214,7 +14219,7 @@ msgstr ""
 msgid "wrong user or password"
 msgstr ""
 
-#: openpnid/ods_export.py:690 openpnid/ods_export.py:578 openpnid/ops/cli.py:204 openpnid/parts_ods.py:39 openpnid/parts_ods.py:134 openpnid/parts_ods.py:110 openpnid/webui/parts_page.py:345 openpnid/webui/server.py:1239
+#: openpnid/ods_export.py:691 openpnid/ods_export.py:581 openpnid/ops/cli.py:204 openpnid/parts_ods.py:39 openpnid/parts_ods.py:134 openpnid/parts_ods.py:110 openpnid/webui/parts_page.py:345 openpnid/webui/server.py:1239
 msgid "yes"
 msgstr ""
 
@@ -14405,7 +14410,7 @@ msgstr ""
 msgid "{equipment} already has a {cls} named '{name}'"
 msgstr ""
 
-#: openpnid/__main__.py:627 openpnid/webui/server.py:3499
+#: openpnid/__main__.py:628 openpnid/webui/server.py:3499
 #, python-brace-format
 msgid "{equipment} equipment, {inline} in-line objects, {instruments} instruments, {lines} lines, {terminals} off-page ends"
 msgstr ""
@@ -14505,7 +14510,7 @@ msgstr ""
 msgid "{file}: cannot be read (not JSON?) — left out of the catalog"
 msgstr ""
 
-#: openpnid/__main__.py:1172
+#: openpnid/__main__.py:1173
 #, python-brace-format
 msgid "{file}: drawing data replaced by the database data:"
 msgstr ""
@@ -15165,7 +15170,7 @@ msgstr ""
 msgid "{name} (copy)"
 msgstr ""
 
-#: openpnid/ods_export.py:200
+#: openpnid/ods_export.py:202
 #, python-brace-format
 msgid "{name} (opt.)"
 msgstr ""
@@ -15540,7 +15545,7 @@ msgstr ""
 msgid "{n} control row(s) (setpoints, alarms, thresholds…)"
 msgstr ""
 
-#: openpnid/__main__.py:1141 openpnid/webui/server.py:4971
+#: openpnid/__main__.py:1142 openpnid/webui/server.py:4971
 #, python-brace-format
 msgid "{n} control row(s) and {m} line(s) written on the new tags — Load the control model and the piping model"
 msgstr ""
@@ -15630,7 +15635,7 @@ msgstr ""
 msgid "{n} free"
 msgstr ""
 
-#: openpnid/__main__.py:580
+#: openpnid/__main__.py:581
 #, python-brace-format
 msgid "{n} group(s) of identical items (same as): quantity on the master — v_equipment_group, v_same_as"
 msgstr ""
@@ -15670,7 +15675,7 @@ msgstr ""
 msgid "{n} line end(s)"
 msgstr ""
 
-#: openpnid/__main__.py:1033
+#: openpnid/__main__.py:1034
 #, python-brace-format
 msgid "{n} line segment(s) drawn by hand are lines of the piping model now: hand edges replaced, waypoints kept"
 msgstr ""
@@ -15690,7 +15695,7 @@ msgstr ""
 msgid "{n} line(s) of the typical"
 msgstr ""
 
-#: openpnid/__main__.py:1026
+#: openpnid/__main__.py:1027
 #, python-brace-format
 msgid "{n} line(s) waiting for the parking, not drawn: {lines} — each is drawn when all its ends are out of the parking"
 msgstr ""
@@ -15700,7 +15705,7 @@ msgstr ""
 msgid "{n} line(s) with missing data ({sample}) — see view v_line_missing"
 msgstr ""
 
-#: openpnid/__main__.py:649
+#: openpnid/__main__.py:650
 #, python-brace-format
 msgid "{n} line(s) written to {file} — Load the piping model, then check"
 msgstr ""
@@ -15715,7 +15720,7 @@ msgstr ""
 msgid "{n} lines; the numbers and the suggested values are written by Load"
 msgstr ""
 
-#: openpnid/__main__.py:1029
+#: openpnid/__main__.py:1030
 #, python-brace-format
 msgid "{n} link(s) of the drive trains (machine - motor - VSD); {moved} motor(s) / VSD(s) put next to what they drive"
 msgstr ""
@@ -15725,7 +15730,7 @@ msgstr ""
 msgid "{n} loop(s) and {m} actuating system(s) read: the bubbles are imported, the loop wiring (pv, outputs) is to redo in the PFD model"
 msgstr ""
 
-#: openpnid/__main__.py:1180
+#: openpnid/__main__.py:1181
 #, python-brace-format
 msgid "{n} new block(s) had no position: placed in a row below the drawing — move them in draw.io, the place is kept"
 msgstr ""
@@ -15735,12 +15740,12 @@ msgstr ""
 msgid "{n} new entr(ies) in the catalog: {list}"
 msgstr ""
 
-#: openpnid/__main__.py:1023
+#: openpnid/__main__.py:1024
 #, python-brace-format
 msgid "{n} new equipment in the parking with their objects ({tags}): drag each one to its place in draw.io (the body is enough), save, then Generate again — its lines are drawn then"
 msgstr ""
 
-#: openpnid/__main__.py:1018
+#: openpnid/__main__.py:1019
 #, python-brace-format
 msgid "{n} new object(s) placed where they belong: on their line, next to what carries them, out of the nozzle they are connected to"
 msgstr ""
@@ -15760,7 +15765,7 @@ msgstr ""
 msgid "{n} object(s) could come from your parts catalog ({sure} sure, {probable} probable)."
 msgstr ""
 
-#: openpnid/__main__.py:1020
+#: openpnid/__main__.py:1021
 #, python-brace-format
 msgid "{n} object(s) in the parking of the sheet, their lines not drawn: move them where they belong, then Generate — {tags}"
 msgstr ""
@@ -15910,7 +15915,7 @@ msgstr ""
 msgid "{n} stream(s) with their values"
 msgstr ""
 
-#: openpnid/__main__.py:617
+#: openpnid/__main__.py:618
 #, python-brace-format
 msgid "{n} structural problem(s): {first}"
 msgstr ""
@@ -15925,7 +15930,7 @@ msgstr ""
 msgid "{n} tagged item(s) of the PFD model without their tag yet: Load the PFD model"
 msgstr ""
 
-#: openpnid/ods_export.py:1103
+#: openpnid/ods_export.py:1106
 #, python-brace-format
 msgid "{n} terms: no truth table (max {max})"
 msgstr ""
@@ -17010,7 +17015,7 @@ msgstr ""
 msgid "{tag}: {what} of the equipment not read"
 msgstr ""
 
-#: openpnid/__main__.py:1031
+#: openpnid/__main__.py:1032
 #, python-brace-format
 msgid "{taps} tap(s) of the lines and {mounts} mounted object(s) joined to what carries them — drag a tap along its line"
 msgstr ""
@@ -17070,7 +17075,7 @@ msgstr ""
 msgid "{unit} — not in the table of the units"
 msgstr ""
 
-#: openpnid/__main__.py:449
+#: openpnid/__main__.py:450
 #, python-brace-format
 msgid "{user} has no password"
 msgstr ""

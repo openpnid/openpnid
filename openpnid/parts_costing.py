@@ -20,7 +20,7 @@ import html
 from .i18n import _
 
 E = html.escape
-SITE = "https://www.15p.solutions/openpnid/"
+SITE = "https://openpnid.org"
 WHAT = {
     "bom": ("Bill of materials", "Quote", "Spare parts list"),
     "prices": ("Prices per supplier", "Price history", "Supplier comparison"),

@@ -1,9 +1,9 @@
 """ODF text (.odt) exports, no external libraries (0.11.12).
 
 OdtDoc          a small document builder: headings, paragraphs, tables, page breaks -> .odt with A4 portrait pages,
-                the 15P letterhead as page header / footer text and, when the project has one, a **letterhead image**
+                the letterhead as page header / footer text (0.15.117: the project's) and, when the project has one, a **letterhead image**
                 as the background of the first page of every datasheet (project.json › "letterhead": {"background":
-                "01_documents/letterhead.png", "header": "…", "footer": "…"}; the texts default to the 15P ones).
+                "01_documents/letterhead.png", "header": "…", "footer": "…"}; texts: settings.letterhead_default).
 DatasheetODT    the datasheets by group, from the same content as DatasheetODS (ods_export.datasheet_content):
                 one chapter per item to buy, each starting on a new (letterhead) page.
 
@@ -17,8 +17,6 @@ from xml.sax.saxutils import escape
 from .db import ProjectDB
 from .i18n import doc_lang, for_lang
 
-LETTERHEAD_HEADER = "www.15p.solutions – info@15p.solutions – +39 335 5636 205"
-LETTERHEAD_FOOTER = "15P solutions – via Palladio 3 - 35020 Maserà di Padova - Italy – VAT 05699940283"
 
 NS = ('xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" '
       'xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" '
@@ -27,12 +25,15 @@ NS = ('xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:sty
       'xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0" office:version="1.3"')
 
 
-def letterhead(config: dict, root: Path) -> dict:
-    """{'header', 'footer', 'background': Path | None} from project.json › letterhead (texts default to the 15P ones)."""
+def letterhead(config: dict, root: Path | None) -> dict:
+    """{'header', 'footer', 'background': Path | None} from project.json › letterhead; the texts default to the 15P ones in a
+    project of before 0.15.86, to the contacts and the company of the title block in a new one (0.15.117, settings.letterhead_default)."""
+    from .settings import letterhead_default
     lh = config.get("letterhead") or {}
+    default = letterhead_default(config)
     bg = lh.get("background")
-    path = (root / bg) if bg else None
-    return {"header": lh.get("header") or LETTERHEAD_HEADER, "footer": lh.get("footer") or LETTERHEAD_FOOTER,
+    path = (root / bg) if bg and root is not None else None
+    return {"header": lh.get("header") or default["header"], "footer": lh.get("footer") or default["footer"],
             "background": path if path and path.exists() else None, "background_missing": bg if path and not path.exists() else None}
 
 

@@ -48,7 +48,7 @@ The limits of an assistant (it proposes and never confirms, it never chooses a t
 ## Drawings, systems, the rest
 
 - **draw.io desktop** draws the PDF and the SVG of every drawing. Without it the `.drawio` files are written and open in draw.io (desktop or web), but the dashboard has no pictures of the sheets and no PDF ([Installation](help:installation)).
-- **Windows** is covered by the automatic tests; a first installation on a real office PC is still pending ([Installation](help:installation)).
+- **Windows** is covered by the automatic tests and installed with `install-windows.bat`; the export of the drawings through draw.io desktop is tested automatically on Linux only ([Installation](help:installation)).
 - **DEXPI**: DEXPI 1.3 (Proteus) is written and read; DEXPI 2.0.1 is read only, and from it the loops and interlocks come as notes (the wiring is done by hand), a safety valve in the pipe or a valve closed by a cap is not connected ([DEXPI](help:dexpi)).
 - Without draw.io desktop the tab Drawings has no picture of a drawing: it offers the `.drawio` file to open in draw.io. The program reaches nothing on the internet.
 - Some things of the P&ID are still simple: rotations are not kept (use Flip), a new object with no place found goes to the parking ([How OpenPnID behaves](help:how-it-behaves#when-something-goes-wrong)).

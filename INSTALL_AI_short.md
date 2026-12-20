@@ -55,7 +55,7 @@ py -m venv $HOME\.venvs\openpnid
 & $HOME\.venvs\openpnid\Scripts\python.exe -m pip install -e .
 [Environment]::SetEnvironmentVariable("Path", [Environment]::GetEnvironmentVariable("Path", "User") + ";$HOME\.venvs\openpnid\Scripts", "User")
 ```
-Then a **new** PowerShell window and steps 6–8. Tested by the automatic tests; a real PC is still pending: report problems
+Then a **new** PowerShell window and steps 6–8. Tested by the automatic tests and on a real PC: report problems
 at `https://github.com/openpnid/openpnid/issues`.
 
 ## If something goes wrong

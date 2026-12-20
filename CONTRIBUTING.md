@@ -36,4 +36,4 @@ The [Code of Conduct](CODE_OF_CONDUCT.md) applies everywhere in the project.
 
 ## Contact
 
-info@15p.solutions — [15p.solutions/openpnid](https://www.15p.solutions/openpnid/).
+info@15p.solutions — [openpnid.org](https://openpnid.org).

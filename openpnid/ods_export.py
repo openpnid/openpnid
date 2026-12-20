@@ -68,10 +68,12 @@ class OdsBook:
 
     PORTRAIT = False                 # 0.11.9: a book may ask for A4 portrait and its own page header / footer
     HEADER = None                    # None = the sheet name
-    FOOTER = None                    # None = "15P solutions – page / count"
+    FOOTER = None                    # None = "<company> – page / count" (0.15.117: the company of the project, settings.letterhead_default)
 
     def _styles(self) -> str:
-        return _styles(self.PORTRAIT, self.HEADER, self.FOOTER)
+        from .settings import letterhead_default
+        company = letterhead_default(self.db.config)["company"] if self.db is not None else ""
+        return _styles(self.PORTRAIT, self.HEADER, self.FOOTER, company)
 
     def write(self, path: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -427,9 +429,9 @@ def _content(book: OdsBook, sheets: list[Sheet]) -> str:  # noqa: C901
 </office:document-content>"""
 
 
-def _styles(portrait: bool = False, header: str | None = None, footer: str | None = None) -> str:
-    """Page: A4 landscape, 1.5 cm margins, fit to one page wide; header = sheet name, footer = page.
-    0.11.9: portrait (A4, 2 cm margins — the 15P letterhead) and custom header / footer texts (two lines with \\n)."""
+def _styles(portrait: bool = False, header: str | None = None, footer: str | None = None, company: str = "") -> str:
+    """Page: A4 landscape, 1.5 cm margins, fit to one page wide; header = sheet name, footer = company and page.
+    0.11.9: portrait (A4, 2 cm margins — the datasheets) and custom header / footer texts (two lines with \\n)."""
     if portrait:
         layout = ('fo:page-width="21cm" fo:page-height="29.7cm" style:print-orientation="portrait" '
                   'fo:margin-top="2cm" fo:margin-bottom="2cm" fo:margin-left="2cm" fo:margin-right="2cm"')
@@ -438,7 +440,8 @@ def _styles(portrait: bool = False, header: str | None = None, footer: str | Non
                   'fo:margin-top="1.5cm" fo:margin-bottom="1.5cm" fo:margin-left="1.5cm" fo:margin-right="1.5cm"')
     head = ("<text:p><text:sheet-name>???</text:sheet-name></text:p>" if header is None else
             "".join(f"<text:p>{escape(ln)}</text:p>" for ln in header.split("\n")))
-    foot = ("<text:p>15P solutions – <text:page-number>1</text:page-number> / <text:page-count>1</text:page-count></text:p>" if footer is None else
+    pages = "<text:page-number>1</text:page-number> / <text:page-count>1</text:page-count>"
+    foot = (f"<text:p>{escape(company) + ' – ' if company else ''}{pages}</text:p>" if footer is None else
             "".join(f"<text:p>{escape(ln)}</text:p>" for ln in footer.split("\n")) + "<text:p><text:page-number>1</text:page-number> / <text:page-count>1</text:page-count></text:p>")
     return f"""<?xml version="1.0" encoding="UTF-8"?>
 <office:document-styles xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0"
@@ -499,13 +502,13 @@ VIEW_DOC = {        # English = source text of the catalog (ct("view", name, …
     "v_loop_missing": "Completeness: controllers without loop, PV or outputs with an incompatible behaviour",
     "v_interlock": "Interlocks: target, kind (permission / interlock / trip / absolute), safe state, reset, logic rebuilt as text",
     "v_interlock_term": "Interlock terms: one row per term (alarm, threshold, switch, on/off state, plant state, other interlock), NEG, OR group",
-    "v_cause_effect": "Cause & effect: one row per (cause, target) with the interlock, its kind, the NEG flag and (0.11.12) the function of the cause in words — switch function, alarm type and value, threshold condition",
+    "v_cause_effect": "Cause & effect: one row per (cause, target) with the interlock, its kind, the NEG flag and the function of the cause in words — switch function, alarm type and value, threshold condition",
     "v_interlock_missing": "Completeness: interlockable objects (active devices, loops) without any interlock",
     "v_drive_train": "Drive train: one row per machine with its motor (rated power, supply) and the motor's VSD (relation drives)",
     "v_same_as": "Same as: one row per group of identical items — master, quantity, all the tags (one datasheet), copies with linked control rows",
     "v_equipment_group": "Equipment groups: one row per item to buy — master or standalone item — with quantity and every tag (same as copies included)",
-    "v_nozzle_list": "Nozzle list (0.11.12): every nozzle of an active item with its attributes and the line it is on (number, service, DN, pipe class, other end); rank, the object it carries and, for a mounted object, what it is on (0.13.2)",
-    "v_connection_row": "Signal and power connections (0.11.11): from, to, type, cable — components of items and channels of control / electrical terminals",
+    "v_nozzle_list": "Nozzle list: every nozzle of an active item with its attributes and the line it is on (number, service, DN, pipe class, other end); rank, the object it carries and, for a mounted object, what it is on",
+    "v_connection_row": "Signal and power connections: from, to, type, cable — components of items and channels of control / electrical terminals",
     "v_io": "I/O list: every signal connected to a PLC — tag, component, AI / AO / DI / DO, type, PLC, channel, alarms of the item",
     "v_power": "Power list: every electrical connection — consumer, board, feeder, type, cable, power and voltage from the attributes",
     "v_connection": "Every component with its other end: nozzles -> lines, shafts -> drive train, signals / power -> connections",
@@ -520,8 +523,8 @@ VIEW_DOC = {        # English = source text of the catalog (ct("view", name, …
     "v_line_list": "The line list: one row per active line with the values of its master case",
     "v_line_missing": "Lines that lack service, class, DN (or a DN not in the class) or the design conditions",
     "v_nozzle_unconnected": "Main in / out nozzles of active objects with neither a line nor a mounted object: lines still to draw",
-    "v_tap": "Taps of the lines (0.13.0): place along the line, the object each carries, the size and connection that object brings",
-    "v_mounted": "Mounted objects (0.13.0): every object carried by a nozzle of another object or by a tap of a line, with the connection of both sides",
+    "v_tap": "Taps of the lines: place along the line, the object each carries, the size and connection that object brings",
+    "v_mounted": "Mounted objects: every object carried by a nozzle of another object or by a tap of a line, with the connection of both sides",
     "v_unmounted": "Objects made to be mounted (instruments, caps) that are on no nozzle, no tap and no line yet",
     "v_inline_item": "In-line objects (valves, in-line instruments) with the line they belong to and its DN / class",
     "v_network": "Networks: the lines connected through tees, reducers and in-line objects (number = the smallest line of the network)",
@@ -629,8 +632,6 @@ class EquipmentListODS(OdsBook):
         return [acc]
 
 
-LETTERHEAD_HEADER = "www.15p.solutions – info@15p.solutions – +39 335 5636 205"
-LETTERHEAD_FOOTER = "15P solutions – via Palladio 3 - 35020 Maserà di Padova - Italy – VAT 05699940283"
 
 
 def _fmt(v) -> str:
@@ -708,19 +709,21 @@ def datasheet_content(db: ProjectDB, tags: list[str] | None = None) -> dict:
 
 
 class DatasheetODS(OdsBook):
-    """Datasheets by group (0.11.9): A4 portrait with the 15P letterhead in the page header and footer; sheet 'Index' + one
+    """Datasheets by group (0.11.9): A4 portrait with the letterhead of the project in the page header and footer (0.15.117:
+    odt_export.letterhead, the same texts as the text document); sheet 'Index' + one
     sheet per item to buy (a master with its same-as copies, or a standalone item; the functional fittings left out).
     Each sheet: project block, identification (tags, quantity, class, service, equipment, unit, maker / model), the
     attributes of the master (value, uom, status, target / min / max, source), its components (nozzles, shaft, signals…)
     with their attributes, and its setpoints, alarms and thresholds per state — what a request for quotation describes once.
     `tags` restricts to some groups. The content comes from datasheet_content(), shared with DatasheetODT (0.11.12)."""
     PORTRAIT = True
-    HEADER = LETTERHEAD_HEADER
-    FOOTER = LETTERHEAD_FOOTER
 
     def __init__(self, db: ProjectDB, tags: list[str] | None = None):
         super().__init__(db)
         self.only = list(tags or [])
+        from .odt_export import letterhead
+        lh = letterhead(db.config, db.root)
+        self.HEADER, self.FOOTER = lh["header"], lh["footer"]
 
     @staticmethod
     def _sheet_name(tag: str, used: set) -> str:

@@ -92,7 +92,8 @@ The piping model also holds the **sheets of the P&ID** ([P&ID](help:pid#sheets))
 | `project.revision` | revision of the project: REV of the title blocks and lists (default `0`) |
 | `drawings.sheet_format` | format of the new sheets of the P&ID (default `A3`) |
 | `drawings.caps` | how the caps are drawn in the P&ID: `hidden` (default: not drawn, the nozzle marked closed) or `symbol` (drawn, without a tag) |
-| `drawings.title_block.{doc_status,legal_owner,company,company_2,contacts,owner_note}` | the title block of the project (missing: the 15P one) |
+| `drawings.title_block.{doc_status,legal_owner,company,company_2,contacts,owner_note}` | the title block of the project (what is missing: empty in a project made by `new`, the 15P one in a project of older versions) |
+| `letterhead.{header,footer,background}` | page header and footer of the datasheets and a picture for their first page (missing: the contacts and the company of the title block) |
 | `toolchain.auto_snapshot` | a snapshot before every Load (default off) |
 | `toolchain.db` | database name (a bare name: in the data folder of each computer) |
 | `toolchain.models.{bfd,pfd,bal,ctrl,team,piping}` | model files, when not at the default place |

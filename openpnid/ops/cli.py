@@ -23,30 +23,30 @@ PARTS_ACTIONS = {"catalogs": "parts_catalogs", "tree": "parts_tree", "search": "
 
 
 def add_parsers(sub) -> None:
-    o = sub.add_parser("ops", help=_("0.14: the operations of the project (what the dashboard, a script or an AI can ask), with their parameters"))
+    o = sub.add_parser("ops", help=_("the operations of the project (what the dashboard, a script or an AI can ask), with their parameters"))
     o.add_argument("--json", action="store_true", help=_("as data"))
-    d = sub.add_parser("do", help=_("0.14: run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON"))
+    d = sub.add_parser("do", help=_("run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON"))
     d.add_argument("operation")
     d.add_argument("params", nargs="*", help=_("key=value (a value that is JSON is read as JSON)"))
     d.add_argument("--json", dest="json_params", help=_("the parameters as one JSON object"))
     d.add_argument("--preview", action="store_true", help=_("say what would happen, change nothing"))
     d.add_argument("--actor", help=_("who asks: a user code, or ai:<name> for an AI (default: OPENPNID_ACTOR, else the current user)"))
-    sub.add_parser("status", help=_("0.14: where the project stands, as JSON (counts, what is missing, requests waiting)"))
-    ds = sub.add_parser("describe", help=_("0.14: everything about one tagged item, as JSON"))
+    sub.add_parser("status", help=_("where the project stands, as JSON (counts, what is missing, requests waiting)"))
+    ds = sub.add_parser("describe", help=_("everything about one tagged item, as JSON"))
     ds.add_argument("tag")
     rv = sub.add_parser("review", help=_("the review of the P&ID against the design rules (design_rules.json, three levels): observations, nothing is changed"))
     rv.add_argument("--json", action="store_true", help=_("as data"))
     rv.add_argument("--rule", help=_("only this rule"))
     rv.add_argument("--unit", help=_("only this unit (cell + unit)"))
     rv.add_argument("--rules", action="store_true", help=_("list the rules"))
-    sub.add_parser("requests", help=_("0.14: what an AI asked and a person has to approve"))
-    ap = sub.add_parser("approve", help=_("0.14: approve a request of an AI — it is carried out (asks for confirmation on the terminal)"))
+    sub.add_parser("requests", help=_("what an AI asked and a person has to approve"))
+    ap = sub.add_parser("approve", help=_("approve a request of an AI — it is carried out (asks for confirmation on the terminal)"))
     ap.add_argument("request", type=int)
-    rj = sub.add_parser("reject", help=_("0.14: reject a request of an AI"))
+    rj = sub.add_parser("reject", help=_("reject a request of an AI"))
     rj.add_argument("request", type=int)
-    mc = sub.add_parser("mcp", help=_("0.14: the operations as tools for an AI (Model Context Protocol on standard input / output)"))
+    mc = sub.add_parser("mcp", help=_("the operations as tools for an AI (Model Context Protocol on standard input / output)"))
     mc.add_argument("--actor", help=_("name of the AI in the audit trail (default: ai:<name of the client>)"))
-    pa = sub.add_parser("parts", help=_("0.15.66: the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; "
+    pa = sub.add_parser("parts", help=_("the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; "
                                         "the actions are the operations of the group parts, the result is JSON"))
     pa.add_argument("action", help=_("catalogs, tree, search, show, suppliers, fields, new-catalog, group, add, edit, duplicate, obsolete, delete, "
                                      "restore, supplier, supplier-row, spare, field, match-keys, start-class"))
@@ -54,7 +54,7 @@ def add_parsers(sub) -> None:
     pa.add_argument("--json", dest="json_params", help=_("the parameters as one JSON object"))
     pa.add_argument("--preview", action="store_true", help=_("say what would happen, change nothing"))
     pa.add_argument("--actor", help=_("who asks: a user code, or ai:<name> for an AI"))
-    ag = sub.add_parser("ai-guide", help=_("0.14: the guide to give to an AI so that it can use this OpenPnID (generated from the operations)"))
+    ag = sub.add_parser("ai-guide", help=_("the guide to give to an AI so that it can use this OpenPnID (generated from the operations)"))
     ag.add_argument("--out", help=_("write it to this file"))
 
 

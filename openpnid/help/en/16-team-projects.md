@@ -181,7 +181,8 @@ KiCad project is: **only the files of the project travel**.
   equipment, the `number` of every line, what was retired (`retired`, `retired_lines`) and the counters (`tag_counters`, `line_next`) — so a database built from them
   has the same tags on every computer.
 - **First opening on a computer**: the dashboard builds the database by itself (init and Load of every model) and says so at
-  the top of the page. A database of an older version found next to `project.json` is copied to the data folder (the original is kept
+  the top of the page. On the command line, `openpnid init` and `openpnid load` of each model file come first: another command typed
+  before ends with `ERROR: the database of this project is not built on this computer …`. A database of an older version found next to `project.json` is copied to the data folder (the original is kept
   there too, as `….from-project-folder.db`), and its tags are written into the model files at once. If the model files do not record the tags yet (a project of before 0.12.5 whose
   database is on the other computer), the dashboard does not build anything and says so: open the project first on the
   computer that has its database, wait for the synchronisation, then open it here. `openpnid load` of such a PFD model into a
@@ -221,7 +222,7 @@ The file is created by `new` and kept by the toolchain. Its settings are changed
 | `project.revision` | the revision of the project: REV of the title blocks and of the lists (`0` when missing) |
 | `drawings.sheet_format` | format of the new sheets of the P&ID (`A3` when missing) |
 | `drawings.caps` | the caps in the P&ID: `hidden` (when missing: not drawn, the nozzle marked closed) or `symbol` |
-| `drawings.title_block` | the title block of the project: `doc_status`, `legal_owner`, `company`, `company_2`, `contacts` (three lines), `owner_note`; what is missing is the 15P one |
+| `drawings.title_block` | the title block of the project: `doc_status`, `legal_owner`, `company`, `company_2`, `contacts` (three lines), `owner_note`; what is missing is empty in a project made by `openpnid new`, the 15P one in a project of older versions |
 | `toolchain.auto_snapshot` | a snapshot before every Load (`false` when missing) |
 | `toolchain.pipe_class_library` | an extra folder of pipe classes |
 | `paths.*` | the folders of the standard tree and the output folders (`bfd`, `pfd`, `pid`, `ctrl`, `stream_list`, `utility_list`, `db_export`, `interlock_list`, `gantt`…); the commands fall back on the standard names when a key is missing |

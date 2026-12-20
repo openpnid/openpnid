@@ -20,30 +20,30 @@ Global option: `--root PATH` / `--project PATH` = the project folder (default: `
 | [`init`](#init) | create or upgrade the project database |
 | [`load`](#load) | load a model file (BFD, PFD, BAL, CTRL, TEAM or PIPING) into the database |
 | [`check`](#check) | consistency checks |
-| [`ops`](#ops) | 0.14: the operations of the project (what the dashboard, a script or an AI can ask), with their parameters |
-| [`do`](#do) | 0.14: run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON |
-| [`status`](#status) | 0.14: where the project stands, as JSON (counts, what is missing, requests waiting) |
-| [`describe`](#describe) | 0.14: everything about one tagged item, as JSON |
+| [`ops`](#ops) | the operations of the project (what the dashboard, a script or an AI can ask), with their parameters |
+| [`do`](#do) | run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON |
+| [`status`](#status) | where the project stands, as JSON (counts, what is missing, requests waiting) |
+| [`describe`](#describe) | everything about one tagged item, as JSON |
 | [`review`](#review) | the review of the P&ID against the design rules (design_rules.json, three levels): observations, nothing is changed |
-| [`requests`](#requests) | 0.14: what an AI asked and a person has to approve |
-| [`approve`](#approve) | 0.14: approve a request of an AI — it is carried out (asks for confirmation on the terminal) |
-| [`reject`](#reject) | 0.14: reject a request of an AI |
-| [`mcp`](#mcp) | 0.14: the operations as tools for an AI (Model Context Protocol on standard input / output) |
-| [`parts`](#parts) | 0.15.66: the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON |
-| [`ai-guide`](#ai-guide) | 0.14: the guide to give to an AI so that it can use this OpenPnID (generated from the operations) |
+| [`requests`](#requests) | what an AI asked and a person has to approve |
+| [`approve`](#approve) | approve a request of an AI — it is carried out (asks for confirmation on the terminal) |
+| [`reject`](#reject) | reject a request of an AI |
+| [`mcp`](#mcp) | the operations as tools for an AI (Model Context Protocol on standard input / output) |
+| [`parts`](#parts) | the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON |
+| [`ai-guide`](#ai-guide) | the guide to give to an AI so that it can use this OpenPnID (generated from the operations) |
 | [`verify`](#verify) | rebuild the database from the model files in a temporary folder and compare tags, equipment ids and line numbers with this one |
 | [`tags`](#tags) | equipment list: 15P tags, groups, models, attributes |
 | [`rfq`](#rfq) | RFQ package of one group: datasheet .odt/.ods/.pdf, nozzle list, P&ID pages, README — 05_procurement/rfq/<code>-RFQ-<tag>/ |
 | [`dexpi`](#dexpi) | DEXPI P&IDs (Proteus XML 4.1, DEXPI 1.3) — one file per P&ID sheet in 03_schematics/dexpi; --plant: one file |
-| [`import-items`](#import-items) | tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes (0.15) |
+| [`import-items`](#import-items) | tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes |
 | [`motors`](#motors) | motor list: every motor and drive with the machine it drives and its electrical data — printed, or .ods with --ods |
 | [`nozzles`](#nozzles) | nozzle list: every nozzle with its line — printed, or .ods with --ods |
 | [`safety`](#safety) | safety parameters: the values marked as safety requirements and the safety keys of the catalog — printed, or .ods with --ods |
 | [`tieins`](#tieins) | tie-in list: the ports of the instances of the typicals and what joins them — printed, or .ods with --ods |
 | [`io`](#io) | I/O list: signals to the PLC, power connections, cables — printed, or .ods with --ods |
-| [`datasheets`](#datasheets) | datasheets by group: one sheet per item to buy, 15P letterhead — 04_lists/datasheets/<code>-DS-001.ods |
-| [`lines`](#lines) | line list (0.11): the lines of the piping model with their values on the master case |
-| [`pipeclass`](#pipeclass) | pipe classes (0.11): list the library and the project's classes, import library classes into the project |
+| [`datasheets`](#datasheets) | datasheets by group: one sheet per item to buy, on the letterhead of the project — 04_lists/datasheets/<code>-DS-001.ods |
+| [`lines`](#lines) | line list: the lines of the piping model with their values on the master case |
+| [`pipeclass`](#pipeclass) | pipe classes: list the library and the project's classes, import library classes into the project |
 | [`utilities`](#utilities) | utility demand per case and sizing load |
 | [`gantt`](#gantt) | PDP Gantt for ProjectLibre (MS Project XML) into 00_management/gantt |
 | [`streams`](#streams) | recorded stream values per operating case (PFD streams) |
@@ -98,11 +98,11 @@ openpnid check [-h] [--json]
 
 | Option | Meaning |
 |---|---|
-| `--json` | 0.14: the issues as data (severity, message, the tags and lines named), in English |
+| `--json` | the issues as data (severity, message, the tags and lines named), in English |
 
 ## ops
 
-0.14: the operations of the project (what the dashboard, a script or an AI can ask), with their parameters
+the operations of the project (what the dashboard, a script or an AI can ask), with their parameters
 
 ```
 openpnid ops [-h] [--json]
@@ -114,7 +114,7 @@ openpnid ops [-h] [--json]
 
 ## do
 
-0.14: run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON
+run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON
 
 ```
 openpnid do [-h] [--json JSON_PARAMS] [--preview] [--actor ACTOR]
@@ -131,7 +131,7 @@ openpnid do [-h] [--json JSON_PARAMS] [--preview] [--actor ACTOR]
 
 ## status
 
-0.14: where the project stands, as JSON (counts, what is missing, requests waiting)
+where the project stands, as JSON (counts, what is missing, requests waiting)
 
 ```
 openpnid status [-h]
@@ -139,7 +139,7 @@ openpnid status [-h]
 
 ## describe
 
-0.14: everything about one tagged item, as JSON
+everything about one tagged item, as JSON
 
 ```
 openpnid describe [-h] tag
@@ -166,7 +166,7 @@ openpnid review [-h] [--json] [--rule RULE] [--unit UNIT] [--rules]
 
 ## requests
 
-0.14: what an AI asked and a person has to approve
+what an AI asked and a person has to approve
 
 ```
 openpnid requests [-h]
@@ -174,7 +174,7 @@ openpnid requests [-h]
 
 ## approve
 
-0.14: approve a request of an AI — it is carried out (asks for confirmation on the terminal)
+approve a request of an AI — it is carried out (asks for confirmation on the terminal)
 
 ```
 openpnid approve [-h] request
@@ -186,7 +186,7 @@ openpnid approve [-h] request
 
 ## reject
 
-0.14: reject a request of an AI
+reject a request of an AI
 
 ```
 openpnid reject [-h] request
@@ -198,7 +198,7 @@ openpnid reject [-h] request
 
 ## mcp
 
-0.14: the operations as tools for an AI (Model Context Protocol on standard input / output)
+the operations as tools for an AI (Model Context Protocol on standard input / output)
 
 ```
 openpnid mcp [-h] [--actor ACTOR]
@@ -210,7 +210,7 @@ openpnid mcp [-h] [--actor ACTOR]
 
 ## parts
 
-0.15.66: the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON
+the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON
 
 ```
 openpnid parts [-h] [--json JSON_PARAMS] [--preview] [--actor ACTOR]
@@ -227,7 +227,7 @@ openpnid parts [-h] [--json JSON_PARAMS] [--preview] [--actor ACTOR]
 
 ## ai-guide
 
-0.14: the guide to give to an AI so that it can use this OpenPnID (generated from the operations)
+the guide to give to an AI so that it can use this OpenPnID (generated from the operations)
 
 ```
 openpnid ai-guide [-h] [--out OUT]
@@ -271,7 +271,7 @@ openpnid rfq [-h] [--tag TAG [TAG ...]] [--all] [--no-pdf]
 | Option | Meaning |
 |---|---|
 | `--tag` | the master tag (or a copy's tag) of each group to package |
-| `--all` | one package for every group of items to buy (0.14.7) |
+| `--all` | one package for every group of items to buy |
 | `--no-pdf` | do not call LibreOffice for the PDF |
 
 ## dexpi
@@ -291,7 +291,7 @@ openpnid dexpi [-h] [--plant] [--import FILE] [--apply] [--unit UNIT]
 
 ## import-items
 
-tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes (0.15)
+tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes
 
 ```
 openpnid import-items [-h] [--sheet SHEET] [--create]
@@ -372,7 +372,7 @@ openpnid io [-h] [--ods]
 
 ## datasheets
 
-datasheets by group: one sheet per item to buy, 15P letterhead — 04_lists/datasheets/<code>-DS-001.ods
+datasheets by group: one sheet per item to buy, on the letterhead of the project — 04_lists/datasheets/<code>-DS-001.ods
 
 ```
 openpnid datasheets [-h] [--tag [TAG ...]] [--odt] [--pdf]
@@ -386,7 +386,7 @@ openpnid datasheets [-h] [--tag [TAG ...]] [--odt] [--pdf]
 
 ## lines
 
-line list (0.11): the lines of the piping model with their values on the master case
+line list: the lines of the piping model with their values on the master case
 
 ```
 openpnid lines [-h] [--ods] [--network NETWORK]
@@ -399,7 +399,7 @@ openpnid lines [-h] [--ods] [--network NETWORK]
 
 ## pipeclass
 
-pipe classes (0.11): list the library and the project's classes, import library classes into the project
+pipe classes: list the library and the project's classes, import library classes into the project
 
 ```
 openpnid pipeclass [-h] {list,import} [codes ...]

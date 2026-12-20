@@ -1809,7 +1809,7 @@
       "cmd": [
         "datasheets"
       ],
-      "help": "04_lists/datasheets/<code>-DS-001.ods: one sheet per item to buy (master with its same-as copies), attributes, components, control rows; 15P letterhead"
+      "help": "04_lists/datasheets/<code>-DS-001.ods: one sheet per item to buy (master with its same-as copies), attributes, components, control rows; letterhead of the project"
     },
     {
       "id": "motors",

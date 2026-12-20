@@ -42,8 +42,8 @@ Ask, in one message:
 - the output of `python3 --version` typed in a terminal (on macOS: the app *Terminal*).
 
 **Windows:** follow the section *Windows* below instead of steps 1–5 (the commands are typed in **PowerShell**); steps 6–9
-are the same. Say honestly that the program is tested on Windows by the automatic tests, and that a first installation on a real
-office PC is still pending: ask the person to report what they meet at `https://github.com/openpnid/openpnid/issues`.
+are the same. The program is tested on Windows by the automatic tests and has been installed on a real office PC; if the
+person meets a problem, ask them to report it at `https://github.com/openpnid/openpnid/issues`.
 
 **Linux and macOS:** go on.
 

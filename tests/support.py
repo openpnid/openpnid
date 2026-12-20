@@ -11,6 +11,7 @@ The registry of known projects and the blueprint library go to a temporary XDG f
 import http.client
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -178,3 +179,75 @@ class ProjectCase(unittest.TestCase):
     @classmethod
     def tearDownClass(cls):
         cls.p.cleanup()
+
+
+# ----------------------------------------------------------------- forms of the dashboard pages (0.15.116: moved here from
+# test_guided and test_removal, so that test_worked_example needs only this module and goes to the public repository)
+def forms(body: str, action: str) -> list[dict]:
+    """The hidden fields of every form of the page that posts to `action`."""
+    out = []
+    for f in re.findall(r"<form[^>]*action='[^']*%s'[^>]*>(.*?)</form>" % re.escape(action), body, re.S):
+        d = dict(re.findall(r"<input type='hidden' name='([^']+)' value='([^']*)'", f))
+        b = re.search(r"<button[^>]*name='([^']+)' value='([^']*)'", f)
+        if b:
+            d[b[1]] = b[2]
+        out.append(d)
+    return out
+
+
+def form_fields(body: str, action_ends: str) -> list:
+    """The fields of the form of a page as a browser would post them: [(name, value)]."""
+    from html.parser import HTMLParser
+
+    class P(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.on, self.out, self.sel, self.ta, self.opt = False, [], None, None, None
+
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            if tag == "form":
+                self.on = (a.get("action") or "").endswith(action_ends)
+            if not self.on:
+                return
+            if tag == "input" and a.get("name") and a.get("type") not in ("submit", "button"):
+                if a.get("type") in ("checkbox", "radio") and "checked" not in a:
+                    return
+                self.out.append([a["name"], a.get("value") or ""])
+            elif tag == "select" and a.get("name"):
+                self.sel = [a["name"], None, None]
+            elif tag == "option" and self.sel is not None:
+                self._close_option()
+                self.opt = [a.get("value"), "selected" in a, ""]            # an option without a value: its text is the value
+            elif tag == "textarea" and a.get("name"):
+                self.ta = [a["name"], ""]
+
+        def handle_data(self, data):
+            if self.ta is not None:
+                self.ta[1] += data
+            if self.opt is not None:
+                self.opt[2] += data
+
+        def _close_option(self):
+            if self.opt is not None and self.sel is not None:
+                val = self.opt[0] if self.opt[0] is not None else self.opt[2]
+                if self.sel[2] is None:
+                    self.sel[2] = val
+                if self.opt[1]:
+                    self.sel[1] = val
+            self.opt = None
+
+        def handle_endtag(self, tag):
+            if tag in ("option", "select"):
+                self._close_option()
+            if tag == "form":
+                self.on = False
+            elif tag == "select" and self.sel is not None:
+                self.out.append([self.sel[0], self.sel[1] if self.sel[1] is not None else (self.sel[2] or "")])
+                self.sel = None
+            elif tag == "textarea" and self.ta is not None:
+                self.out.append(self.ta)
+                self.ta = None
+    ps = P()
+    ps.feed(body)
+    return [tuple(x) for x in ps.out]

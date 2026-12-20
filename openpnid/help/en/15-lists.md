@@ -83,7 +83,7 @@ Objects of a typical are listed per instance, not grouped: a typical is a templa
 
 ## Datasheets by group
 
-`openpnid datasheets` (the dashboard button *Lists* › **Datasheets**) writes `04_lists/datasheets/<code>-DS-001.ods`: A4 portrait with the **15P letterhead** in the page header (`www.15p.solutions – info@15p.solutions – +39 335 5636 205`) and footer (address and VAT, page number), a sheet **Index** and **one sheet per item to buy** — a master with its same-as copies, or a standalone item; the functional fittings TEE and RED are left out. The sheet is named by the master tag and holds:
+`openpnid datasheets` (the dashboard button *Lists* › **Datasheets**) writes `04_lists/datasheets/<code>-DS-001.ods`: A4 portrait with the **letterhead of the project**: the contacts of its title block in the page header, its company and the page number in the footer (Dashboard › tab **Settings** › *Sheets and title block*; empty until you write them there — a project of older versions keeps the 15P texts it always had; `letterhead` in `project.json` replaces both, below), a sheet **Index** and **one sheet per item to buy** — a master with its same-as copies, or a standalone item; the functional fittings TEE and RED are left out. The sheet is named by the master tag and holds:
 
 - the project block (code, name, client, revision, date) and the title `DATASHEET — <class> — <tag>` with `×n` when the item has copies;
 - **identification**: tag and the tags of the copies, quantity, client tag, class, name, service, equipment, unit, maker / model, optional, and for an object of a typical its `TYPICAL.role`;
@@ -141,13 +141,13 @@ Every value comes in **proposed**; the new items get the required components of 
 
 ## Datasheets as a text document, and the RFQ package
 
-`datasheets --odt` also writes `<code>-DS-001.odt`: the same content as the spreadsheet — index, then one chapter per item to buy on a new page with identification, attributes, components and control — as a LibreOffice Writer document on A4 portrait with the 15P header and footer. When the project has a **letterhead image**, it fills the first page of every chapter: in `project.json`
+`datasheets --odt` also writes `<code>-DS-001.odt`: the same content as the spreadsheet — index, then one chapter per item to buy on a new page with identification, attributes, components and control — as a LibreOffice Writer document on A4 portrait with the same header and footer. When the project has a **letterhead image**, it fills the first page of every chapter: in `project.json`
 
 ```json
-"letterhead": {"background": "01_documents/letterhead.png", "header": "www.15p.solutions – …", "footer": "15P solutions – …"}
+"letterhead": {"background": "01_documents/letterhead.png", "header": "www.example.com – +1 555 0100", "footer": "ACME Engineering – Main Street 1"}
 ```
 
-(`background` is a PNG of the whole A4 page, relative to the project folder; `header` and `footer` replace the 15P texts when given). `--pdf` converts the .odt to PDF with LibreOffice (`soffice --headless`; found on the PATH, or in the default install folder on Windows and macOS) — without LibreOffice the .odt is written and the message says so.
+(`background` is a PNG of the whole A4 page, relative to the project folder; `header` and `footer`, when given, replace the texts taken from the title block, in the spreadsheet too). `--pdf` converts the .odt to PDF with LibreOffice (`soffice --headless`; found on the PATH, or in the default install folder on Windows and macOS) — without LibreOffice the .odt is written and the message says so.
 
 `openpnid rfq --tag 30040PU001` (or `--all`: one package for every group of items to buy, loops and PLC functions left out — the button **RFQ** of the tile *Lists*) writes the **request-for-quotation package** of the group that tag belongs to (master or copy), in `05_procurement/rfq/<code>-RFQ-<master>/`: the datasheet as .odt, .ods and .pdf (when LibreOffice is installed), the nozzle list of the items of the group, the P&ID pages (SVG) of their units and of their typical when they were exported (`pid --svg`), and a `README.md` with the scope (class, quantity, tags, service, reference model), the list of documents, the lines and the signal / power connections of the items, and what to quote. `--no-pdf` skips LibreOffice. Several tags make several packages. Regenerate the package after a change: the model files are the source.
 
@@ -198,7 +198,7 @@ The column filters and the global box are combined (AND). **CSV** downloads exac
 ::: detail
 **Freshness of the tiles.** Each tile compares the oldest of its output files with the newest of the model files it depends on: *Lists* (all `.ods` under `04_lists`) with the PFD and balance models; *Interlocks* (the `.drawio` in the ctrl folder) with PFD and control; *Gantt* (the `.xml`) with the team model. It compares file times, not what was loaded, so saving a model in the dashboard makes the tiles orange before you Load. Orange means *regenerate*; it does not say that anything is wrong.
 
-**Spreadsheet layout.** A4 landscape, 1.5 cm margins, fit to one page wide, the sheet name in the header and the page number in the footer. Numbers are numbers (not text), assumptions are orange.
+**Spreadsheet layout.** A4 landscape, 1.5 cm margins, fit to one page wide, the sheet name in the header and, in the footer, the company of the title block (Settings › *Sheets and title block*) and the page number. Numbers are numbers (not text), assumptions are orange.
 
 **What `--ods` adds.** Without it, `streams` and `utilities` only print; the dashboard buttons always write the file as well.
 :::

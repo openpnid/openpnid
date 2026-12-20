@@ -409,7 +409,7 @@ The **PFD streams** connect equipment and battery limits. They are where the rec
 | `fluid` | The fluid, free text | |
 | `from` | The start | Required. An equipment (`#1 — Feed tank (30010)`) or a battery limit from the BFD model (`BL-FEED — ...`) |
 | `to` | The end | Required. The same choice as `from` |
-| `from` / `to` = `open` | An end not connected | Written by the program when the equipment the stream reached is deleted (0.15.3): the stream keeps its number and values until you give it another end. Check warns |
+| `from` / `to` = `open` | An end not connected | Written by the program when the equipment the stream reached is deleted: the stream keeps its number and values until you give it another end. Check warns |
 | `optional` | The stream is optional | Shown dashed in the drawing |
 
 The lists offer an equipment only **after it has been loaded once** and has an id. A PFD stream is always a process stream; utilities are recorded as consumptions of equipment, not as streams.

@@ -29,6 +29,8 @@ openpnid web
 
 starts the dashboard and prints its address (`http://127.0.0.1:8015/`): open it in the browser and create a project on the **Projects** page. **Virgil**, the guide, opens by itself and takes you through the setup — the goal, the project and the title block — then keeps saying, on top of the dashboard, what to do next, beginning with the cells and units ([Dashboard](help:dashboard#virgil-the-guide)). OpenPnID needs **Python 3.11 or newer** and nothing else; three optional programs add features when they are installed: **draw.io desktop** (the pictures of the drawings), **LibreOffice** (it opens every list; PDF of the datasheets), **git** (the project history). How to install the program and these three, how to update and where your data is kept: [Installation](help:installation). A team on one server: [Team and projects](help:team-projects).
 
+**A first tour with your AI.** The folder of the program has `TOUR_AI.md`, a guide written for an AI assistant: give it to the assistant you use and write *Give me the OpenPnID tour*. It asks about your role and what you need, proposes a route of a few stops on a practice project and takes you through it one step at a time, with the help as its only source ([Working with an AI](help:ai)).
+
 ## Loading
 
 The forms save into the **model files**; **Load** reads a model file into the database, from which everything is generated. You rarely need the Load buttons of the tiles:

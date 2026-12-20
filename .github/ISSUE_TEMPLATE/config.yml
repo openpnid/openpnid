@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question — how do I…?
+    url: https://github.com/openpnid/openpnid/discussions/categories/q-a
+    about: Ask in the Discussions, category Q&A. Please write the version (openpnid --version) and your operating system.
+  - name: Idea or proposal
+    url: https://github.com/openpnid/openpnid/discussions/categories/ideas
+    about: Propose it in the Discussions, category Ideas, and vote with a thumbs-up for the ideas of others.
+  - name: Safety or security problem
+    url: https://github.com/openpnid/openpnid/blob/main/SECURITY.md
+    about: Not in a public issue — by e-mail to info@15p.solutions, as SECURITY.md explains.

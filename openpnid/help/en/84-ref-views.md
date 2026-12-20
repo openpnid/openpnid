@@ -44,7 +44,7 @@ Views have the JOINs already done and are re-created at every `init`; they are r
 | [`v_loop_missing`](#v-loop-missing) | Completeness: controllers without loop, PV or outputs with an incompatible behaviour |
 | [`v_interlock_term`](#v-interlock-term) | Interlock terms: one row per term (alarm, threshold, switch, on/off state, plant state, other interlock), NEG, OR group |
 | [`v_interlock`](#v-interlock) | Interlocks: target, kind (permission / interlock / trip / absolute), safe state, reset, logic rebuilt as text |
-| [`v_cause_effect`](#v-cause-effect) | Cause & effect: one row per (cause, target) with the interlock, its kind, the NEG flag and (0.11.12) the function of the cause in words — switch function, alarm type and value, threshold condition |
+| [`v_cause_effect`](#v-cause-effect) | Cause & effect: one row per (cause, target) with the interlock, its kind, the NEG flag and the function of the cause in words — switch function, alarm type and value, threshold condition |
 | [`v_interlock_missing`](#v-interlock-missing) | Completeness: interlockable objects (active devices, loops) without any interlock |
 | [`v_user`](#v-user) | Users of the project (team model) with the number of deliverables they are responsible / accountable for |
 | [`v_rasci`](#v-rasci) | RASCI matrix: one row per PDP deliverable, initials of the users in the R / A / S / C / I columns |
@@ -57,15 +57,15 @@ Views have the JOINs already done and are re-created at every `init`; they are r
 | [`v_line_missing`](#v-line-missing) | Lines that lack service, class, DN (or a DN not in the class) or the design conditions |
 | [`v_nozzle_unconnected`](#v-nozzle-unconnected) | Main in / out nozzles of active objects with neither a line nor a mounted object: lines still to draw |
 | [`v_inline_item`](#v-inline-item) | In-line objects (valves, in-line instruments) with the line they belong to and its DN / class |
-| [`v_connection_row`](#v-connection-row) | Signal and power connections (0.11.11): from, to, type, cable — components of items and channels of control / electrical terminals |
+| [`v_connection_row`](#v-connection-row) | Signal and power connections: from, to, type, cable — components of items and channels of control / electrical terminals |
 | [`v_io`](#v-io) | I/O list: every signal connected to a PLC — tag, component, AI / AO / DI / DO, type, PLC, channel, alarms of the item |
 | [`v_power`](#v-power) | Power list: every electrical connection — consumer, board, feeder, type, cable, power and voltage from the attributes |
 | [`v_connection`](#v-connection) | Every component with its other end: nozzles -> lines, shafts -> drive train, signals / power -> connections |
 | [`v_component_unconnected`](#v-component-unconnected) | Signal / electrical components without a connection (the orphans of the Connections page) |
-| [`v_nozzle_list`](#v-nozzle-list) | Nozzle list (0.11.12): every nozzle of an active item with its attributes and the line it is on (number, service, DN, pipe class, other end); rank, the object it carries and, for a mounted object, what it is on (0.13.2) |
+| [`v_nozzle_list`](#v-nozzle-list) | Nozzle list: every nozzle of an active item with its attributes and the line it is on (number, service, DN, pipe class, other end); rank, the object it carries and, for a mounted object, what it is on |
 | [`v_network`](#v-network) | Networks: the lines connected through tees, reducers and in-line objects (number = the smallest line of the network) |
-| [`v_tap`](#v-tap) | Taps of the lines (0.13.0): place along the line, the object each carries, the size and connection that object brings |
-| [`v_mounted`](#v-mounted) | Mounted objects (0.13.0): every object carried by a nozzle of another object or by a tap of a line, with the connection of both sides |
+| [`v_tap`](#v-tap) | Taps of the lines: place along the line, the object each carries, the size and connection that object brings |
+| [`v_mounted`](#v-mounted) | Mounted objects: every object carried by a nozzle of another object or by a tap of a line, with the connection of both sides |
 | [`v_unmounted`](#v-unmounted) | Objects made to be mounted (instruments, caps) that are on no nozzle, no tap and no line yet |
 | [`v_pid_sheet`](#v-pid-sheet) | Sheets of the P&ID: page, drawing number, format, and what is drawn on each (equipment, or part of an instance) |
 
@@ -275,7 +275,7 @@ Columns: `interlock_id`, `code`, `target`, `target_name`, `class_code`, `equipme
 
 ## v_cause_effect
 
-Cause & effect: one row per (cause, target) with the interlock, its kind, the NEG flag and (0.11.12) the function of the cause in words — switch function, alarm type and value, threshold condition
+Cause & effect: one row per (cause, target) with the interlock, its kind, the NEG flag and the function of the cause in words — switch function, alarm type and value, threshold condition
 
 Columns: `cause`, `cause_object`, `cause_code`, `cause_kind`, `cause_name`, `cause_class`, `cause_function`, `effect`, `effect_name`, `effect_class`, `unit_full`, `interlock`, `kind`, `safe_state`, `delay_s`, `reset`, `neg`, `group_no`, `group_size`.
 
@@ -353,7 +353,7 @@ Columns: `tag15p`, `item`, `class_code`, `line`, `service`, `line_dn`, `pipe_cla
 
 ## v_connection_row
 
-Signal and power connections (0.11.11): from, to, type, cable — components of items and channels of control / electrical terminals
+Signal and power connections: from, to, type, cable — components of items and channels of control / electrical terminals
 
 Columns: `id`, `kind`, `from_ref`, `to_ref`, `type`, `cable`, `note`, `from_typical`, `from_tag`, `from_item`, `from_component`, `from_terminal`, `from_channel`, `to_tag`, `to_item`, `to_component`, `to_terminal`, `to_channel`, `unit_full`.
 
@@ -383,7 +383,7 @@ Columns: `tag15p`, `item`, `class_code`, `component`, `kind`, `role`, `direction
 
 ## v_nozzle_list
 
-Nozzle list (0.11.12): every nozzle of an active item with its attributes and the line it is on (number, service, DN, pipe class, other end); rank, the object it carries and, for a mounted object, what it is on (0.13.2)
+Nozzle list: every nozzle of an active item with its attributes and the line it is on (number, service, DN, pipe class, other end); rank, the object it carries and, for a mounted object, what it is on
 
 Columns: `tag15p`, `item`, `class_code`, `nozzle`, `role`, `direction`, `service`, `size`, `rating`, `connection`, `facing`, `position`, `elevation`, `radius`, `orientation`, `blind`, `material`, `line_number`, `equipment`, `unit_full`, `line`, `line_service`, `line_dn`, `pipe_class`, `other_end`, `typical`, `rank`, `carries`, `mounted_on`.
 
@@ -395,13 +395,13 @@ Columns: `network`, `lines`, `line_numbers`, `services`, `unit_full`.
 
 ## v_tap
 
-Taps of the lines (0.13.0): place along the line, the object each carries, the size and connection that object brings
+Taps of the lines: place along the line, the object each carries, the size and connection that object brings
 
 Columns: `line`, `tap`, `ref`, `role`, `sort`, `after_item`, `item`, `item_name`, `class_code`, `state`, `size`, `connection`, `service`, `line_dn`, `pipe_class`, `unit_full`, `typical`, `note`.
 
 ## v_mounted
 
-Mounted objects (0.13.0): every object carried by a nozzle of another object or by a tap of a line, with the connection of both sides
+Mounted objects: every object carried by a nozzle of another object or by a tap of a line, with the connection of both sides
 
 Columns: `item`, `item_name`, `class_code`, `host_kind`, `host`, `host_tag`, `host_item`, `line`, `item_size`, `item_connection`, `host_size`, `host_connection`, `host_rank`, `unit_full`.
 
