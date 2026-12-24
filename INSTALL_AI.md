@@ -144,6 +144,25 @@ Go through this list with the person and say clearly whether the installation is
 4. Optional: after the first **Generate** of a drawing, the page **Drawings** shows the picture (needs draw.io).
    Without draw.io the output ends with `Export skipped: draw.io desktop executable not found` — that is expected.
 
+### Step 10 — only if you will also work on the projects from this terminal
+
+If the person wants you (the assistant) to build or change projects by running `openpnid` commands in a terminal,
+say who you are once in that terminal, before the first command (replace `<your name>`):
+
+```sh
+export OPENPNID_ACTOR="ai:<your name>"
+```
+
+On Windows, in PowerShell:
+
+```powershell
+$env:OPENPNID_ACTOR = "ai:<your name>"
+```
+
+Then every value you write is `proposed`, every removal waits for the person's approval (page **Requests**) and the
+audit trail names you. A new terminal needs it again. Without it, an operation that removes something is refused
+(`actor_missing`). The rules for working on a project are in the guide `openpnid ai-guide`.
+
 ### Windows (instead of steps 1–5)
 
 A user who prefers not to type: the folder of the program has **`install-windows.bat`** — double-click it; it does steps 1–4 below,

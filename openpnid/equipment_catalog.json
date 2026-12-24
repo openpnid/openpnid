@@ -17,13 +17,16 @@
     "0.13.0: CAP (functional: tag, P&ID, no equipment list) closes a nozzle or a line tap and carries the size and the connection of what it closes. The list inline_optional_classes of 0.12.11 is gone: an instrument that does not interrupt the pipe is MOUNTED on a tap of the line (piping model, 'taps').",
     "0.13.9: EW (rising wiped-film evaporator: feed at the bottom, ONE outlet at the top for product and vapour, rotor shaft); EV keeps its separate vapour and concentrate outlets.",
     "0.15.28: tap_valve_classes = the in-line classes that may go on a TAP of a line (a branch: drain, vent, sampling point) — a tap is a branch, the line does not pass through what is on it; the other in-line classes (check valve, sight glass, flow element, control valve…) go IN the line ('inline').",
-    "0.15.98: tap_end_classes = the classes of tap_valve_classes that end on their tap: nothing has to go on from them (SMP, a sample point, empties into a bottle) — never reported as perhaps belonging in the line."
+    "0.15.98: tap_end_classes = the classes of tap_valve_classes that end on their tap: nothing has to go on from them (SMP, a sample point, empties into a bottle) — never reported as perhaps belonging in the line.",
+    "0.15.121 (group A of the new classes): COL, RX, SIL, FDR, BLR, BRN, SEP, MIL, SCR, HOM, PVRV, FA, VB, TCV, FCV; instruments PDI, DT/DE, VT/VE/VS, BE/BS. RX is a class of its own with the attributes and the roles of agitation and jacket of TK (same keys, same roles). switch_functions 'flame' for BS.",
+    "0.15.123 (group B; codes proposed by the night session, approved on 24/12, 0.15.138): FRM, TUR, GEN, ENG, FUR, TOX, FLR, PIG, ACL, UVU, OZG, CRN, SSH, SLN, FNL, DSI, DSH, BBS; instruments MT, QT, QI, KT, RT.",
+    "0.15.141 (decision D7 = b of 24/12): utility_producer_classes — an object of these classes makes a utility inside the plant (vacuum from a compressor or an ejector, steam from a boiler, chilled water from a heat pump, cooling water from a tower): a utility line ending on one of its nozzles leads back to a source, as a utility battery limit does."
   ],
   "codes": {
     "PU": "Pump (any type; motor is a separate MO)",
     "CP": "Compressor / blower",
     "FN": "Fan",
-    "EJ": "Steam ejector",
+    "EJ": "Ejector / eductor (steam, liquid or air as motive fluid)",
     "TK": "Tank / vessel",
     "CY": "Cyclone",
     "AG": "Agitator",
@@ -62,7 +65,40 @@
     "HS": "Hand switch",
     "TEE": "Tee (branch point of the lines; functional, no RFQ)",
     "RED": "Reducer (change of DN between two lines; functional, no RFQ)",
-    "CAP": "Cap / plug / blind flange (closes a nozzle or a tap; functional, no RFQ)"
+    "CAP": "Cap / plug / blind flange (closes a nozzle or a tap; functional, no RFQ)",
+    "COL": "Column (distillation, absorption, stripping, extraction, scrubbing)",
+    "RX": "Reactor (vessel with agitation and jacket, as a tank)",
+    "SIL": "Silo / hopper / bin (solids)",
+    "FDR": "Solids feeder (screw, loss-in-weight, belt, vibratory, rotary valve)",
+    "BLR": "Boiler / steam generator",
+    "BRN": "Burner (mounted on a boiler or a furnace)",
+    "SEP": "Separator (gravity, coalescer, scrubber, knock-out, electrostatic, clarifier…)",
+    "MIL": "Mill / crusher",
+    "SCR": "Screen / sieve",
+    "HOM": "Homogenizer (high-pressure piston pump with the homogenizing valve)",
+    "PVRV": "Pressure / vacuum relief valve (breather)",
+    "FA": "Flame arrester",
+    "VB": "Vacuum breaker",
+    "TCV": "Self-acting temperature regulator",
+    "FCV": "Self-acting flow regulator",
+    "FRM": "Forming machine (extruder, pelletizer, granulator, tablet press, briquetting press)",
+    "TUR": "Turbine (steam, gas)",
+    "GEN": "Electric generator",
+    "ENG": "Combustion engine",
+    "FUR": "Furnace / fired heater",
+    "TOX": "Thermal oxidizer / incinerator",
+    "FLR": "Flare",
+    "PIG": "Pig launcher / receiver",
+    "ACL": "Autoclave / sterilizer",
+    "UVU": "UV unit (disinfection, oxidation)",
+    "OZG": "Ozone generator",
+    "CRN": "Crane / hoist",
+    "SSH": "Safety shower / eye wash",
+    "SLN": "Silencer",
+    "FNL": "Tundish / drain funnel",
+    "DSI": "Direct steam injector",
+    "DSH": "Desuperheater",
+    "BBS": "Big bag discharge station"
   },
   "attr_keys": {
     "common": [
@@ -453,7 +489,20 @@
     "ZT": "Position transmitter",
     "ZS": "Position switch (limit switch)",
     "LOOP": "Control loop (letters from the PV)",
-    "CALC": "Calculated variable (soft sensor)"
+    "CALC": "Calculated variable (soft sensor)",
+    "PDI": "Differential pressure indicator (local: read in the field, no signal)",
+    "DT": "Density transmitter",
+    "DE": "Density element",
+    "VT": "Vibration transmitter",
+    "VE": "Vibration element",
+    "VS": "Vibration switch",
+    "BE": "Flame element (flame detector)",
+    "BS": "Flame switch",
+    "MT": "Moisture transmitter",
+    "QT": "Quantity transmitter (counts, totals)",
+    "QI": "Quantity indicator (local counter, no signal)",
+    "KT": "Time transmitter (timer, clock)",
+    "RT": "Radiation transmitter"
   },
   "behaviour_defaults": {
     "default": "passive",
@@ -501,7 +550,31 @@
       "ZS": "switch",
       "TEE": "fitting",
       "RED": "fitting",
-      "CAP": "fitting"
+      "CAP": "fitting",
+      "FDR": "active",
+      "MIL": "active",
+      "SCR": "active",
+      "HOM": "active",
+      "BRN": "active",
+      "DT": "probe",
+      "DE": "probe",
+      "VT": "probe",
+      "VE": "probe",
+      "BE": "probe",
+      "VS": "switch",
+      "BS": "switch",
+      "FRM": "active",
+      "TUR": "active",
+      "ENG": "active",
+      "ACL": "active",
+      "UVU": "active",
+      "OZG": "active",
+      "CRN": "active",
+      "BBS": "active",
+      "MT": "probe",
+      "QT": "probe",
+      "KT": "probe",
+      "RT": "probe"
     }
   },
   "legacy_loop_classes": [
@@ -529,7 +602,16 @@
     "AE": "A",
     "WT": "W",
     "ST": "S",
-    "ZT": "Z"
+    "ZT": "Z",
+    "DT": "D",
+    "DE": "D",
+    "VT": "V",
+    "VE": "V",
+    "BE": "B",
+    "MT": "M",
+    "QT": "Q",
+    "KT": "K",
+    "RT": "R"
   },
   "switch_functions": {
     "_doc": "0.10.8: one switch class per variable (LS, PS, TS, FS, PDS, ZS); what the switch detects is the attribute switch_function (required). The trip value is not an attribute: it is an alarm or a threshold.",
@@ -549,8 +631,14 @@
       "PDS": "process",
       "LS": "process",
       "FS": "process",
-      "ZS": "position"
-    }
+      "ZS": "position",
+      "VS": "process",
+      "BS": "flame"
+    },
+    "flame": [
+      "flame on",
+      "flame failure"
+    ]
   },
   "legacy_switch_classes": {
     "_doc": "0.10.8: old switch classes -> [new class, switch_function]; the tags are migrated at init (letters changed, number kept unless taken, history in tag_rename)",
@@ -647,7 +735,8 @@
     "_doc": "0.10.8: class picker tree — category -> family -> class codes (a category may be a plain list). Labels are catalog texts (i18n sections category / family). Codes not listed go to 'other'.",
     "machines": {
       "pumps": [
-        "PU"
+        "PU",
+        "HOM"
       ],
       "compressors and fans": [
         "CP",
@@ -662,11 +751,38 @@
       ],
       "conveyors": [
         "CNV"
+      ],
+      "feeders": [
+        "FDR"
+      ],
+      "size reduction": [
+        "MIL"
+      ],
+      "forming machines": [
+        "FRM"
+      ],
+      "turbines and engines": [
+        "TUR",
+        "ENG"
       ]
     },
-    "vessels": [
-      "TK"
-    ],
+    "vessels": {
+      "tanks": [
+        "TK"
+      ],
+      "reactors": [
+        "RX"
+      ],
+      "columns": [
+        "COL"
+      ],
+      "silos and hoppers": [
+        "SIL"
+      ],
+      "autoclaves": [
+        "ACL"
+      ]
+    },
     "separation": {
       "cyclones": [
         "CY"
@@ -677,6 +793,12 @@
       ],
       "centrifuges": [
         "CF"
+      ],
+      "separators": [
+        "SEP"
+      ],
+      "screens": [
+        "SCR"
       ]
     },
     "heat transfer": {
@@ -698,6 +820,18 @@
       ],
       "heat pumps": [
         "HP"
+      ],
+      "boilers and burners": [
+        "BLR",
+        "BRN"
+      ],
+      "furnaces and oxidizers": [
+        "FUR",
+        "TOX"
+      ],
+      "steam injection and desuperheating": [
+        "DSI",
+        "DSH"
       ]
     },
     "valves": {
@@ -716,10 +850,15 @@
       ],
       "safety devices": [
         "PSV",
-        "PSE"
+        "PSE",
+        "PVRV",
+        "FA",
+        "VB"
       ],
       "regulators and restrictions": [
         "PCV",
+        "TCV",
+        "FCV",
         "RO"
       ],
       "steam traps and sampling": [
@@ -740,7 +879,8 @@
         "PI",
         "PDT",
         "PS",
-        "PDS"
+        "PDS",
+        "PDI"
       ],
       "level": [
         "LE",
@@ -757,7 +897,10 @@
       ],
       "analysis": [
         "AE",
-        "AT"
+        "AT",
+        "DT",
+        "DE",
+        "MT"
       ],
       "weight and speed": [
         "WT",
@@ -769,6 +912,21 @@
       ],
       "operator devices": [
         "HS"
+      ],
+      "machine monitoring": [
+        "VT",
+        "VE",
+        "VS"
+      ],
+      "combustion": [
+        "BE",
+        "BS"
+      ],
+      "quantity, time and radiation": [
+        "QT",
+        "QI",
+        "KT",
+        "RT"
       ]
     },
     "control": [
@@ -777,20 +935,40 @@
     ],
     "electrical": [
       "MO",
-      "VSD"
+      "VSD",
+      "GEN"
     ],
     "packages and filling": [
       "PK",
       "DF",
-      "SCL"
+      "SCL",
+      "BBS"
     ],
     "piping fittings": [
       "TEE",
       "RED",
       "CAP",
       "FX",
-      "SG"
-    ]
+      "SG",
+      "SLN",
+      "FNL",
+      "PIG"
+    ],
+    "utilities and safety": {
+      "flares": [
+        "FLR"
+      ],
+      "water treatment": [
+        "UVU",
+        "OZG"
+      ],
+      "safety equipment": [
+        "SSH"
+      ],
+      "lifting": [
+        "CRN"
+      ]
+    }
   },
   "inline_classes": [
     "HV",
@@ -801,6 +979,12 @@
     "FV",
     "CV",
     "PCV",
+    "TCV",
+    "FCV",
+    "FA",
+    "DSI",
+    "DSH",
+    "SLN",
     "RO",
     "STR",
     "SR",
@@ -824,5 +1008,12 @@
     "TEE",
     "RED",
     "CAP"
+  ],
+  "utility_producer_classes": [
+    "CP",
+    "EJ",
+    "BLR",
+    "HP",
+    "CT"
   ]
 }

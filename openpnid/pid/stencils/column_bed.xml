@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "column_bed": column with a fixed or fluidized bed: one bed (crossed) on its grid.
+     Drawn from ISO 10628-2 (vessels and columns).
+     Units: px of the symbol (40 x 200, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="column_bed" w="40" h="200" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="10"/><arc rx="20" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="40" y="10"/><line x="40" y="190"/><arc rx="20" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="0" y="190"/><close/></path><fillstroke/>
+    <path><move x="0" y="60"/><line x="40" y="60"/><move x="0" y="150"/><line x="40" y="150"/><move x="0" y="60"/><line x="40" y="150"/><move x="40" y="60"/><line x="0" y="150"/></path><stroke/>
+  </foreground>
+</shape>

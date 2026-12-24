@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "flow_variable_area": variable area flow meter (rotameter): the tapered tube with the float.
+     Drawn from ISO 14617-6 and ISA 5.1 (flow elements).
+     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flow_variable_area" w="30" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="30"/><fillstroke/>
+    <path><move x="11" y="26"/><line x="13" y="4"/><move x="19" y="26"/><line x="17" y="4"/></path><stroke/>
+    <rect x="12.5" y="14" w="5" h="4"/><stroke/>
+  </foreground>
+</shape>

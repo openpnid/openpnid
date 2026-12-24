@@ -24,6 +24,9 @@ checks() {
   python3 gen/make_help_reference.py --check
   python3 gen/help_status.py --check > /dev/null
   python3 gen/make_ai_guide.py --check
+  python3 gen/make_model_schemas.py --check      # 0.15.134: docs/schemas from the forms
+  python3 gen/make_check_codes.py --check        # 0.16.5: every text of the Check has its code
+  if [ -f gen/make_release_notes.py ]; then python3 gen/make_release_notes.py --check; fi      # 0.15.128: the notes for the user (private repository)
   python3 gen/vendor_mxgraph.py --check
   python3 gen/make_stencils.py --check
   node --check openpnid/webui/static/symprev.js

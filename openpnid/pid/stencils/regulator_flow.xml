@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "regulator_flow": self-acting flow regulator: the valve with the dome of the differential pressure across its orifice.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 34, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="regulator_flow" w="40" h="34" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="20"/><line x="20" y="27"/><line x="0" y="34"/><close/></path><fillstroke/>
+    <path><move x="40" y="20"/><line x="20" y="27"/><line x="40" y="34"/><close/></path><fillstroke/>
+    <path><move x="20" y="27"/><line x="20" y="12"/></path><stroke/>
+    <path><move x="12" y="12"/><arc rx="8" ry="6" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="28" y="12"/><close/></path><fillstroke/>
+    <path><move x="5" y="21.75"/><line x="5" y="7"/><move x="5" y="7"/><line x="12" y="7"/><move x="35" y="21.75"/><line x="35" y="7"/><move x="35" y="7"/><line x="28" y="7"/></path><stroke/>
+  </foreground>
+</shape>

@@ -21,7 +21,7 @@ Global option: `--root PATH` / `--project PATH` = the project folder (default: `
 | [`load`](#load) | load a model file (BFD, PFD, BAL, CTRL, TEAM or PIPING) into the database |
 | [`check`](#check) | consistency checks |
 | [`ops`](#ops) | the operations of the project (what the dashboard, a script or an AI can ask), with their parameters |
-| [`do`](#do) | run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON |
+| [`do`](#do) | run one operation — openpnid do item_add equipment=1 class=PU name='Feed pump'; the result is JSON |
 | [`status`](#status) | where the project stands, as JSON (counts, what is missing, requests waiting) |
 | [`describe`](#describe) | everything about one tagged item, as JSON |
 | [`review`](#review) | the review of the P&ID against the design rules (design_rules.json, three levels): observations, nothing is changed |
@@ -30,6 +30,7 @@ Global option: `--root PATH` / `--project PATH` = the project folder (default: `
 | [`reject`](#reject) | reject a request of an AI |
 | [`mcp`](#mcp) | the operations as tools for an AI (Model Context Protocol on standard input / output) |
 | [`parts`](#parts) | the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON |
+| [`plugins`](#plugins) | the plugins installed: openpnid plugins (the list), openpnid plugins enable NAME (shows the rights it asks for, then activates it on this computer), openpnid plugins disable NAME |
 | [`ai-guide`](#ai-guide) | the guide to give to an AI so that it can use this OpenPnID (generated from the operations) |
 | [`verify`](#verify) | rebuild the database from the model files in a temporary folder and compare tags, equipment ids and line numbers with this one |
 | [`tags`](#tags) | equipment list: 15P tags, groups, models, attributes |
@@ -48,6 +49,7 @@ Global option: `--root PATH` / `--project PATH` = the project folder (default: `
 | [`gantt`](#gantt) | PDP Gantt for ProjectLibre (MS Project XML) into 00_management/gantt |
 | [`streams`](#streams) | recorded stream values per operating case (PFD streams) |
 | [`web`](#web) | local web dashboard (http://127.0.0.1:PORT) |
+| [`update`](#update) | check for a newer version of OpenPnID on GitHub; --apply updates, --back returns to the version of before |
 | [`passwd`](#passwd) | set the dashboard password of a user (team model code) for web --auth |
 | [`service`](#service) | the dashboard as a service (Linux systemd user unit): print it, or --install it |
 | [`views`](#views) | list the readable database views |
@@ -114,7 +116,7 @@ openpnid ops [-h] [--json]
 
 ## do
 
-run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON
+run one operation — openpnid do item_add equipment=1 class=PU name='Feed pump'; the result is JSON
 
 ```
 openpnid do [-h] [--json JSON_PARAMS] [--preview] [--actor ACTOR]
@@ -127,7 +129,7 @@ openpnid do [-h] [--json JSON_PARAMS] [--preview] [--actor ACTOR]
 | `params` | key=value (a value that is JSON is read as JSON) |
 | `--json` | the parameters as one JSON object |
 | `--preview` | say what would happen, change nothing |
-| `--actor` | who asks: a user code, or ai:<name> for an AI (default: OPENPNID_ACTOR, else the current user) |
+| `--actor` | who asks: a user code, or ai:<name> for an AI (default: OPENPNID_ACTOR, else the current user; an operation that removes something, asked without a terminal, needs one of the two) |
 
 ## status
 
@@ -223,7 +225,24 @@ openpnid parts [-h] [--json JSON_PARAMS] [--preview] [--actor ACTOR]
 | `params` | key=value (a value that is JSON is read as JSON) |
 | `--json` | the parameters as one JSON object |
 | `--preview` | say what would happen, change nothing |
-| `--actor` | who asks: a user code, or ai:<name> for an AI |
+| `--actor` | who asks: a user code, or ai:<name> for an AI (default: OPENPNID_ACTOR, else the current user) |
+
+## plugins
+
+the plugins installed: openpnid plugins (the list), openpnid plugins enable NAME (shows the rights it asks for, then activates it on this computer), openpnid plugins disable NAME
+
+```
+openpnid plugins [-h] [--json] [--yes]
+                        [{list,enable,disable,export}] [name] [export]
+```
+
+| Option | Meaning |
+|---|---|
+| `action` | One of: `list`, `enable`, `disable`, `export`. |
+| `name` |  |
+| `export` | with export: the export of the plugin to run (its files go to plugins/NAME/ of the project) |
+| `--json` | as data |
+| `--yes` | enable without asking (the rights are printed all the same) |
 
 ## ai-guide
 
@@ -279,12 +298,14 @@ openpnid rfq [-h] [--tag TAG [TAG ...]] [--all] [--no-pdf]
 DEXPI P&IDs (Proteus XML 4.1, DEXPI 1.3) — one file per P&ID sheet in 03_schematics/dexpi; --plant: one file
 
 ```
-openpnid dexpi [-h] [--plant] [--import FILE] [--apply] [--unit UNIT]
+openpnid dexpi [-h] [--plant] [--format {1.3,2.0}] [--import FILE]
+                      [--apply] [--unit UNIT]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--plant` | the whole plant in one file (no positions) |
+| `--format` | 1.3: Proteus XML 4.1 (<sheet>.dexpi.xml); 2.0: DEXPI 2.0.1 XML (<sheet>.dexpi2.xml) |
 | `--import` | read a DEXPI file (1.3 Proteus or 2.0.1) and propose its objects for the model files |
 | `--apply` | with --import: write the proposal into the model files (as a new unit / equipment) |
 | `--unit` | with --import --apply: the unit (cell + unit, e.g. 30050) that receives the imported equipment |
@@ -464,6 +485,20 @@ openpnid web [-h] [--port PORT] [--host HOST] [--auth]
 | `--auth` | login required (passwords: openpnid passwd), read-only without an R / A role in the RASCI |
 | `--allowed-host` | another host name the browser may use for the dashboard (a reverse proxy with HTTPS); repeatable, NAME or NAME:PORT |
 | `--network-without-login` | serve an address that is not loopback without --auth (a network you trust only) |
+
+## update
+
+check for a newer version of OpenPnID on GitHub; --apply updates, --back returns to the version of before
+
+```
+openpnid update [-h] [--apply] [--back] [--choice {ask,at_start,never}]
+```
+
+| Option | Meaning |
+|---|---|
+| `--apply` | update to the newest release (git pull for a clone; the release archive, checked, for an unpacked folder) |
+| `--back` | return to the version kept by the last update |
+| `--choice` | what the dashboard does at every start on this computer (config.json update_check) |
 
 ## passwd
 

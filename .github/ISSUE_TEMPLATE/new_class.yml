@@ -1,0 +1,44 @@
+name: New class
+description: Propose a class the catalog of OpenPnID does not have — with the file written by the dashboard (Propose a new class)
+title: "New class: "
+labels: ["new class"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A class of OpenPnID comes with its attributes, nozzles, a symbol drawn from the standards, its datasheet and its DEXPI class.
+        Fill the proposal in the dashboard (**Settings › Propose a new class…**, or ask your assistant: operation `class_propose`):
+        it shows the closest classes first — often a type, a variant or the client tag is enough — and writes a file in
+        `00_management/class_proposals/` of your project. Attach that file here. The code of the class is decided by the maintainers.
+        Never attach data of your clients.
+  - type: input
+    id: name
+    attributes:
+      label: Name of the apparatus
+      placeholder: e.g. lamella clarifier
+    validations:
+      required: true
+  - type: input
+    id: field
+    attributes:
+      label: Your field
+      placeholder: water treatment, pharmaceutical, oil & gas, food…
+    validations:
+      required: true
+  - type: textarea
+    id: file
+    attributes:
+      label: The proposal file
+      description: Drag the .json written by the dashboard here (and the sketches, datasheets or photos it names).
+    validations:
+      required: true
+  - type: textarea
+    id: closest
+    attributes:
+      label: Why not a class there is
+      description: The closest classes the dashboard showed, and why none of them fits with a type, a variant or the client tag.
+  - type: input
+    id: version
+    attributes:
+      label: Version of OpenPnID
+      placeholder: openpnid --version

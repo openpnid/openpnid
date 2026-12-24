@@ -15,7 +15,9 @@
     "0.11.5: sub fields same_as (tag of the master: strict copy) and same_as_ctrl (copy once | linked); see webui/duplicate.py and ProjectDB._load_same_as.",
     "0.12.11: 'label' of a field = the text of its column header and of its form label (unit name, equipment name…) — the key in the model file stays 'name'; translated through the catalog section form_label.",
     "0.13.0: 'mounted_on' on the tagged items (PFD) and 'taps' on the lines (piping): the mounted objects.",
-    "0.15.29: 'local' on the lines of a typical (L1, L2…, given by the Load of the piping model, read-only)."
+    "0.15.29: 'local' on the lines of a typical (L1, L2…, given by the Load of the piping model, read-only).",
+    "0.15.139 (D1): field 'status' on the rows of equipment_states, setpoints, alarms, thresholds — 'proposed' when an AI wrote the row (operations setpoint_set…), until a person confirms it.",
+    "0.15.142: field 'status' also on the interlocks (an AI writes them with interlock_set: proposed)."
   ],
   "files": {
     "bfd": {
@@ -930,6 +932,17 @@
               "format": "codes",
               "required": true,
               "help": "state codes separated by spaces, e.g. OFF HEATING RUN CIP"
+            },
+            {
+              "name": "status",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "",
+                "proposed",
+                "confirmed"
+              ],
+              "help": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
             }
           ]
         },
@@ -993,6 +1006,17 @@
             {
               "name": "note",
               "type": "text"
+            },
+            {
+              "name": "status",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "",
+                "proposed",
+                "confirmed"
+              ],
+              "help": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
             }
           ]
         },
@@ -1069,6 +1093,17 @@
             {
               "name": "note",
               "type": "text"
+            },
+            {
+              "name": "status",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "",
+                "proposed",
+                "confirmed"
+              ],
+              "help": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
             }
           ]
         },
@@ -1151,6 +1186,17 @@
             {
               "name": "note",
               "type": "text"
+            },
+            {
+              "name": "status",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "",
+                "proposed",
+                "confirmed"
+              ],
+              "help": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
             }
           ]
         },
@@ -1223,6 +1269,17 @@
             {
               "name": "note",
               "type": "text"
+            },
+            {
+              "name": "status",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "",
+                "proposed",
+                "confirmed"
+              ],
+              "help": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
             }
           ]
         },
@@ -1784,6 +1841,27 @@
         "--plant"
       ],
       "help": "03_schematics/dexpi/<code>-PLANT.dexpi.xml"
+    },
+    {
+      "id": "dexpi2",
+      "label": "DEXPI 2.0 export",
+      "cmd": [
+        "dexpi",
+        "--format",
+        "2.0"
+      ],
+      "help": "03_schematics/dexpi/<code>-<sheet>.dexpi2.xml: one DEXPI 2.0.1 file per P&ID sheet"
+    },
+    {
+      "id": "dexpi2_plant",
+      "label": "DEXPI 2.0 export (whole plant)",
+      "cmd": [
+        "dexpi",
+        "--format",
+        "2.0",
+        "--plant"
+      ],
+      "help": "03_schematics/dexpi/<code>-PLANT.dexpi2.xml"
     },
     {
       "id": "lines",

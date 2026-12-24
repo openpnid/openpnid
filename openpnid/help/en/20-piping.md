@@ -138,7 +138,7 @@ Velocity and pressure drop are **not** computed by the toolchain (decided on 4/1
 :::
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (the form of the line: DN, pipe class, design and operating conditions). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operations `line_set` (the fields of one line or of several: service, pipe class of the project, DN, insulation, design conditions…), `line_values_set` (the values of a case) and `nozzle_attrs_set` (size, rating, connection of a nozzle). The values an AI writes are *proposed* — purple in the table of the values — until you confirm them: tick *Confirm the values proposed by an AI* in the form of the line, or type your own; Check counts them until then. An AI never changes a value you confirmed.
 :::
 
 ## Typicals

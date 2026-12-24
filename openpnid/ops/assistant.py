@@ -32,7 +32,7 @@ KEEP_ACTIVITY = 200
 KEEP_SUGGESTIONS = 50
 RECENT_HOURS = 12                  # the strip opens by itself when an AI worked on the project in the last hours
 # writes of an AI that stay writes when proposals are on: bookkeeping of the AI itself, not changes to the plant
-NOT_PROPOSED = frozenset({"session_begin", "session_end", "suggest"})
+NOT_PROPOSED = frozenset({"session_begin", "session_end", "suggest", "class_propose", "project_close"})      # 0.15.130: a file of its own, nothing of the project
 OBJECT_PARAMS = ("tag", "equipment", "line", "target", "item", "from_ref", "to_ref", "ref", "host", "typical", "code")
 
 

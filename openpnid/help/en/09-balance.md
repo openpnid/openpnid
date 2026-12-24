@@ -82,7 +82,7 @@ Above the tables: **Cases (n)**, **Project properties (n)**, **Substances (n)** 
 If there are no cases, the page says `No operating cases yet: add them in Cases (they live only in the balance model since 0.9), then come back.`; if there are no streams, `No PFD streams in the database: load the PFD model first.`
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (page Balance: values per case, utility consumption). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operations `balance_set` (the values and the composition of a PFD stream in a case), `consumption_set`, `substances_add`. What an assistant writes without a document has the source `assumption`, and Check counts the assumptions ([Checks](#checks)).
 :::
 
 ## Checks

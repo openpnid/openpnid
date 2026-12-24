@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "blind_spectacle": spectacle blind: the ring (open) and the blind (closed) on their web.
+     Drawn from ISO 14617-6 (piping).
+     Units: px of the symbol (10 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="blind_spectacle" w="10" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="10" h="10"/><stroke/>
+    <path><move x="5" y="10"/><line x="5" y="20"/></path><stroke/>
+    <save/><fillcolor color="#000000"/><ellipse x="0" y="20" w="10" h="10"/><fillstroke/><restore/>
+  </foreground>
+</shape>

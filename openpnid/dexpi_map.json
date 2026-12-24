@@ -3,7 +3,8 @@
     "OpenPnID -> DEXPI (Proteus XML 4.1, DEXPI 1.3 mapping) — used by `openpnid dexpi` (0.12.1) and read back by the import (0.12.2).",
     "equipment / piping: OpenPnID class -> DEXPI ComponentClass; 'variants': substring of the attribute 'type' / 'symbol' -> another class.",
     "A class mapped to CustomEquipment / CustomPipingComponent carries its OpenPnID description as TypeNameAssignmentClass.",
-    "uris: the RDL URI of a DEXPI class (POSC Caesar where known, else http://sandbox.dexpi.org/rdl/<Class>)."
+    "uris: the RDL URI of a DEXPI class (POSC Caesar where known, else http://sandbox.dexpi.org/rdl/<Class>).",
+    "0.15.121: the classes of group A — names of DEXPI 1.3 only (checked against the classes of pyDEXPI); a vacuum breaker has none: CustomPipingComponent."
   ],
   "equipment": {
     "PU": {
@@ -16,7 +17,9 @@
         "peristaltic": "RotaryPump",
         "piston": "ReciprocatingPump",
         "diaphragm": "ReciprocatingPump",
-        "plunger": "ReciprocatingPump"
+        "plunger": "ReciprocatingPump",
+        "metering": "ReciprocatingPump",
+        "vane": "RotaryPump"
       }
     },
     "CP": {
@@ -49,7 +52,8 @@
     "MX": {
       "class": "Mixer",
       "variants": {
-        "static": "StaticMixer"
+        "static": "StaticMixer",
+        "kneader": "Kneader"
       }
     },
     "HE": {
@@ -59,7 +63,8 @@
         "tube": "TubularHeatExchanger",
         "shell": "TubularHeatExchanger",
         "spiral": "SpiralHeatExchanger",
-        "condenser": "TubularHeatExchanger"
+        "condenser": "TubularHeatExchanger",
+        "air": "AirCoolingSystem"
       }
     },
     "EV": {
@@ -110,6 +115,102 @@
       "class": "CustomEquipment"
     },
     "PK": {
+      "class": "CustomEquipment"
+    },
+    "COL": {
+      "class": "ProcessColumn"
+    },
+    "RX": {
+      "class": "Vessel"
+    },
+    "SIL": {
+      "class": "Silo"
+    },
+    "FDR": {
+      "class": "Feeder"
+    },
+    "BLR": {
+      "class": "SteamGenerator"
+    },
+    "BRN": {
+      "class": "Burner"
+    },
+    "SEP": {
+      "class": "GravitationalSeparator",
+      "variants": {
+        "scrubber": "ScrubbingSeparator",
+        "electrostatic": "ElectricalSeparator"
+      }
+    },
+    "MIL": {
+      "class": "Mill",
+      "variants": {
+        "crusher": "Crusher",
+        "roller": "Crusher"
+      }
+    },
+    "SCR": {
+      "class": "Sieve",
+      "variants": {
+        "vibrating": "VibratingSieve",
+        "drum": "RevolvingSieve",
+        "rotary": "RevolvingSieve",
+        "static": "StationarySieve",
+        "bar": "StationarySieve"
+      }
+    },
+    "HOM": {
+      "class": "ReciprocatingPump"
+    },
+    "FRM": {
+      "class": "Extruder",
+      "variants": {
+        "pelletizer": "PelletizerDisc",
+        "granulator": "Agglomerator",
+        "briquetting": "BriquettingRoller"
+      }
+    },
+    "TUR": {
+      "class": "Turbine",
+      "variants": {
+        "steam": "SteamTurbine",
+        "gas": "GasTurbine"
+      }
+    },
+    "GEN": {
+      "class": "AlternatingCurrentGenerator"
+    },
+    "ENG": {
+      "class": "CombustionEngine"
+    },
+    "FUR": {
+      "class": "Furnace"
+    },
+    "TOX": {
+      "class": "CustomEquipment"
+    },
+    "FLR": {
+      "class": "Flare"
+    },
+    "PIG": {
+      "class": "CustomEquipment"
+    },
+    "ACL": {
+      "class": "CustomEquipment"
+    },
+    "UVU": {
+      "class": "CustomEquipment"
+    },
+    "OZG": {
+      "class": "CustomEquipment"
+    },
+    "CRN": {
+      "class": "CustomEquipment"
+    },
+    "SSH": {
+      "class": "CustomEquipment"
+    },
+    "BBS": {
       "class": "CustomEquipment"
     }
   },
@@ -186,7 +287,14 @@
       "class": "SightGlass"
     },
     "FE": {
-      "class": "FlowMeasuringElement"
+      "class": "FlowMeasuringElement",
+      "variants": {
+        "venturi": "VenturiTube",
+        "nozzle": "FlowNozzle",
+        "turbine": "TurbineFlowMeter",
+        "variable area": "VariableAreaFlowMeter",
+        "electromagnetic": "ElectromagneticFlowMeter"
+      }
     },
     "FQ": {
       "class": "FlowMeasuringElement"
@@ -202,6 +310,33 @@
       "variants": {
         "blind": "BlindFlange"
       }
+    },
+    "PVRV": {
+      "class": "BreatherValve"
+    },
+    "FA": {
+      "class": "FlameArrestor"
+    },
+    "VB": {
+      "class": "CustomPipingComponent"
+    },
+    "TCV": {
+      "class": "OperatedValve"
+    },
+    "FCV": {
+      "class": "OperatedValve"
+    },
+    "SLN": {
+      "class": "Silencer"
+    },
+    "FNL": {
+      "class": "Funnel"
+    },
+    "DSI": {
+      "class": "CustomPipingComponent"
+    },
+    "DSH": {
+      "class": "CustomPipingComponent"
     }
   },
   "uris": {
@@ -235,7 +370,13 @@
     "W": "W",
     "S": "S",
     "Z": "Z",
-    "M": "M"
+    "M": "M",
+    "D": "D",
+    "V": "V",
+    "B": "B",
+    "Q": "Q",
+    "K": "K",
+    "R": "R"
   },
   "fluid_code_from": "service"
 }

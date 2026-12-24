@@ -73,8 +73,11 @@ def sheet_relayout(ws, p, preview):
     summary = _("{sheet}: {moved} object(s) placed from the topology ({nodes} nodes, {edges} lines between them); crossings {before}{after}; {fits}").format(
         sheet=pid, moved=rep["moved"], nodes=rep.get("nodes", 0), edges=rep.get("edges", 0),
         before="" if rep.get("crossings_before") is None else f"{rep['crossings_before']} → ", after=rep["crossings_after"],
-        fits=_("it fits its format") if rep["fits"] else _("it does not fit its format: choose a larger one (sheets_edit)"))
-    data = {"sheet": pid, "moved": rep["moved"], "fits": rep["fits"], "crossings_before": rep.get("crossings_before"), "crossings_after": rep["crossings_after"]}
+        fits=_("it fits its format") if rep["fits"] else (
+            _("it does not fit its format: {n} object(s) would be outside the frame — choose a larger one (sheets_edit)").format(n=rep["outside"])
+            if rep.get("outside") else _("it does not fit its format: choose a larger one (sheets_edit)")))
+    data = {"sheet": pid, "moved": rep["moved"], "fits": rep["fits"], "outside": rep.get("outside", 0), "crossings_before": rep.get("crossings_before"),
+            "crossings_after": rep["crossings_after"]}
     warn = [_("close the drawing in draw.io before: an open draw.io keeps its old copy and saves it over the new one")]
     if preview:
         return {"changes": [summary], "data": data, "warnings": warn}

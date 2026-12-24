@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "ozone_generator": ozone generator: the box with the electric discharge.
+     Drawn from ISO 10628-2 (apparatus).
+     Units: px of the symbol (50 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="ozone_generator" w="50" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="50" h="40"/><fillstroke/>
+    <path><move x="28" y="6"/><line x="20" y="20"/><line x="30" y="20"/><line x="22" y="34"/></path><stroke/>
+  </foreground>
+</shape>

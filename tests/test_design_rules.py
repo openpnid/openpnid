@@ -279,5 +279,29 @@ class FormatAndAlignment(unittest.TestCase):
             shutil.rmtree(tmp, ignore_errors=True)
 
 
+
+class TextWithoutAFinding(unittest.TestCase):
+    """0.15.118: the box Design rules that apply here shows every rule of the class, met or not; a rule met has no finding to fill
+    'no {role} nozzle', so the text takes the rule's own words, never a bare slot."""
+
+    def test_no_slot_is_left(self):
+        for r in drc.load():
+            self.assertNotRegex(drc.readable(r), r"\{\w+\}", r["id"])
+
+    def test_the_rule_answers_its_own_slots(self):
+        rules = {r["id"]: r for r in drc.load()}
+        self.assertEqual(drc.readable(rules["tank-vent-drain"]), "no vent / drain nozzle")
+        self.assertEqual(drc.readable(rules["actuated-valve-fail-position"]), "no fail_position")
+        self.assertEqual(drc.readable(rules["inline-line-spec"]), "not as the line: dn / rating / connection / material")
+        self.assertEqual(drc.readable(rule("x", "PU", title="nothing stops it running dry ({where})", side="upstream")),
+                         "nothing stops it running dry (upstream)")
+        self.assertEqual(drc.readable(rule("y", "PU", title="no relief device before {closing}")), "no relief device before the first closing valve")
+
+    def test_the_question_first_and_an_empty_bracket_goes(self):
+        r = rule("z", "*", title="safety value {key} changed after {ref}",
+                 asks="Safety value {key} changed after {ref} ({from} → {to}: {reason}) — checked against the requirement?")
+        self.assertEqual(drc.readable(r), "Safety value … changed after … — checked against the requirement?")
+        self.assertEqual(drc.readable(r, r["title"]), "safety value … changed after …")
+
 if __name__ == "__main__":
     unittest.main()

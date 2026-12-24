@@ -5,7 +5,7 @@
     ops.describe_ops()          every operation with its parameters
 """
 
-from . import assistant, fixes, manoeuvres, parts, parts_project, read, review, roles, session, settings, setup, sheet_import, sheets, workflow, write          # noqa: F401 — importing them fills the registry
+from . import assistant, classes, control, fixes, piping_ops, structure, balance_ops, blueprint_ops, projects, manoeuvres, parts, parts_project, read, review, roles, session, settings, setup, sheet_import, sheets, workflow, write          # noqa: F401 — importing them fills the registry
 from .core import REGISTRY, Actor, OpError, describe_ops, run          # noqa: F401
 from .. import parts_costing as _pc
 _pc.register_ops()          # 0.15.69: the operations of OpenPnID Corporate, when it is installed (BOM, quote…)

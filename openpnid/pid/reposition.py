@@ -58,6 +58,18 @@ def _area(r, plan, pid: str) -> tuple:
     return (x1 * k + 20 + side, top, x2 * k - 20 - max(side, park), res[1] * k - 30), (fmt, typical)
 
 
+def _frame(r, plan, pid: str) -> tuple:
+    """0.15.132 (BUG-06): the drawing frame of the page, px (x0, y0, x1, y1) — what the result must stay inside to fit its format."""
+    tp = shm.typ_page(pid)
+    if tp:
+        fmt, typical = plan.typ_format(*tp), True
+    else:
+        fmt, typical = next(s for s in plan.sheets if s["id"] == pid)["format"], False
+    x1, y1, x2, y2, res = r._fmt(fmt, typical)[1].drawing_area()
+    k = r.k
+    return (x1 * k, y1 * k, x2 * k, res[1] * k)
+
+
 def plan_page(r, plan, pid: str) -> dict:
     """The places of the objects of the page: {'geo': {gid: (x, y, w, h)}, 'drop': {gids forgotten}, 'fits', 'crossings_before',
     'crossings_after', 'moved'}."""
@@ -125,16 +137,21 @@ def plan_page(r, plan, pid: str) -> dict:
             geo[gid] = (hg[0] + hg[2] / 2 - w / 2, hg[1] + hg[3] + 50, w, h)          # _align_drives puts it at the shaft
         else:
             geo[gid] = (hg[0] + hg[2] / 2 - w / 2 + (k - 0.5 * (k > 0)) * (w + 12) * (1 if k % 2 else -1), hg[1] - 40 - h, w, h)
+    frame = _frame(r, plan, pid)
     x0, y0 = area[0], area[1] - 64                      # the other bubbles: a row above the process band
     for sid, (gid, o) in sorted(by_id.items(), key=lambda kv: (kv[1][1]["class_code"] != "LOOP", kv[1][0])):
         if gid in geo:
             continue
         w, h = sizes[sid]
+        if x0 + w > area[2] and x0 > area[0]:           # 0.15.132 (BUG-06): a full row goes on in a row above, not off the sheet
+            x0, y0 = area[0], y0 - h - 16
         geo[gid] = (x0, y0, w, h)
         x0 += w + 24
     nodes_after = {sid: res["pos"][sid] for sid in nodes}
     moved = sum(1 for gid, g in geo.items() if gid not in r.prev or abs(r.prev[gid][0] - g[0]) > 0.5 or abs(r.prev[gid][1] - g[1]) > 0.5)
-    return {"geo": geo, "drop": {gid for gid, _o in objs}, "fits": res["fits"], "moved": moved,
+    outside = sorted(gid for gid, g in geo.items()                # 0.15.132 (BUG-06): everything placed, not only the main objects
+                     if g[0] < frame[0] - 0.5 or g[1] < frame[1] - 0.5 or g[0] + g[2] > frame[2] + 0.5 or g[1] + g[3] > frame[3] + 0.5)
+    return {"geo": geo, "drop": {gid for gid, _o in objs}, "fits": bool(res["fits"]) and not outside, "outside": len(outside), "moved": moved,
             "crossings_before": al.crossings(before, nodes, edges) if len(before) == len(nodes) else None,
             "crossings_after": al.crossings(nodes_after, nodes, edges), "nodes": len(nodes), "edges": len(edges)}
 

@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "silencer": silencer: the casing with the baffles, at the end of a vent or a blow-off.
+     Drawn from ISO 14617-6 (piping).
+     Units: px of the symbol (24 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="silencer" w="24" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="4" y="8" w="16" h="32"/><fillstroke/>
+    <path><move x="12" y="0"/><line x="12" y="8"/><move x="4" y="14"/><line x="20" y="20"/><move x="4" y="22"/><line x="20" y="28"/><move x="4" y="30"/><line x="20" y="36"/></path><stroke/>
+  </foreground>
+</shape>

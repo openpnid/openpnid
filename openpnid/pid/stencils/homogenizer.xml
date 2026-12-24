@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "homogenizer": homogenizer: piston pump with the homogenizing valve (the gap) at the outlet.
+     Drawn from ISO 10628-2 (machines) and ISO 10628-2 (pumps).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="homogenizer" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <ellipse x="0" y="0" w="50" h="50"/><fillstroke/>
+    <rect x="10" y="14" w="8" h="22"/><stroke/>
+    <path><move x="18" y="25"/><line x="30" y="25"/></path><stroke/>
+    <path><move x="30" y="19"/><line x="36" y="25"/><line x="30" y="31"/><close/></path><stroke/>
+    <path><move x="44" y="19"/><line x="38" y="25"/><line x="44" y="31"/><close/></path><stroke/>
+  </foreground>
+</shape>

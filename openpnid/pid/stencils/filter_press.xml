@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "filter_press": filter press: the pack of plates between the fixed and the moving head.
+     Drawn from ISO 10628-2 (filters).
+     Units: px of the symbol (70 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="filter_press" w="70" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="6" y="6" w="58" h="24"/><fillstroke/>
+    <path><move x="12" y="6"/><line x="12" y="30"/><move x="18" y="6"/><line x="18" y="30"/><move x="24" y="6"/><line x="24" y="30"/><move x="30" y="6"/><line x="30" y="30"/><move x="36" y="6"/><line x="36" y="30"/><move x="42" y="6"/><line x="42" y="30"/><move x="48" y="6"/><line x="48" y="30"/><move x="54" y="6"/><line x="54" y="30"/><move x="60" y="6"/><line x="60" y="30"/></path><stroke/>
+    <rect x="0" y="4" w="6" h="28"/><fillstroke/>
+    <rect x="64" y="4" w="6" h="28"/><fillstroke/>
+    <path><move x="10" y="36"/><line x="60" y="36"/></path><stroke/>
+  </foreground>
+</shape>

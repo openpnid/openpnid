@@ -1,0 +1,25 @@
+{
+  "_doc": [
+    "0.15.142 — PREPARED, NOT USED YET (decision of 24/12, list point 85): the reliability data of the plant objects, for fault trees with",
+    "probabilities built later from the structured logic of the interlocks (each term of a logic has a stable identity: its reference).",
+    "defaults: by class and failure mode, from the literature — every value with its source (e.g. a table of OREDA, CCPS or IEC 61511-1:",
+    "the source is chosen when the values are filled; none is filled here). A project overrides a value for a special case in",
+    "project.json › reliability › overrides ({TAG or CLASS: {mode: {rate_per_h, source, reason}}}), always with its source and reason.",
+    "modes: the failure modes known to the program. Nothing here is computed: openpnid/reliability.py only reads and checks this file."
+  ],
+  "units": {
+    "rate_per_h": "failures per hour",
+    "pfd_avg": "average probability of failure on demand (dimensionless)",
+    "test_interval_h": "hours"
+  },
+  "modes": {
+    "fail_dangerous": "fails so that the safety function is not performed (e.g. a transmitter stuck low, a valve that does not close)",
+    "fail_safe": "fails towards the safe state (spurious trip)",
+    "fail_to_open": "a valve that does not open on demand",
+    "fail_to_close": "a valve that does not close on demand",
+    "fail_to_start": "a machine that does not start on demand",
+    "fail_to_stop": "a machine that does not stop on demand",
+    "spurious": "a false signal or a spurious change of state"
+  },
+  "defaults": {}
+}

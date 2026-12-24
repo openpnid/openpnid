@@ -27,7 +27,7 @@ PKG_DIR = Path(__file__).resolve().parent
 SCHEMA_FILE = PKG_DIR / "schema.sql"
 VIEWS_FILE = PKG_DIR / "views.sql"
 MIGRATIONS_DIR = PKG_DIR / "migrations"
-SCHEMA_VERSION = "0.15.98"            # the version schema.sql writes into meta: a database with another one is upgraded by init
+SCHEMA_VERSION = "0.16.1"            # the version schema.sql writes into meta: a database with another one is upgraded by init
 CATALOG_FILE = PKG_DIR / "equipment_catalog.json"
 COMPONENT_CATALOG_FILE = PKG_DIR / "component_catalog.json"
 BEHAVIOURS_FILE = PKG_DIR / "behaviours.json"
@@ -328,17 +328,33 @@ def role_problem(ccat: dict, class_code: str, role: str) -> str | None:
 class Issue(str):
     """0.14.8: a finding of the Check — the text (as before: 'warn: …' for a warning) and the areas it belongs to (ids of the phases
     of the workflow). A warning whose areas are all outside the goal of the project is not shown in the tab Status; an error always
-    is. Still a str: whoever reads the Check as texts reads it as before."""
+    is. Still a str: whoever reads the Check as texts reads it as before.
+    0.15.134 (prerequisite S3 of the AI operations): `code`, a stable name of the finding ('area.what', e.g. 'pfd.unit_mismatch'),
+    empty until one is given; the corrections (Fix…) and an AI will then match the code instead of words of the text."""
     areas: tuple = ()
+    code: str = ""
 
-    def __new__(cls, text: str, areas=()):
+    def __new__(cls, text: str, areas=(), code: str | None = None):
         obj = str.__new__(cls, text)
         obj.areas = tuple(areas)
+        obj.code = code or getattr(text, "code", "") or ""
         return obj
 
 
+CTRL_ROW_STATUSES = ("proposed", "confirmed")      # 0.15.139 (D1): a row of the control model an AI wrote is proposed
+
+
+def _row_status(row: dict) -> str | None:
+    """The status of a row of the control model in the database: 'proposed' (an AI wrote it, no person confirmed it yet) or NULL
+    (written or confirmed by a person; 'confirmed' in the file is the same). Another word is refused."""
+    s = str(row.get("status") or "").strip()
+    if s and s not in CTRL_ROW_STATUSES:
+        raise ValueError(_("status '{status}': proposed or confirmed").format(status=s))
+    return "proposed" if s == "proposed" else None
+
+
 def tag_areas(items, *areas) -> list:
-    """The findings with `areas` given to those that have none yet."""
+    """The findings with `areas` given to those that have none yet (a code they have stays)."""
     return [i if isinstance(i, Issue) and i.areas else Issue(i, areas) for i in items]
 
 
@@ -475,6 +491,11 @@ class ProjectDB:
         version = None
         if self.scalar("SELECT name FROM sqlite_master WHERE name = 'meta'"):
             version = self.scalar("SELECT value FROM meta WHERE key = 'schema_version'")
+        if version and version != SCHEMA_VERSION:       # 0.15.127 (point 83): a safety copy of the project before the upgrade
+            from .updates import backup_before_upgrade
+            kept = backup_before_upgrade(self, version)
+            if kept:
+                print(_("Safety copy of the project before the upgrade of the database: {folder}").format(folder=kept))
         while version in MIGRATIONS:
             old = version
             for v in self.view_names():        # views are re-created below: drop them so tables can be rebuilt
@@ -493,6 +514,7 @@ class ProjectDB:
         self._parameter_thresholds()                                        # 0.15.26: rows of kind parameter (CALC)
         self._typical_ports_bidir()                                         # 0.15.38: bidir ports, kind, service, DN
         self._loop_pv_ports()                                               # 0.15.77: pv of a loop on a port or a signal
+        self._line_value_proposed()                                         # 0.16.1 (D4): a line value written by an AI is proposed
         self._ensure_columns()                                              # 0.13.0: columns added to tables that already exist
         self.con.executescript(VIEWS_FILE.read_text(encoding="utf-8"))     # views always re-created
         self._migrate_drives_attr()
@@ -537,7 +559,12 @@ class ProjectDB:
                    ("attr", "safety_ref", "TEXT"),                                                # point 71: safety requirement on a value
                    ("attr", "safety_by", "TEXT"),
                    ("attr", "safety_on", "TEXT"),
-                   ("attr", "safety_log", "TEXT"))
+                   ("attr", "safety_log", "TEXT"),
+                   ("setpoint", "status", "TEXT"),                                                # 0.15.139 (D1): a row an AI wrote = proposed
+                   ("alarm", "status", "TEXT"),
+                   ("threshold", "status", "TEXT"),
+                   ("equipment_state", "status", "TEXT"),
+                   ("interlock", "status", "TEXT"))                                               # 0.15.142
 
     def _relax_stream_ends(self) -> None:
         """0.15.3: the table stream of an older database requires exactly one end object per side; an open end (the equipment it
@@ -597,6 +624,33 @@ class ProjectDB:
         finally:
             self.con.execute("PRAGMA foreign_keys = ON")
         print(_("Thresholds: a row may be a parameter of a calculated variable (table rebuilt)"))
+
+    def _line_value_proposed(self) -> None:
+        """0.16.1 (decision D4 of 24/12): a value of a line written by an AI has the status 'proposed' until a person confirms it. The
+        table line_value of an older database refuses that word in its CHECK: it is rebuilt with the same rows, in one transaction,
+        like the table threshold in 0.15.26 (views dropped, created again by create())."""
+        sql = self.scalar("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'line_value'") or ""
+        if not sql or "'proposed'" in sql:
+            return
+        new = re.search(r"CREATE TABLE IF NOT EXISTS line_value \((.*?)\n\);", SCHEMA_FILE.read_text(encoding="utf-8"), re.S)
+        if not new:
+            raise sqlite3.OperationalError(_("schema.sql has no table line_value — nothing changed"))
+        body = re.sub(r"--[^\n]*", "", new[1])
+        cols = ", ".join(r["name"] for r in self.rows("PRAGMA table_info(line_value)"))
+        self.con.commit()
+        self.con.execute("PRAGMA foreign_keys = OFF")
+        drops = "".join(f"DROP VIEW IF EXISTS {v}; " for v in self.view_names() if v != "v_tag")
+        try:
+            self.con.executescript(f"BEGIN IMMEDIATE; {drops}DROP TABLE IF EXISTS line_value_new; CREATE TABLE line_value_new ({body}\n); "
+                                   f"INSERT INTO line_value_new ({cols}) SELECT {cols} FROM line_value; DROP TABLE line_value; "
+                                   f"ALTER TABLE line_value_new RENAME TO line_value; COMMIT;")
+        except sqlite3.Error:
+            if self.con.in_transaction:
+                self.con.rollback()
+            self.con.executescript(VIEWS_FILE.read_text(encoding="utf-8"))     # never leave the database without its views
+            raise
+        finally:
+            self.con.execute("PRAGMA foreign_keys = ON")
 
     def _typical_ports_bidir(self) -> None:
         """0.15.38: the table typical_port of an older database refuses a 'bidir' port and has no kind, service, DN, description.
@@ -1833,6 +1887,12 @@ class ProjectDB:
         tunit = self._unit_of_tag(m[1], m[2])
         if tunit is None:
             raise KeyError(_("{name}: tag {tag} — unit {cell}{unit} does not exist").format(name=se["name"], tag=ftag, cell=m[1], unit=m[2]))
+        if unit_id is not None and tunit != unit_id:   # 0.15.119: the tag carries the unit — moved to another unit = a new object
+            now = self.scalar("SELECT c.code || u.code FROM unit u JOIN cell c ON c.id = u.cell_id WHERE u.id = ?", (unit_id,)) or "?"
+            self._identity_warn.append(_("{name}: now in unit {unit} but the tag in the file is {tag} — a new object with a new tag of unit {unit}; "
+                                         "{tag} is retired at the Load with prune (write the new tag where the other files name {tag})")
+                                       .format(name=se["name"], unit=now, tag=ftag))
+            return None, None, unit_id, None
         seq = int(m[4])
         row = self.rows("SELECT id, status, name, equipment_id FROM sub_equipment WHERE unit_id = ? AND class_code = ? AND seq = ?", (tunit, cls, seq))
         if row:
@@ -2550,14 +2610,15 @@ class ProjectDB:
                           "ORDER BY status = 'active' DESC, id LIMIT 1", (eid, role))
             if r and not free(r[0]["id"]):
                 r = []
-            if r and r[0]["class_code"] == cls:
+            other_unit = bool(r) and self.scalar("SELECT unit_id FROM sub_equipment WHERE id = ?", (r[0]["id"],)) != unit_id
+            if r and r[0]["class_code"] == cls and not other_unit:
                 sid = r[0]["id"]
-            elif r:   # same role, other class: the old object is retired (its tag is never reused), the new one gets a new tag
+            elif r:   # same role, other class (or 0.15.119 other unit): the old object is retired (its tag is never reused), the new one gets a new tag
                 c.execute("UPDATE sub_equipment SET status = 'deleted', role = NULL WHERE equipment_id = ? AND role = ?", (eid, role))
                 c.execute("DELETE FROM diagram_node WHERE object_type = 'sub_equipment' AND object_id = ?", (r[0]["id"],))
         if sid is None and seq is None:
             cands = [r["id"] for r in self.rows("SELECT id FROM sub_equipment WHERE equipment_id = ? AND class_code = ? AND name = ? "
-                                                 "ORDER BY status = 'active' DESC, id", (eid, cls, se["name"]))]
+                                                 "AND unit_id = ? ORDER BY status = 'active' DESC, id", (eid, cls, se["name"], unit_id))]
             sid = next((x for x in cands if free(x)), None)
         if sid is None:
             if seq is None:
@@ -2726,7 +2787,7 @@ class ProjectDB:
                 c.execute("DELETE FROM equipment_state WHERE equipment_id = ?", (eid,))
                 for code in es.get("states", []):
                     st = self._state_id(code, False)
-                    c.execute("INSERT OR IGNORE INTO equipment_state (equipment_id, state_id) VALUES (?, ?)", (eid, st))
+                    c.execute("INSERT OR IGNORE INTO equipment_state (equipment_id, state_id, status) VALUES (?, ?, ?)", (eid, st, _row_status(es)))
                     keys.add((eid, st))
             return keys
         for es in model.get("equipment_states", []):
@@ -2753,10 +2814,10 @@ class ProjectDB:
             for sid, ft in self._ctrl_targets_copies(sp["tag"]):
                 cf = self._instance_member(sid, sp["cascade_from"], None) if sp.get("cascade_from") else None
                 st = self._state_id(sp["state"], False)
-                c.execute("INSERT OR REPLACE INTO setpoint (sub_equipment_id, state_id, value, uom, mode, forced, starting_output, cascade_from, note, from_typical) "
-                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                c.execute("INSERT OR REPLACE INTO setpoint (sub_equipment_id, state_id, value, uom, mode, forced, starting_output, cascade_from, note, from_typical, status) "
+                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (sid, st, float(sp["value"]), sp.get("uom"), mode,
-                           int(bool(sp.get("forced", 0))), sp.get("starting_output"), cf, sp.get("note"), ft))
+                           int(bool(sp.get("forced", 0))), sp.get("starting_output"), cf, sp.get("note"), ft, _row_status(sp)))
                 keys.add((sid, st))
             return keys
 
@@ -2768,11 +2829,11 @@ class ProjectDB:
             for sid, ft in self._ctrl_targets_copies(a["tag"]):
                 st = self._state_id(a["state"], True)
                 c.execute("INSERT OR REPLACE INTO alarm (sub_equipment_id, state_id, type, value, uom, delay_s, sys_reaction, op_reaction, "
-                          "time_to_react, consequences, used, note, from_typical) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                          "time_to_react, consequences, used, note, from_typical, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (sid, st, a["type"],
                            None if a.get("value") is None else float(a["value"]), a.get("uom"), a.get("delay_s"),
                            a.get("sys_reaction"), a.get("op_reaction"), a.get("time_to_react"), a.get("consequences"),
-                           int(bool(a.get("used", 1))), a.get("note"), ft))
+                           int(bool(a.get("used", 1))), a.get("note"), ft, _row_status(a)))
                 keys.add((sid, st, a["type"]))
             return keys
 
@@ -2790,11 +2851,11 @@ class ProjectDB:
             keys = set()
             for sid, ft in self._ctrl_targets_copies(th["tag"]):
                 st = self._state_id(th["state"], True)
-                c.execute("INSERT OR REPLACE INTO threshold (sub_equipment_id, state_id, code, kind, condition, value, uom, delay_s, action, next_state_id, note, from_typical) "
-                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                c.execute("INSERT OR REPLACE INTO threshold (sub_equipment_id, state_id, code, kind, condition, value, uom, delay_s, action, next_state_id, note, from_typical, status) "
+                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (sid, st, th["code"], kind, cond, float(th["value"]),
                            th.get("uom"), th.get("delay_s"), th.get("action"),
-                           self._state_id(th["next_state"], False) if th.get("next_state") else None, th.get("note"), ft))
+                           self._state_id(th["next_state"], False) if th.get("next_state") else None, th.get("note"), ft, _row_status(th)))
                 keys.add((sid, st, th["code"]))
             return keys
 
@@ -3059,15 +3120,15 @@ class ProjectDB:
                 typ, inst_n = (self.rows("SELECT e.typical_code, e.n FROM sub_equipment se JOIN equipment e ON e.id = se.equipment_id WHERE se.id = ?", (sid,))[0]
                                if ft else (None, None))
                 full = f"{code}-{inst_n}" if ft else code
-                vals = (sid, kind, safe, il.get("delay_s"), reset, il.get("description"), il.get("note"), ft, i)
+                vals = (sid, kind, safe, il.get("delay_s"), reset, il.get("description"), il.get("note"), ft, i, _row_status(il))
                 old = self.scalar("SELECT id FROM interlock WHERE code = ?", (full,))
                 if old is not None:               # 0.10.15: the row is updated (same id: IL-x terms of others stay valid)
                     c.execute("UPDATE interlock SET target_id = ?, kind = ?, safe_state = ?, delay_s = ?, reset = ?, description = ?, note = ?, "
-                              "from_typical = ?, sort = ? WHERE id = ?", vals + (old,))
+                              "from_typical = ?, sort = ?, status = ? WHERE id = ?", vals + (old,))
                     out.append((old, sid, groups, typ, inst_n, False, code))
                     continue
-                c.execute("INSERT INTO interlock (code, target_id, kind, safe_state, delay_s, reset, description, note, from_typical, sort) "
-                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (full,) + vals)
+                c.execute("INSERT INTO interlock (code, target_id, kind, safe_state, delay_s, reset, description, note, from_typical, sort, status) "
+                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", (full,) + vals)
                 out.append((self.scalar("SELECT last_insert_rowid()"), sid, groups, typ, inst_n, True, code))
             return out
         for i, il in enumerate(items):
@@ -3855,7 +3916,7 @@ class ProjectDB:
                 issues.append(_("{tag}: class code '{class_code}' not in the catalog").format(tag=r["tag15p"], class_code=r["class_code"]))
         issues += tag_areas(self._check_switches(), "pid_items")
         for r in self.rows("SELECT t.tag15p FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id "
-                           "JOIN equipment e ON e.id = se.equipment_id WHERE se.unit_id <> e.unit_id"):
+                           "JOIN equipment e ON e.id = se.equipment_id WHERE se.unit_id <> e.unit_id AND se.status = 'active'"):   # 0.15.119: a retired tag keeps its unit
             issues.append(_("{tag}: unit differs from its equipment group's unit").format(tag=r["tag15p"]))
         for r in self.rows("SELECT e.id FROM equipment e WHERE e.status = 'active' "
                            "AND EXISTS (SELECT 1 FROM stream WHERE level = 'PFD') AND NOT EXISTS "
@@ -4063,6 +4124,17 @@ class ProjectDB:
         if dead:
             issues.append(_("control model: {n} deleted object(s) still referenced ({sample}) — remove or retarget the rows (setpoints, alarms, thresholds, interlocks)")
                           .format(n=len(dead), sample=", ".join(sorted(dead)[:5])))
+        proposed = []                                    # 0.15.139 (D1): rows an AI wrote, that no person has confirmed yet
+        for table, label in (("setpoint", "setpoint"), ("alarm", "alarm"), ("threshold", "threshold")):
+            for r in self.rows(f"SELECT DISTINCT t.tag15p FROM {table} x JOIN v_tag t ON t.sub_equipment_id = x.sub_equipment_id WHERE x.status = 'proposed' ORDER BY t.tag15p"):
+                proposed.append(f"{r['tag15p']} {label}")
+        for r in self.rows("SELECT DISTINCT e.name FROM equipment_state x JOIN equipment e ON e.id = x.equipment_id WHERE x.status = 'proposed' ORDER BY e.name"):
+            proposed.append(_("{equipment} states").format(equipment=r["name"]))
+        for r in self.rows("SELECT code FROM interlock WHERE status = 'proposed' ORDER BY code"):          # 0.15.142
+            proposed.append(r["code"])
+        if proposed:
+            issues.append("warn: " + _("{n} control row(s) proposed by an AI, not confirmed yet: {sample} — read them and confirm them (status confirmed) in the control model")
+                          .format(n=len(proposed), sample=", ".join(proposed[:6]) + (" …" if len(proposed) > 6 else "")))
         for r in self.rows("SELECT t.tag15p, se.behaviour FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id "
                            "WHERE se.status = 'active' AND se.behaviour NOT IN (SELECT code FROM behaviour)"):
             issues.append(_("{tag}: behaviour '{behaviour}' not defined (behaviours.json or ctrl 'behaviours')")

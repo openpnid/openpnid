@@ -1,6 +1,6 @@
 # OpenPnID roadmap
 
-One version at a time, each one closing a piece the next ones build on. Status: **0.15** (December 2026), the first public preview.
+One version at a time, each one closing a piece the next ones build on. Status: **0.16** (December 2026), the second public preview.
 
 ## Done
 
@@ -52,16 +52,23 @@ One version at a time, each one closing a piece the next ones build on. Status: 
   source, a nozzle on a tank, a branch from a header); the drawings in tabs of their own, their versions (undo, redo) and a sheet
   laid out again from how its objects are connected; a parts catalog matched to the items; installation guided by an AI; roles of
   the components on three levels (standard, your library, the project); unsaved changes said before leaving a form.
+- **0.16** — the assistant on every step of the model: the control model (states, setpoints, alarms, thresholds, loops,
+  interlocks with a structured logic), the data of the lines and of the nozzles, streams, utilities and the balance, objects
+  moved between equipment and units, blueprints — what it writes stays proposed until a person confirms it; stable codes
+  for the refusals and the findings of the Check; DEXPI 2.0.1 written as well as read; utilities made inside the plant
+  (compressors, boilers, cooling towers) count as their source; the reliability data prepared for fault trees (not used yet).
 
 ## Next
 
-- The first public release: feedback from the first users and from the DEXPI community; the DEXPI fixes found with other tools; DEXPI 2.0 (the new
-  XML format) when the tools adopt it.
-- The dashboard on the operations (one set of rules for the forms, the command line and an AI); installation for
-  non-developers and a test on Windows before the first clients.
+- **0.17** (January 2027): feedback from the first users and from the DEXPI community; the DEXPI fixes found with other tools;
+  DEXPI 2.0.1 checked against the tools that adopt it.
+- The dashboard on the operations (one set of rules for the forms, the command line and an AI).
 
 ## Later
 
+- **Client tags and risk.** The tags of the client built from its own rules (the documents with both tags); fault trees with
+  probabilities from the structured logic of the interlocks and failure frequencies from the literature, changed for special
+  cases.
 - **Project management and reuse.** Gantt with real criteria and durations, blueprints of a whole unit,
   translations of the user interface and of the help.
 - **1.0 — a second real project** done end to end with OpenPnID: P&IDs issued, line list, datasheets and RFQ, I/O

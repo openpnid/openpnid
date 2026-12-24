@@ -46,6 +46,9 @@ def get() -> Policy:
             for ep in entry_points(group="openpnid.phase_policy"):
                 _policy = ep.load()()
                 break
+            else:
+                from . import plugins                 # 0.15.124: or an active plugin that offers it (with the right policy)
+                _policy = plugins.offered("phase_policy") or _policy
         except Exception:              # noqa: BLE001 — a broken extra package must not stop the program: the free rule
             _policy = Policy()
     return _policy

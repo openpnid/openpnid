@@ -150,3 +150,140 @@ def drop_ctrl_rows(ctrl: dict, tag: str) -> int:
         if sec in ctrl:
             ctrl[sec] = keep
     return n
+
+
+SAME_AS_CTRL_MODES = ("copy", "linked", "detach_linked")
+
+
+def master_typical_ref(db, master: str) -> str | None:
+    """TYPICAL.role when the master tag is an object of an instance of a typical (its control rows may be written so), else None."""
+    rows = db.rows("SELECT e.typical_code, se.role FROM v_tag t JOIN sub_equipment se ON se.id = t.sub_equipment_id "
+                   "JOIN equipment e ON e.id = se.equipment_id WHERE t.tag15p = ? ORDER BY se.status = 'active' DESC LIMIT 1", (master,))
+    if rows and rows[0]["typical_code"] and rows[0]["role"]:
+        return f"{rows[0]['typical_code']}.{rows[0]['role']}"
+    return None
+
+
+def same_as_ctrl_rows(ctrl: dict, tag: str, master: str, mode: str, typical_ref: str | None = None) -> tuple[int, int]:
+    """0.15.134 (prerequisite S6 of the AI operations, out of the dashboard): the control rows of a copy (same_as) after its mode
+    was set — copy = the master's rows replace its own (then they are its own); linked = its own rows removed (the control Load
+    gives it the master's); detach_linked = the master's rows become its own. typical_ref: TYPICAL.role of the master, when its
+    rows are written so (master_typical_ref). Returns (rows removed, rows added); the caller saves the model when either is > 0."""
+    if mode not in SAME_AS_CTRL_MODES:
+        raise ValueError(mode)
+    mapping = {master: tag}
+    if typical_ref:
+        mapping[typical_ref] = tag
+    dropped = drop_ctrl_rows(ctrl, tag) if mode in ("copy", "linked") else 0
+    added = copy_ctrl_rows(ctrl, mapping) if mode in ("copy", "detach_linked") else 0
+    return dropped, added
+
+
+# ---------------------------------------------------------------- an object moved to another equipment (0.15.134, S9)
+REF_FIELDS = ("drives", "mounted_on", "pv")          # + outputs[].tag: what names another object of the same equipment
+
+
+def _refs(rec: dict) -> list[tuple[str, str]]:
+    """(field, the object named) of the references of a record: drives, mounted_on (HOST of HOST:nozzle), pv, outputs[].tag."""
+    out = []
+    for k in REF_FIELDS:
+        v = str(rec.get(k) or "").strip()
+        if v:
+            out.append((k, v.rsplit(":", 1)[0].strip() if k == "mounted_on" else v))
+    for o in rec.get("outputs") or []:
+        if isinstance(o, dict) and str(o.get("tag") or "").strip():
+            out.append(("outputs", str(o["tag"]).strip()))
+    return out
+
+
+def _names(rec: dict) -> set[str]:
+    return {str(rec.get(k)).strip() for k in ("tag", "name", "role") if str(rec.get(k) or "").strip()}
+
+
+def move_item(pfd: dict, tag: str, to_eq) -> dict:
+    """0.15.134 (prerequisite S9 of the AI operations; not an operation yet): an object of a plain equipment goes to another plain
+    equipment, taking with it what cannot stay behind:
+    the drivers that drive it (a VSD that drives the motor that drives the pump: 'drives' is resolved in the same equipment) and the
+    objects mounted on it or on them. Changes `pfd` in memory; the caller saves and runs the Load.
+    In the same unit the objects keep their tags (the Load keeps them: tests/test_identities). In ANOTHER unit (0.15.140, decision
+    D8 of 24/12: "the tag changes — the old one is deleted and the new one created with the same characteristics, with the mounted
+    objects") the records go with all their data and the Load of the PFD gives them new tags of that unit and retires the old ones
+    (0.15.119); the references between the objects that move are written by name (their tags will change), and what stays and
+    names them by tag is returned (`named_by_tag`: write the new tag there after the Load — the Check lists it too).
+    Refused: an object or an equipment of a typical (change the typical), a driver or a mounted object alone (it goes with its
+    machine / its host), a name already used in the equipment it goes to, an object that stays and names one that goes by name or
+    role (write its tag there first).
+    Returns {moved: [tags], from: id, to: id, new_tags: bool, named_by_tag: [{name, field, tag}]}."""
+    from ..i18n import _
+    from .core import OpError
+    tag = str(tag or "").strip()
+    eqs = [e for e in pfd.get("equipment", []) or [] if isinstance(e, dict)]
+    src = next((e for e in eqs if any(isinstance(s, dict) and s.get("tag") == tag for s in e.get("sub", []) or [])), None)
+    if src is None:
+        raise OpError("unknown_tag", _("{tag} is not an object of a plain equipment of the PFD model (an object of a typical is changed in the typical)").format(tag=tag))
+    dst = next((e for e in eqs if str(e.get("id")) == str(to_eq)), None)
+    if dst is None:
+        raise OpError("unknown_equipment", _("there is no equipment with id {id} (operation equipment lists them)").format(id=to_eq))
+    if dst.get("typical"):
+        raise OpError("typical_instance", _("equipment #{id} is an instance of the typical {code}: its objects come from the typical").format(id=to_eq, code=dst["typical"]))
+    if dst is src:
+        raise OpError("same", _("{tag} is in equipment #{id} already").format(tag=tag, id=to_eq))
+    other_unit = str(dst.get("unit") or "") != str(src.get("unit") or "")
+    subs = [s for s in src.get("sub", []) or [] if isinstance(s, dict)]
+    me = next(s for s in subs if s.get("tag") == tag)
+    for field, ref in _refs(me):
+        if field in ("drives", "mounted_on"):
+            what = _("the machine it drives") if field == "drives" else _("its host")
+            raise OpError("goes_with", _("{tag} {field} {ref}: it moves with {what} — move that one").format(tag=tag, field=field, ref=ref, what=what))
+    group = [me]
+    changed = True
+    while changed:                                   # what drives or hangs on a member of the group, in the same equipment
+        changed = False
+        names = set().union(*(_names(g) for g in group))
+        for s in subs:
+            if any(s is g for g in group):
+                continue
+            if any(f in ("drives", "mounted_on") and r in names for f, r in _refs(s)):
+                group.append(s)
+                changed = True
+    names = set().union(*(_names(g) for g in group))
+    tags = {g.get("tag") for g in group if g.get("tag")}
+    for s in subs:
+        if any(s is g for g in group):
+            continue
+        for field, ref in _refs(s):
+            if ref in names and ref not in tags:
+                raise OpError("goes_with", _("{name} ({field}) names {ref} by name or role, and {ref} moves: write its tag there first, or move {name} too")
+                              .format(name=s.get("tag") or s.get("name"), field=field, ref=ref))
+    there = {(str(s.get("class")), str(s.get("name"))) for s in dst.get("sub", []) or [] if isinstance(s, dict)}
+    clash = [g.get("name") for g in group if (str(g.get("class")), str(g.get("name"))) in there]
+    if clash:
+        raise OpError("duplicate", _("equipment #{id} has an object named {names} already").format(id=to_eq, names=", ".join(map(str, clash))))
+    named_by_tag = []
+    if other_unit:                                   # the tags will change: inside the group by name, outside said
+        by_tag = {g.get("tag"): g.get("name") for g in group if g.get("tag")}
+        after = [s for s in dst.get("sub", []) or [] if isinstance(s, dict)] + group
+        for old, name in by_tag.items():
+            if sum(1 for s in after if str(s.get("name")) == str(name)) != 1:
+                raise OpError("duplicate", _("{name} is not a name of one object only in equipment #{id}: the references to {tag} could not follow it").format(name=name, id=to_eq, tag=old))
+        for g in group:
+            for k in ("drives", "pv"):
+                if str(g.get(k) or "").strip() in by_tag:
+                    g[k] = by_tag[str(g[k]).strip()]
+            host, sep, noz = str(g.get("mounted_on") or "").rpartition(":")
+            if sep and host.strip() in by_tag:
+                g["mounted_on"] = f"{by_tag[host.strip()]}:{noz}"
+            for o in g.get("outputs") or []:
+                if isinstance(o, dict) and str(o.get("tag") or "").strip() in by_tag:
+                    o["tag"] = by_tag[str(o["tag"]).strip()]
+        for e in eqs:
+            for s in e.get("sub", []) or []:
+                if not isinstance(s, dict) or any(s is g for g in group):
+                    continue
+                for field, ref in _refs(s):
+                    if ref in by_tag:
+                        named_by_tag.append({"name": s.get("tag") or s.get("name"), "field": field, "tag": ref})
+    src["sub"] = [s for s in src.get("sub", []) if not any(s is g for g in group)]
+    dst.setdefault("sub", []).extend(group)
+    return {"moved": [g.get("tag") or g.get("name") for g in group], "from": src.get("id"), "to": dst.get("id"),
+            "new_tags": other_unit, "named_by_tag": named_by_tag}

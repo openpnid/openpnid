@@ -96,6 +96,8 @@ def compile_into(sym: dict) -> dict:
             if "mxgraph." in entry.get("style", ""):
                 entry["drawio"] = entry["style"]
             entry["style"] = own_style(entry["drawio"], name)
+        elif idx.get("born", {}).get(key):            # 0.15.121: a symbol born ours (no draw.io shape before it): the rest of its style kept
+            entry["style"] = own_style(entry.get("style", ""), idx["born"][key])
     for k in ("own", "own_plc", "own_loop"):
         sym["bubble"].pop(k, None)
     for key, name in idx["bubbles"].items():
@@ -141,7 +143,7 @@ def problems(sym: dict) -> list:
     """What is not up to date or not right in symbols.json and the index: [] when all is well. Compares the XML, not the bytes."""
     idx, out = index(), []
     known = set(names())
-    used = set(idx["symbols"].values()) | set(idx["bubbles"].values())
+    used = set(idx["symbols"].values()) | set(idx["bubbles"].values()) | set(idx.get("born", {}).values())
     out += [f"stencil {n}.xml is in no symbol of index.json" for n in sorted(known - used)]   # i18n: skip (for the developer)
     out += [f"index.json names {n}.xml, which is not there" for n in sorted(used - known)]   # i18n: skip (for the developer)
     keys = dict(_entries(sym))
@@ -154,6 +156,14 @@ def problems(sym: dict) -> list:
             continue
         if not entry.get("drawio") or stencil_of(entry.get("style", "")) != canonical(name) \
                 or _rest(entry["style"]) != _rest(own_style(entry["drawio"], name)):
+            out.append(f"{key}: 'style' is not the compiled {name}.xml — run gen/make_stencils.py")   # i18n: skip (for the developer)
+    for key, name in idx.get("born", {}).items():          # 0.15.121: the symbols born ours — no draw.io record
+        entry = keys.get(key)
+        if entry is None:
+            out.append(f"index.json: born {key} is not a symbol of symbols.json")   # i18n: skip (for the developer)
+        elif key in idx["symbols"] or "drawio" in entry:
+            out.append(f"{key}: born ours, but with a draw.io record or also under symbols")   # i18n: skip (for the developer)
+        elif name in known and (stencil_of(entry.get("style", "")) != canonical(name) or _rest(entry["style"]) != _rest(own_style(entry["style"], name))):
             out.append(f"{key}: 'style' is not the compiled {name}.xml — run gen/make_stencils.py")   # i18n: skip (for the developer)
     for key, name in idx["bubbles"].items():
         st, old = sym["bubble"].get(key, ""), sym["bubble"].get(BUBBLE_DRAWIO[key], "")

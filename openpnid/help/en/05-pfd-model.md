@@ -73,7 +73,7 @@ The utility consumptions of an equipment are not entered here: they belong to th
 The form of an equipment (and of a typical) has the button **Its tagged items (n) →** on top, with their tags: one click to the list of its items.
 
 ::: note
-**AI:** moving a tagged item to another equipment is not an operation yet — an assistant tells you what it would move and why, and you do it (PFD model; the tag follows the rules of [Tags](help:tags-and-classes)). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operations `item_move` (with the motor, the drive and what is mounted on it; in another unit the tags change, and an assistant's move waits for your approval), `equipment_split` and `drives_set` ([Tags](help:tags-and-classes#retired-tags-and-renames-of-items)).
 :::
 
 ## Choosing the class
@@ -417,7 +417,7 @@ The lists offer an equipment only **after it has been loaded once** and has an i
 Check reports `warn: equipment #3 30020 Train 2 has no PFD streams` for equipment left out when at least one stream exists. If you delete an equipment that a stream uses, the next Load skips that stream and reports "PFD stream S101: equipment id 1 is not in the model file (removed?) — fix the stream or restore the equipment" (the stream keeps its previous ends in the database).
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (PFD model › Streams). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `stream_set` with `level` PFD (the ends by equipment id or battery limit).
 :::
 
 ## Utilities and catalog models
@@ -430,7 +430,7 @@ Two small sections complete the file.
 | **Catalog models** | `maker`*, `model`*, `description`, `attrs` (line format) | A maker and model shared by several identical items. The item field `model` points to it (`Maker/Model`); all items with the same model share one datasheet |
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (page Balance › utility consumption). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operations `utility_add` (a utility of the PFD model) and `consumption_set` (the consumptions of an equipment in a case; source `assumption` when an assistant has no document).
 :::
 
 ## Deleting, renaming and retiring

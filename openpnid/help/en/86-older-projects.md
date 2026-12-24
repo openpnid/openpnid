@@ -17,7 +17,7 @@ A project started with the current version needs nothing of this chapter. It col
 
 ## The name and the folders
 
-OpenPnID was called **p15chain** up to version 0.11.13. The old command `python3 -m p15chain …` still answers, the environment variables `P15_PROJECT`, `P15_USER`, `P15_LANG` and `P15_BLUEPRINTS` are read when the new ones (`OPENPNID_…`) are not set, and at its first start the program copies the user folders of p15chain (known projects, configuration, blueprint and pipe-class libraries) into its own. Some names inside the files keep the old prefix and always will, because drawings and libraries made before must still open: the attributes `p15_type` and `p15_ref` of the cells of a drawing, the extension `.p15bp` of a blueprint, the cookies `p15_sid` and `p15_user` of the dashboard.
+OpenPnID was called **p15chain** up to version 0.11.13. The old command `python3 -m p15chain …` no longer answers: write `openpnid …` (or `python3 -m openpnid …`) in your scripts. The environment variables `P15_PROJECT`, `P15_USER`, `P15_LANG` and `P15_BLUEPRINTS` are read when the new ones (`OPENPNID_…`) are not set, and at its first start the program copies the user folders of p15chain (known projects, configuration, blueprint and pipe-class libraries) into its own. Some names inside the files keep the old prefix and always will, because drawings and libraries made before must still open: the attributes `p15_type` and `p15_ref` of the cells of a drawing, the extension `.p15bp` of a blueprint, the cookies `p15_sid` and `p15_user` of the dashboard.
 
 ## The database and the history moved out of the project folder
 

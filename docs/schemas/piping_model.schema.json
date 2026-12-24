@@ -1,0 +1,375 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openpnid.org/schemas/piping_model.schema.json",
+  "title": "OpenPnID — Piping model (piping_model.json)",
+  "description": "Made from the forms of the dashboard (webui/forms.json). Not applied at the Load: it describes the file; the Load validates it. Fields not listed are allowed (some are written by the Load).",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string"
+    },
+    "_meta": {
+      "type": "object",
+      "description": "version and history of the dashboard's saves"
+    },
+    "services": {
+      "type": "array",
+      "description": "Project line services (added to line_styles.json)",
+      "items": {
+        "type": "object",
+        "description": "Project line services (added to line_styles.json) — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "uppercase, e.g. SYR, OIL (the base codes PROD, LS, CWS… come from line_styles.json)"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "group": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "process",
+              "process_vapour",
+              "solvent",
+              "chemicals",
+              "steam",
+              "condensate",
+              "cooling_water",
+              "chilled_water",
+              "hot_water",
+              "air",
+              "nitrogen",
+              "vacuum",
+              "water",
+              "vent_drain",
+              null
+            ],
+            "description": "style group of line_styles.json: colour and width on the P&ID; a pipe class that accepts a service of the same group accepts this one"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "group"
+        ]
+      }
+    },
+    "pipe_classes": {
+      "type": "array",
+      "description": "Pipe classes (the project's copy of the library)",
+      "items": {
+        "type": "object",
+        "description": "Pipe classes (the project's copy of the library) — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "short, no meaning of its own: A1, B2… (everything else is an attribute)"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "material": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "e.g. AISI 304 / 1.4301, P235GH"
+          },
+          "tube_standard": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "e.g. EN 10217-7 welded, dimensions EN ISO 1127"
+          },
+          "joining": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "connection": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "flanges / clamps of the class"
+          },
+          "gasket": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "surface_finish_ra_um": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "µm, hygienic classes"
+          },
+          "rating": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "PN10, PN16, PN40…"
+          },
+          "limits": {
+            "type": "array",
+            "description": "one pair per line: temperature °C and maximum pressure bar(g) — interpolated; outside the table the check says 'no data'"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "line services the class may carry (space separated); empty = any"
+          },
+          "hygienic": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "dn": {
+            "type": "object",
+            "description": "one size per line: DN od_mm wall_mm (the inside diameter is computed)"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "origin": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "written by the Load"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "description"
+        ]
+      }
+    },
+    "lines": {
+      "type": "array",
+      "description": "Lines",
+      "items": {
+        "type": "object",
+        "description": "Lines — key: number",
+        "properties": {
+          "number": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "assigned by the database at the Load (pure number, never reused); written by the Load"
+          },
+          "local": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "a line of a typical: its number in the typical (L1, L2…), written on the TYP page — given by the Load, never reused; written by the Load"
+          },
+          "typical": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "a line inside a typical: from / to as TYPICAL.role:nozzle or port:CODE; one line per instance; one of section:typicals"
+          },
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "TAG:nozzle (name N1 or role suction) | BL-code (terminal) | <equipment id>:PORT (port of an instance)"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "service": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "fluid or utility code: colour and width on the P&ID; one of services"
+          },
+          "fluid": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "free text: 'raw material', 'saturated steam 3 bar(g)'"
+          },
+          "pipe_class": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of section:pipe_classes"
+          },
+          "dn": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "nominal size; one DN per line (a change of DN is a new line with a RED between)"
+          },
+          "rank": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "main",
+              "secondary",
+              null
+            ],
+            "description": "thickness of process lines on the P&ID"
+          },
+          "stream": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "PFD stream the process values are suggested from (not on typical lines); one of section:streams"
+          },
+          "fraction": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "share of the stream's flow carried by this line (default 1)"
+          },
+          "utility": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "or: values suggested from the utility consumption of the end equipment (a tee or a valve: the sum of the branches); one of section:utilities"
+          },
+          "inline": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "in-line objects crossed, in order from 'from' to 'to' (tags, or TYPICAL.role in a typical): valves, in-line instruments"
+          },
+          "taps": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "the minor nozzles of the pipe, one per line: NAME ROLE ITEM [after REF] [# note] — NAME: T1, T2… given by the Load ('new' for a new tap); ROLE: instrument | drain | vent | sample | spare; ITEM: the tag of the ONE object mounted on it (an instrument, a valve, a CAP; '-' = open); after REF: the in-line object it follows (none: before the first). A tap carries no line: two lines join at a tee"
+          },
+          "insulation": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "H heat conservation | C cold | P personnel protection | empty"
+          },
+          "insulation_thickness": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "mm"
+          },
+          "tracing": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "electric, steam, …"
+          },
+          "design_pressure": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "bar(g) — checked against the pipe class at the design temperature"
+          },
+          "design_temperature": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "°C"
+          },
+          "test": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "e.g. hydro 9 bar(g)"
+          },
+          "master_case": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "only when it differs from the project's master case (piping model settings); one of section:cases"
+          },
+          "line_client": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the client's own line number, free text"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "values": {
+            "type": "object",
+            "description": "process values per operating case: suggested by the balance at every Load (orange), yours when you type them (status manual)"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}

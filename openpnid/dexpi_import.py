@@ -75,7 +75,7 @@ def reverse_maps() -> tuple[dict, dict]:
         rev_pc.setdefault(e["class"], code)
         for c in (e.get("variants") or {}).values():
             rev_pc.setdefault(c, code)
-    rev_eq.update({"Vessel": "TK", "PressureVessel": "TK", "ProcessColumn": "TK", "SpiralHeatExchanger": "HE", "Blower": "CP", "AxialFan": "FN",
+    rev_eq.update({"Vessel": "TK", "PressureVessel": "TK", "SpiralHeatExchanger": "HE", "Blower": "CP", "AxialFan": "FN",
                    "CentrifugalCompressor": "CP", "RotaryPump": "PU", "ReciprocatingPump": "PU", "Pump": "PU", "Motor": "MO", "DirectCurrentMotor": "MO"})
     rev_pc.update({"GlobeValve": "HV", "GateValve": "HV", "ButterflyValve": "HV", "PlugValve": "HV", "NeedleValve": "HV", "StraightwayValve": "HV",
                    "AngleValve": "HV", "AngleGlobeValve": "HV", "AngleBallValve": "HV", "SwingCheckValve": "CV", "GlobeCheckValve": "CV",

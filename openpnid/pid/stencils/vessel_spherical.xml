@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "vessel_spherical": spherical vessel on legs.
+     Drawn from ISO 10628-2 (vessels and tanks).
+     Units: px of the symbol (80 x 90, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="vessel_spherical" w="80" h="90" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="15" y="60"/><line x="15" y="90"/><move x="65" y="60"/><line x="65" y="90"/><move x="11" y="90"/><line x="19" y="90"/><move x="61" y="90"/><line x="69" y="90"/></path><stroke/>
+    <ellipse x="5" y="0" w="70" h="70"/><fillstroke/>
+  </foreground>
+</shape>

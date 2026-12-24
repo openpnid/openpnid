@@ -35,7 +35,7 @@ from ..i18n import _, ct
 from .. import project as prj
 from . import actions, chooser
 from .. import units as units_mod
-from ..piping import typ_line_label
+from ..piping import set_line_values, typ_line_label
 from .drawings import Drawings
 from .models import Models
 from .balance import BalancePage
@@ -441,6 +441,10 @@ class App:
             else:
                 msg.append(_("Database upgraded from schema {old} to {new} ({file}): the model files are not touched — Load them to fill what is new")
                            .format(old=old, new=new, file=where))
+            head = _("Safety copy of the project before the upgrade of the database: {folder}").split("{folder}")[0]     # 0.15.127
+            kept = re.search("^" + re.escape(head) + "(.+)$", text, re.M)
+            if kept:
+                msg.append(_("A safety copy of the project as it was is in {folder}").format(folder=kept[1].strip()))
         if moved:
             msg.append(_("The model files now record every tag of the database ({file}, a local copy on this computer): the other computer "
                          "builds the same database from them").format(file=where))
@@ -576,7 +580,8 @@ class App:
                        [("/", _("Dashboard")), ("/tree", _("Tree")), ("/views", _("Views")), ("/model/bfd", _("BFD model")),
                         ("/model/pfd", _("PFD model")), ("/balance", _("Balance")), ("/model/ctrl", _("Control model")),
                         ("/model/piping", _("Piping")), ("/connections", _("Connections")), ("/sheets", _("Sheets")), ("/model/team", _("Team")), ("/blueprints", _("Blueprints")), ("/parts", _("Parts")), ("/schema", _("DB schema")), ("/help", _("Help"))])
-        banner = ""
+        from . import updates_page                              # 0.15.127 (point 83): the question at every start, a new version
+        banner = updates_page.banner(f"/p/{self.code}{getattr(_req, 'path', '/')}")
         if self.state.flash:                                    # 0.11.2; 0.11.6: (text, ok) — red when a Load stopped or skipped records
             msg, ok = self.state.flash if isinstance(self.state.flash, tuple) else (self.state.flash, True)
             style = "background:#eaf6e6;border-color:#18a303" if ok else "background:#fdecea;border-color:#a33e03"
@@ -643,10 +648,13 @@ class App:
         nav = drawing_targets(nav, p["code"], on_drawing)
         name_js = ("" if on_drawing else f"<script>try{{window.name={json.dumps(tab_name(p['code']))};}}catch(e){{}}</script>")   # 0.15.81
         nav += f" <a href='#' class='as-link' data-as-link='1' title='{E(_('the assistant strip: what an AI does on this project'))}'>{_('AI')}</a>"
+        from . import plugin_pages                              # 0.15.129: a link per active plugin with pages or exports
+        nav += plugin_pages.nav_links()
+        from . import file_menu                                 # 0.15.131 (IDEA 75): the menu File
         ident = project_identity(self.root, dict(p), db.config)          # 0.15.108: which project this is — name, code, folder, fork of
         center = drawing_targets(ident["html"], p["code"], on_drawing)
         return (f"<!doctype html><html><head><meta charset='utf-8'><title>{E(ident['tab'])} — {E(title)} — OpenPnID</title>"
-                f"<style>{CSS}</style>{self.dt_texts()}<script src='/static/tables.js'></script><script src='/static/chooser.js'></script><script src='/static/suggest.js'></script><script src='/static/dirty.js'></script><style>{chooser.CSS}</style>{tables.JS}{balance_mod.JS}{ZOOM_JS}</head><body data-path='{E(getattr(_req, 'path', '/'))}'>{name_js}<header class='p15h'><span class='menu'>{nav}{dwgs}</span>{center}"
+                f"<style>{CSS}</style>{self.dt_texts()}<script src='/static/tables.js'></script><script src='/static/chooser.js'></script><script src='/static/suggest.js'></script><script src='/static/dirty.js'></script><style>{chooser.CSS}</style>{tables.JS}{balance_mod.JS}{ZOOM_JS}</head><body data-path='{E(getattr(_req, 'path', '/'))}'>{name_js}<header class='p15h'><span class='menu'>{file_menu.menu(self.code)} {nav}{dwgs}</span>{center}"
                 f"<span class='proj'><a class='helpq' href='{helpmod.help_url(getattr(_req, 'path', '/'))}' title='{E(_('help for this page'))}'>?</a> "
                 f"<a href='/projects' title='{E(_('projects'))}'>&#9776;</a> "
                 f"<a href='/save-as' title='{E(_('a copy of this project in a new folder'))}'>{_('save as…')}</a> · "
@@ -2366,12 +2374,15 @@ class App:
                     source = spec[3] if len(spec) > 3 and spec[3] else ""
                 elif spec not in (None, ""):
                     value, status = str(spec), "manual"
-                color = " style='color:#e08a00'" if status == "suggested" else ""
+                color = " style='color:#e08a00'" if status == "suggested" else (" style='color:#7a3fb0;font-style:italic'" if status == "proposed" else "")
                 title = f" title='{E(status)}{(': ' + E(source)) if source else ''}'" if status else ""
                 cells.append(f"<td><input type='text' name='lv:{E(case)}:{E(p)}' value='{E(value)}' style='width:90px'{color}{title}></td>")
             rows.append(f"<tr><td><b>{E(case)}</b></td>{''.join(cells)}</tr>")
-        return (f"<div class='wrap'><table><thead><tr><th>{E(_('case'))}</th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>"
-                f"<div class='help'>{E(_('Orange: suggested by the balance (rewritten at every Load). A value you type becomes manual and is kept; the check warns when it drifts more than 5 % from the suggestion. Empty a manual value to go back to the suggestion.'))}</div>")
+        proposed = any(isinstance(s, (list, tuple)) and len(s) > 2 and s[2] == "proposed" for c in vals.values() for s in (c or {}).values())
+        ok = (f"<label><input type='checkbox' name='lv_confirm'> {E(_('Confirm the values proposed by an AI (purple): they become yours'))}</label>"
+              if proposed else "")                                          # 0.16.1 (D4)
+        return (f"<div class='wrap'><table><thead><tr><th>{E(_('case'))}</th>{head}</tr></thead><tbody>{''.join(rows)}</tbody></table></div>{ok}"
+                f"<div class='help'>{E(_('Orange: suggested by the balance (rewritten at every Load). A value you type becomes manual and is kept; the check warns when it drifts more than 5 % from the suggestion. Empty a manual value to go back to the suggestion. Purple: proposed by an AI, until you confirm it.'))}</div>")
 
     def component_form(self, models: Models, item: dict, comp: dict, action: str, back: str, errors=()) -> str:
         """Edit form of one component (nozzle, shaft, …): identity fields + the attribute table of its kind."""
@@ -3082,7 +3093,7 @@ class App:
         out = [f"<p>{E(_('Port {port} of the typical {typical} ({kind}, {direction}): the same for every instance — also the instances added later. Written in the model files like a nozzle, a tap and a line made by hand (they keep their number); a line written by hand at the port of one instance wins.').format(port=pc, typical=typ_code, kind=port.get('kind') or 'process', direction=port.get('direction') or 'in'))}</p>"]
         hosts = "".join(f"<option value='{E(r['tag15p'])}'>{E(r['class_code'] + ' ' + r['name'])}</option>" for r in db.rows(
             "SELECT t.tag15p, se.class_code, se.name FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id JOIN equipment e ON e.id = se.equipment_id "
-            "WHERE se.status = 'active' AND e.status = 'active' AND e.typical_code IS NULL AND se.class_code IN ('TK', 'VE', 'HE', 'COL', 'FLT', 'SEP') ORDER BY t.tag15p"))
+            "WHERE se.status = 'active' AND e.status = 'active' AND e.typical_code IS NULL AND se.class_code IN ('TK', 'RX', 'VE', 'HE', 'COL', 'FLT', 'SEP', 'SIL', 'BLR') ORDER BY t.tag15p"))
         chk = lambda m: " checked" if mode == m else ""
         lines = "".join(f"<option value='{E(r['n4'])}'>{E(r['label'])}</option>" for r in db.rows(
             "SELECT printf('%04d', number) AS n4, printf('%04d', number) || ' ' || coalesce(service, '') AS label FROM line "
@@ -3485,7 +3496,10 @@ class App:
                 from . import parts_project                       # 0.15.68 (point 60): after the import, the catalog
                 out.append(parts_project.match_banner(db))
         out.append(f"<h2>{_('Export')}</h2><form class='inline' method='post' action='/run/dexpi'><button class='btn'>{_('Export DEXPI (one file per sheet)')}</button></form> "
-                   f"<form class='inline' method='post' action='/run/dexpi_plant'><button class='btn sec'>{_('Whole plant in one file')}</button></form>")
+                   f"<form class='inline' method='post' action='/run/dexpi_plant'><button class='btn sec'>{_('Whole plant in one file')}</button></form>"
+                   f"<p class='help'>{E(_('DEXPI 2.0.1 (the XML of the newer tools), beside the files above:'))} "      # 0.15.135
+                   f"<form class='inline' method='post' action='/run/dexpi2'><button class='btn sec'>{_('Export DEXPI 2.0 (one file per sheet)')}</button></form> "
+                   f"<form class='inline' method='post' action='/run/dexpi2_plant'><button class='btn sec'>{_('DEXPI 2.0, whole plant')}</button></form></p>")
         if files:
             rows = "".join(f"<tr><td>{E(f.name)}</td><td class='k'>{f.stat().st_size // 1024 + 1} kB</td>"
                            f"<td class='k'>{E(datetime.fromtimestamp(f.stat().st_mtime).strftime('%d/%m %H:%M'))}</td></tr>" for f in files)
@@ -3881,8 +3895,8 @@ def dx_not_found() -> str:
     return _(drawio_export.NOT_FOUND)
 
 
-GLOBAL_PATHS = ("/projects", "/open", "/new-project", "/user", "/forget", "/login", "/logout")
-LINK_RE = re.compile(r"""((?:href|action|src)=['"])/(?!p/|projects\b|open\b|new-project\b|forget\b)""")
+GLOBAL_PATHS = ("/projects", "/open", "/new-project", "/user", "/forget", "/login", "/logout", "/updates", "/folders", "/close-project")
+LINK_RE = re.compile(r"""((?:href|action|src)=['"])/(?!p/|projects\b|open\b|new-project\b|forget\b|updates\b|folders\b|close-project\b)""")
 
 
 NEXT_RE = re.compile(r"/model/pfd/(equipment|typicals)/\d+/t?sub/\d+/edit")     # 0.15.11: the form of an item
@@ -4092,10 +4106,21 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 return self.send_file(LIB_DIR / m[1] if m[1] in LIB_FILES and (LIB_DIR / m[1]).is_file() else None, cache=True)
             if app is None:
+                if path.rstrip("/") == "/folders":                        # 0.15.131 (IDEA 75): the panel of the folders
+                    from . import file_menu, updates_page
+                    if not self._may_update():
+                        return self.send_html("<p>" + _("Only an administrator may open, create or forget projects (openpnid passwd USER --admin).") + "</p>", 403)
+                    q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                    body = file_menu.panel(q.get("path"), q.get("for", "open"), q.get("code", ""), made=q.get("made", ""))
+                    return self.send_html(updates_page.wrap(body, _("Folders")))
+                if path.rstrip("/") == "/updates":                        # 0.15.127 (point 83)
+                    from . import updates_page
+                    return self.send_html(updates_page.wrap(updates_page.page(self._may_update()), _("Updates")))
                 if path.rstrip("/") in ("", "/projects") or path == "/":
                     if path == "/" and self.default_code and self.default_code in self.apps and "projects" not in self.path:
                         return self.redirect(f"/p/{self.default_code}/")
-                    return self.send_html(chooser_page(self.apps, self.user(), back=self.back_code()))
+                    prefill = parse_qs(urlparse(self.path).query).get("path", [""])[0]      # 0.15.131: from the panel of the folders
+                    return self.send_html(chooser_page(self.apps, self.user(), back=self.back_code(), prefill=prefill))
                 return self.send_html(chooser_page(self.apps, self.user(), back=self.back_code(), error=_("unknown project in {path}").format(path=E(path))), 404)
             self.app = app
             _req.path = path.rstrip("/") or "/"
@@ -4142,8 +4167,87 @@ class Handler(BaseHTTPRequestHandler):
         except Exception as e:  # noqa: BLE001
             self.send_html("<pre>" + _("Error: {message}").format(message=E(str(e))) + "</pre>", 500)
 
+    def _may_update(self) -> bool:
+        """0.15.127: Update and Back — anybody on a dashboard without login, an administrator with --auth."""
+        if not self.auth:
+            return True
+        from . import auth as au
+        return au.is_admin(getattr(_req, "user", "") or "")
+
+    restarter = None           # 0.15.127: what starts the dashboard again after an update (the tests replace it)
+
+    def _restart_soon(self) -> None:
+        """Stop serving in a moment (after this answer is sent) and let serve() start the program again."""
+        if type(self).restarter is not None:
+            return type(self).restarter()
+        srv = self.server
+
+        def later():
+            import time as _t
+            _t.sleep(1.0)
+            type(self).restart_requested = True
+            srv.shutdown()
+        threading.Thread(target=later, daemon=True).start()
+
+    restart_requested = False
+
+    def _post_updates(self, path: str, form: dict):
+        """0.15.127 (point 83): the answer to the question, Check for updates, Update, Back."""
+        from .. import updates as up
+        from . import updates_page
+        back = updates_page.safe_back(form.get("back") or self.headers.get("Referer") or "/")
+        st = up.STATE
+        if path == "/updates/answer":
+            ans = form.get("answer")
+            if ans == "seen":                                    # 0.15.128: the line "OpenPnID was updated from … to …" closed
+                st.updated_seen = True
+                return self.redirect(back)
+            st.answer = "yes" if ans == "yes" else "no"          # closed without an answer = no, for this time
+            if st.answer == "yes":
+                st.run_check()
+            return self.redirect(back)
+        if path == "/updates/check":
+            st.answer = "yes"
+            st.run_check()
+            return self.redirect(back)
+        if not self._may_update():
+            return self.send_html("<p>" + _("Only an administrator may update OpenPnID (openpnid passwd USER --admin).") + "</p>", 403)
+        try:
+            if path == "/updates/apply":
+                if not st.result or not st.result.get("newer"):
+                    raise up.UpdateError(_("check for updates first: no newer version is known"))
+                res = up.apply(st.result)
+            elif path == "/updates/back":
+                res = up.go_back()
+            else:
+                return self.send_html(_("not found"), 404)
+        except up.UpdateError as e:
+            st.error = str(e)
+            return self.redirect("/updates")
+        st.done = res["message"]
+        self._restart_soon()                                 # it waits a second: this answer goes out first
+        self.send_html(updates_page.restarting_page(res["message"], res.get("output") or ""))
+
     def _post_global(self, path: str):
         form = self.form_data()
+        if path.startswith("/updates/"):                     # 0.15.127 (point 83)
+            return self._post_updates(path, form)
+        if path == "/folders/new":                           # 0.15.131 (IDEA 75): New folder in the panel of the folders
+            from . import file_menu
+            purpose, code = form.get("for") or "open", form.get("code") or ""
+            try:
+                made = file_menu.new_folder(form.get("parent") or "", form.get("name") or "")
+            except (ValueError, OSError) as e:
+                from . import updates_page
+                return self.send_html(updates_page.wrap(file_menu.panel(form.get("parent"), purpose, code, error=str(e)), _("Folders")))
+            q = f"path={quote(made.as_posix())}&for={quote(purpose)}" + (f"&code={quote(code)}" if code else "")
+            return self.redirect(f"/folders?{q}&made=" + quote(_("Folder {folder} made.").format(folder=made)))
+        if path == "/close-project":                         # 0.15.131 (IDEA 75): Close project
+            code = form.get("code") or ""
+            app = self.apps.pop(code, None)
+            if app is not None:
+                prj.unmark_open(app.root)
+            return self.redirect("/projects")
         if path == "/open":
             folder = (form.get("path") or "").strip()
             try:
@@ -4188,6 +4292,29 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_html(assistant_strip.fragment(app.root))
             if path == "/tree":
                 return self.send_html(app.page(_("Tree"), app.tree(db), db))
+            if path in ("/propose-class", "/propose-class/file"):      # 0.15.130 (point 82): the proposal of a new class
+                from . import class_proposal_page as cpp
+                q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                if path.endswith("/file"):
+                    data = cpp.file_bytes(app.root, q.get("name", ""))
+                    if data is None:
+                        return self.send_html(app.page(_("Propose a new class"), f"<p>{E(_('not found'))}</p>", db), 404)
+                    self.send_response(200)
+                    self.send_header("Content-Type", "application/json; charset=utf-8")
+                    self.send_header("Content-Disposition", f"attachment; filename=\"{re.sub(r'[^A-Za-z0-9._-]', '_', q.get('name', 'proposal.json'))}\"")
+                    self.send_header("Content-Length", str(len(data)))
+                    self.end_headers()
+                    self.wfile.write(data)
+                    return
+                return self.send_html(app.page(_("Propose a new class"), cpp.page(app.root, q), db))
+            m = re.fullmatch(r"/plugin/([a-z][a-z0-9_]{1,30})(?:/([a-z0-9][a-z0-9_-]{0,40}))?", path)
+            if m:                                            # 0.15.129 (point 81): a page of an active plugin
+                from . import plugin_pages
+                q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                res = plugin_pages.page(app.root, m[1], m[2] or "", q)
+                if res is None:
+                    return self.send_html(app.page(_("Plugin"), f"<p>{E(_('No page {path} of an active plugin {name}.').format(path=m[2] or '', name=m[1]))}</p>", db), 404)
+                return self.send_html(app.page(res[0], res[1], db))
             if path == "/help" or path.startswith("/help/"):
                 q = parse_qs(urlparse(self.path).query).get("q", [""])[0]
                 res = helpmod.index_page(q) if path == "/help" else helpmod.chapter_page(path[6:])
@@ -4349,8 +4476,9 @@ class Handler(BaseHTTPRequestHandler):
                 from . import status_tab
                 rv = parse_qs(urlparse(self.path).query).get("rv", ["open"])[0]
                 return self.send_html(app.page(_("Status"), status_tab.page(db, app.root, Models(db).files, app.drawing_mismatch(db), rv=rv), db))
-            if path == "/save-as":                                # 0.15.74: Save as
-                return self.send_html(app.page(_("Save as"), save_as_form(app.root, db), db))
+            if path == "/save-as":                                # 0.15.74: Save as (0.15.131: Create a fork…, the folder from the panel)
+                parent = parse_qs(urlparse(self.path).query).get("parent", [""])[0]
+                return self.send_html(app.page(_("Create a fork"), save_as_form(app.root, db, parent=parent, code=app.code), db))
             if path == "/settings":                               # 0.14.3: the tab Settings of the dashboard
                 from . import settings_tab
                 return self.send_html(app.page(_("Settings"), settings_tab.page(db) + drawing_scripts(), db))      # 0.15.31: the preview of the look
@@ -4529,7 +4657,7 @@ class Handler(BaseHTTPRequestHandler):
                     r = project_copy.save_as(app.root, Path((form.get("folder") or "").strip()), (form.get("code") or "").strip() or None,
                                              form.get("name"), form.get("client"), user=user)
                 except (ValueError, OSError) as e:
-                    return self.send_html(app.page(_("Save as"), save_as_form(app.root, db, form, str(e)), db, user), 400)
+                    return self.send_html(app.page(_("Create a fork"), save_as_form(app.root, db, form, str(e), code=app.code), db, user), 400)
                 new = open_app(self.apps, root=r["root"])
                 new.state.flash = (project_copy.summary(r), all(ld["ok"] for ld in r["loads"]))
                 self.send_response(303)
@@ -4715,6 +4843,43 @@ class Handler(BaseHTTPRequestHandler):
                 return self.redirect("/settings")
             if path == "/settings/units":                    # 0.15.25: the table of the units of the project
                 return self._settings_units(db, app, user, form)
+            if path == "/propose-class":                     # 0.15.130 (point 82): the proposal of a new class, written in the project
+                from . import class_proposal_page as cpp
+                from .. import class_proposal as cp
+                values = {n: form.get(n, "") for fields in cpp.FIELDS.values() for n, *_rest in fields}     # every field, empty ones too
+                prop = cp.build(values)                      # the same file as the operation class_propose
+                err, warn = cp.problems(prop)
+                if err:
+                    msg = _("the proposal is not complete: {errors}").format(errors="; ".join(err))
+                    return self.send_html(app.page(_("Propose a new class"), cpp.page(app.root, values, [msg]), db))
+                rel = cp.write(app.root, prop).relative_to(app.root).as_posix()
+                from ..settings import _audit
+                _audit(app.root, user, rel, _("proposal of a new class: {name}").format(name=values.get("name", "")))
+                return self.send_html(app.page(_("Propose a new class"), cpp.written(rel, warn, values.get("name", "")), db))
+            m = re.fullmatch(r"/plugin/([a-z][a-z0-9_]{1,30})/export", path)
+            if m:                                            # 0.15.129 (point 81): an export of a plugin, in plugins/<name>/ of the project
+                from .. import plugins
+                db.con.close()
+                try:
+                    r = plugins.run_export(app.root, m[1], (form.get("export") or "").strip(), user)
+                    app.state.flash = (_("Export {export} of the plugin {name}: {n} file(s) in {folder}").format(
+                        export=form.get("export"), name=m[1], n=len(r["files"]), folder=r["folder"]) + ("\n" + "\n".join(r["files"]) if r["files"] else ""), True)
+                except ValueError as exc:
+                    app.state.flash = (str(exc), False)
+                return self.redirect(f"/plugin/{m[1]}")
+            if path == "/settings/plugins":                  # 0.15.124 (point 81): activate (after the rights) or switch off a plugin
+                from . import settings_tab
+                from .. import plugins
+                name, do = (form.get("name") or "").strip(), form.get("do") or ""
+                if do == "ask":
+                    return self.send_html(app.page(_("Activate a plugin"), settings_tab.plugin_confirm(name), db))
+                try:
+                    plugins.set_active(name, do == "enable")
+                    app.state.flash = ((_("Plugin {name} active on this computer: restart the dashboard to use all it offers.") if do == "enable"
+                                        else _("Plugin {name} switched off on this computer.")).format(name=name), True)
+                except ValueError as exc:
+                    app.state.flash = (str(exc), False)
+                return self.redirect("/settings")
             if path == "/sheets/relayout":                   # 0.15.83 (point 68): Reposition — preview, then the confirmation
                 from .. import ops
                 sheet = (form.get("relayout") or "").strip()
@@ -6899,12 +7064,11 @@ class Handler(BaseHTTPRequestHandler):
                     app.state.flash = (_("Saved; the item has no tag yet (its Load had errors, see the dashboard), so the control rows were not changed."), False)
                     return self.redirect(back)
             ctrl, master = models.files["ctrl"], plan["master"]
-            mapping = {master: tag}
             loc = App.locate_tag(models, master)
+            ref = None
             if loc and loc[0] == "typicals":                  # the master's rows may be written TYPICAL.role
-                mapping[f"{models.files['pfd'].data['typicals'][loc[1]]['code']}.{loc[4].get('role')}"] = tag
-            dropped = dup.drop_ctrl_rows(ctrl.data, tag) if plan["mode"] in ("copy", "linked") else 0
-            added = dup.copy_ctrl_rows(ctrl.data, mapping) if plan["mode"] in ("copy", "detach_linked") else 0
+                ref = f"{models.files['pfd'].data['typicals'][loc[1]]['code']}.{loc[4].get('role')}"
+            dropped, added = dup.same_as_ctrl_rows(ctrl.data, tag, master, plan["mode"], ref)      # 0.15.134: the rule lives there
             if dropped or added:
                 ctrl.save(user, _("control rows of {tag} (same as {master})").format(tag=tag, master=master))
             app.state.flash = {
@@ -6982,37 +7146,14 @@ class Handler(BaseHTTPRequestHandler):
 
     @staticmethod
     def _line_values_from_form(rec: dict, old: dict, form: dict) -> list[str]:
-        errors = []
-        values = json.loads(json.dumps(old.get("values") or {}))
+        """The fields lv:<case>:<property> of the form of a line → piping.set_line_values (0.15.134: the rule lives there)."""
+        written = {}
         for key, raw in form.items():
-            if not key.startswith("lv:"):
-                continue
-            _lv, case, prop = key.split(":", 2)
-            raw = (raw or "").strip()
-            cur = (values.get(case) or {}).get(prop)
-            cur_val = cur[0] if isinstance(cur, (list, tuple)) else cur
-            if raw == "":
-                if cur is not None:
-                    del values[case][prop]
-                continue
-            try:
-                val = float(raw)
-                if val.is_integer():
-                    val = int(val)
-            except ValueError:
-                val = raw
-            if cur is not None and str(cur_val) == str(val):
-                continue                                      # unchanged: keeps its status (suggested stays suggested)
-            uom = cur[1] if isinstance(cur, (list, tuple)) and len(cur) > 1 else ""
-            values.setdefault(case, {})[prop] = [val, uom, "manual", ""]
-        for case in list(values):
-            if not values[case]:
-                del values[case]
-        if values:
-            rec["values"] = values
-        else:
-            rec.pop("values", None)
-        return errors
+            if key.startswith("lv:"):
+                _lv, case, prop = key.split(":", 2)
+                written[(case, prop)] = raw
+        set_line_values(rec, old.get("values"), written, confirm_proposed=form.get("lv_confirm") in ("on", "1", True))
+        return []
 
 
 def load_summary(label: str, code: int, out: str) -> tuple[str, bool]:
@@ -7042,11 +7183,18 @@ def open_app(apps: dict, code: str | None = None, root=None) -> App | None:
     return app
 
 
-def save_as_form(root: Path, db, form: dict | None = None, error: str | None = None) -> str:
-    """0.15.74: the page Save as — new folder, code, name, client of the copy."""
+def save_as_form(root: Path, db, form: dict | None = None, error: str | None = None, parent: str = "", code: str = "") -> str:
+    """0.15.74: the page Save as — new folder, code, name, client of the copy. 0.15.131: Create a fork… (menu File); `parent` = the
+    folder chosen in the panel of the folders (the copy goes in a new folder inside it)."""
     from .. import project_copy
     p = db.config.get("project", {})
     f = form or {}
+    if parent and not f.get("folder"):
+        base = Path(parent).expanduser()
+        cand, i = base / f"{Path(root).name}_fork", 2
+        while cand.exists():
+            cand, i = base / f"{Path(root).name}_fork{i}", i + 1
+        f = dict(f, folder=cand.as_posix())
     val = {"folder": f.get("folder") or project_copy.default_destination(root).as_posix(), "code": f.get("code") or p.get("code") or "",
            "name": f.get("name") if f.get("name") is not None else (p.get("name") or ""), "client": f.get("client") if f.get("client") is not None else (p.get("client") or "")}
     err = f"<div class='banner' style='background:#fdecea;border-color:#a33e03'>{E(error)}</div>" if error else ""
@@ -7063,11 +7211,12 @@ def save_as_form(root: Path, db, form: dict | None = None, error: str | None = N
           "function up(){var c=f.elements['code'].value.trim(),n=f.elements['name'].value.trim();"
           "w.hidden=!(c===w.getAttribute('data-code')&&n===w.getAttribute('data-name'));}"
           "f.addEventListener('input',up);up();})();</script>")
-    return (f"{err}<p class='help'>{E(note)}</p><form method='post' action='/save-as' class='grid' style='grid-template-columns:140px 1fr'>{rows}"
+    choose = (f"<p><a href='/folders?for=fork&amp;code={quote(code)}'>{E(_('Choose the folder in the panel of the folders…'))}</a></p>" if code else "")
+    return (f"{err}<p class='help'>{E(note)}</p>{choose}<form method='post' action='/save-as' class='grid' style='grid-template-columns:140px 1fr'>{rows}"
             f"{warn}<span></span><span><button class='btn'>{E(_('Save as'))}</button> <a class='btn sec' href='/'>{E(_('Cancel'))}</a></span></form>{js}")
 
 
-def chooser_page(apps: dict, user: str, error: str | None = None, back: str | None = None) -> str:
+def chooser_page(apps: dict, user: str, error: str | None = None, back: str | None = None, prefill: str = "") -> str:
     """The project chooser (/, /projects): known projects, open a folder, new project."""
     rows = []
     for r in prj.list_projects():
@@ -7076,14 +7225,18 @@ def chooser_page(apps: dict, user: str, error: str | None = None, back: str | No
                     f"<td class='k'>{E(r['last_opened'][:16].replace('T', ' '))}</td><td>{link} "
                     f"<form class='inline' method='post' action='/forget' onsubmit=\"return confirm('{E(_('Forget this project? (the folder is not touched)'))}')\">"
                     f"<input type='hidden' name='code' value='{E(r['code'])}'><button class='btn sec'>{_('forget')}</button></form></td></tr>")
-    err = f"<div class='banner'>{E(error)}</div>" if error else ""
+    from . import updates_page                       # 0.15.127 (point 83): the question at every start, a new version
+    from . import file_menu                          # 0.15.131 (IDEA 75)
+    err = updates_page.banner("/projects") + (f"<div class='banner'>{E(error)}</div>" if error else "")
     table = (f"<table><thead><tr><th>{_('Code')}</th><th>{_('Name')}</th><th>{_('Folder')}</th><th>{_('Schema')}</th><th>{_('Last opened')}</th><th></th></tr></thead>"
              f"<tbody>{''.join(rows)}</tbody></table>") if rows else f"<p>{_('No known projects yet.')}</p>"
     body = (f"{err}<h2>{_('Known projects')}</h2>{table}"
             f"<h2>{_('Open a folder')}</h2><form method='post' action='/open'><input type='text' name='path' placeholder='/home/…/project' style='max-width:520px'> "
+            f"<a href='/folders?for=open'>{_('Choose…')}</a> "
             f"<button class='btn'>{_('Open')}</button> <span class='help'>{_('a folder with project.json (or a subfolder of it)')}</span></form>"
-            f"<h2>{_('New project')}</h2><form method='post' action='/new-project' class='grid' style='grid-template-columns:140px 1fr'>"
-            f"<span class='lbl'>{_('folder')}</span><input type='text' name='path' placeholder='/home/…/new_project'>"
+            f"<h2 id='new'>{_('New project')}</h2><form method='post' action='/new-project' class='grid' style='grid-template-columns:140px 1fr'>"
+            f"<span class='lbl'>{_('folder')}</span><span><input type='text' name='path' value='{E(prefill)}' placeholder='/home/…/new_project' style='max-width:520px'> "
+            f"<a href='/folders?for=new'>{_('Choose…')}</a></span>"
             f"<span class='lbl'>{_('code')}</span><input type='text' name='code' placeholder='15P-XXX'>"
             f"<span class='lbl'>{_('name')}</span><input type='text' name='name'>"
             f"<span class='lbl'>{_('client')}</span><input type='text' name='client'>"
@@ -7092,7 +7245,7 @@ def chooser_page(apps: dict, user: str, error: str | None = None, back: str | No
             f"<p class='help'>{_('Current user: {user} (P15_USER, ~/.config/openpnid/config.json, or the login name; changeable in the header of a project)').format(user=E(user))}</p>")
     back_link = (f"<a href='/p/{quote(back)}/'>&larr; {_('Dashboard')} {E(back)}</a>" if back else "")
     return (f"<!doctype html><html><head><meta charset='utf-8'><title>{_('Projects')} — OpenPnID</title><style>{CSS}</style></head>"
-            f"<body><header>{back_link}<b>{_('Projects')}</b><span class='proj'>OpenPnID</span></header><main><h1>{_('Projects')}</h1>{body}</main></body></html>")
+            f"<body><header>{file_menu.menu(None)} {back_link}<b>{_('Projects')}</b><span class='proj'>OpenPnID</span></header><main><h1>{_('Projects')}</h1>{body}</main></body></html>")
 
 
 def login_page(nxt: str, error: str | None = None) -> str:
@@ -7133,6 +7286,9 @@ def serve(root, port: int = 8015, host: str = "127.0.0.1", use_auth: bool = Fals
     shown = "127.0.0.1" if host in ("0.0.0.0", "::") else host
     url = f"http://{shown}:{port}" + (f"/p/{Handler.default_code}/" if Handler.default_code else "/")
     print(_("openpnid web: {url}   (Ctrl+C to stop; other projects: /projects)").format(url=url))
+    from .. import updates as up
+    up.STATE.start()                                    # 0.15.127 (point 83): the question, one check (at_start) or nothing (never)
+    Handler.restart_requested = False
     import signal
 
     def _stop(_signum, _frame):                         # systemd / kill: stop like Ctrl+C, so the markers are removed
@@ -7148,3 +7304,7 @@ def serve(root, port: int = 8015, host: str = "127.0.0.1", use_auth: bool = Fals
     finally:
         for a in list(Handler.apps.values()):            # 0.12.4: the project is no longer open on this computer
             prj.unmark_open(a.root)
+    if Handler.restart_requested:                       # 0.15.127: after Update / Back, the same command with the program now on disk
+        srv.server_close()
+        print(_("restarting with the program now on disk…"))
+        up.restart_process()

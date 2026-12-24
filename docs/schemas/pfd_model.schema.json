@@ -1,0 +1,581 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openpnid.org/schemas/pfd_model.schema.json",
+  "title": "OpenPnID — PFD model (pfd_model.json)",
+  "description": "Made from the forms of the dashboard (webui/forms.json). Not applied at the Load: it describes the file; the Load validates it. Fields not listed are allowed (some are written by the Load).",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string"
+    },
+    "_meta": {
+      "type": "object",
+      "description": "version and history of the dashboard's saves"
+    },
+    "utilities": {
+      "type": "array",
+      "description": "Utilities",
+      "items": {
+        "type": "object",
+        "description": "Utilities — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "fixed unit, consumptions are summed in it"
+          },
+          "basis": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name",
+          "uom"
+        ]
+      }
+    },
+    "models": {
+      "type": "array",
+      "description": "Catalog models",
+      "items": {
+        "type": "object",
+        "description": "Catalog models — key: maker + model",
+        "properties": {
+          "maker": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "model": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "attrs": {
+            "type": "object",
+            "description": "one per line: key = value [uom] [source] (status)  — source: design vendor calc assumption; status: proposed (suggested, not validated) wip (yours, not final) confirmed (final: set it by hand); default wip"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "maker",
+          "model"
+        ]
+      }
+    },
+    "typicals": {
+      "type": "array",
+      "description": "Typicals (blocks defined once, instantiated by equipment with typical + n)",
+      "items": {
+        "type": "object",
+        "description": "Typicals (blocks defined once, instantiated by equipment with typical + n) — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "UPPERCASE, e.g. EVAP_STAGE (prefix of the roles: EVAP_STAGE.feed_pump)"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ports": {
+            "type": "array",
+            "items": {
+              "type": "object"
+            },
+            "description": "table: the connection points of the typical towards the outside — code, in / out / bidir, name, kind, service and DN proposed"
+          },
+          "sub": {
+            "type": "array",
+            "description": "Typical objects (master)",
+            "items": {
+              "type": "object",
+              "description": "Typical objects (master) — key: role",
+              "properties": {
+                "class": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "changing the class changes the attribute table: save, then edit again; one of catalog:classes"
+                },
+                "role": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "unique in the typical, lowercase without spaces (feed_pump): the control model refers to TYPICAL.role"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "with {n} = instance number, e.g. 'Evaporator {n} feed pump'"
+                },
+                "service": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "what the item does in the plant, as the vendor reads it in the equipment list (e.g. 'Product transfer to the evaporator')"
+                },
+                "same_as": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "identical to another object of this typical (the same physical thing, bought n times): the role of its master, same class. Attributes, components, behaviour and model then come from the master at every Load PFD; role, name, service and connections stay this object's, and so do its setpoints, alarms and thresholds. In every instance it follows the master of the same instance. Clear the field to make it independent again"
+                },
+                "model": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "catalog model (section 'Catalog models'): only for identical items sharing one datasheet; leave empty otherwise; one of catalog:models"
+                },
+                "behaviour": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "leave empty: catalog default by class (passive / active / probe / loop / calc); one of catalog:behaviours"
+                },
+                "drives": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "motors and VSDs only: the object this driver serves — role of the machine in this typical (MO -> machine, VSD -> MO); only for the classes MO, VSD"
+                },
+                "mounted_on": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "an object that is MOUNTED, not connected by a line: the nozzle of another object of this typical (ROLE:nozzle) or a tap of a line of the typical. Read-only: Mount… chooses the place, Disconnect frees it"
+                },
+                "mounted_side": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "the nozzle of THIS object that sits on the host nozzle of the typical. Empty: proposed from the flow — on a host nozzle that lets in its outlet, on one that lets out its inlet; choose another when it is not right"
+                },
+                "pv": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "loops only: the process variable — the sensor (LT, TT, PT…) or a calculated variable (CALC); role of an object of this typical, or the tag of an external object. Its class gives the tag letters: LT -> LIC, PDT -> PDIC; only for the classes LOOP"
+                },
+                "outputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "description": "loops only: the actuated objects, one per line: REF [range_low range_high] [direct|reverse] [note] — REF = tag or role; a name with spaces in double quotes. Split range: one line per element with its range, e.g. '30010TV002 0 50 reverse' and '30010TV001 50 100'. Cascade: the slave loop as output (its setpoint). Speed control: the VSD of the pump (or the pump itself); only for the classes LOOP"
+                },
+                "letters": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "tag letters by hand — loops: only when the pv is a calculated variable (MOCALC -> MOIC), otherwise from the pv; CALC: the measured variable + CALC, e.g. MOCALC (default CALC); only for the classes LOOP, CALC"
+                },
+                "inputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "description": "the inputs of the formula: an ALIAS each — a signal (the tag of the transmitter or of another CALC that sends it) or a parameter (a constant: its values are rows of kind parameter in the thresholds of the CALC, by state); the unit of each; only for the classes CALC"
+                },
+                "output": {
+                  "type": "object",
+                  "description": "the output: its ALIAS (the left of the formula) and its unit; the output is the signal of the CALC (its tag): pv of a loop, alarms, thresholds; only for the classes CALC"
+                },
+                "formula": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "OUTPUT = expression, as in a spreadsheet: + - * / ^, parentheses, sqrt exp ln log10 min max abs if(cond; a; b); checked when you save; only for the classes CALC"
+                },
+                "optional": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "null"
+                  ]
+                },
+                "drawn": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "null"
+                  ],
+                  "default": true
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "description": "table: nozzles, shaft, connections, internals, spare parts"
+                },
+                "attrs": {
+                  "type": "object",
+                  "description": "table: catalog keys of the class + your own keys"
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "class",
+                "role",
+                "name"
+              ]
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name"
+        ]
+      }
+    },
+    "equipment": {
+      "type": "array",
+      "description": "Equipment (PFD blocks)",
+      "items": {
+        "type": "object",
+        "description": "Equipment (PFD blocks) — key: id",
+        "properties": {
+          "id": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "assigned by the database at load; written by the Load"
+          },
+          "unit": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "cell + unit, e.g. 30010 (an old '010' is rewritten at the next Load when unambiguous); one of section:units"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "typical": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "leave — for a normal equipment. Choose a typical only to make this equipment an INSTANCE of it: its tagged items then come from the typical (it has no items of its own); one of section:typicals"
+          },
+          "n": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "only for an instance of a typical, empty otherwise: the number of this copy (1, 2, 3…). It replaces {n} in the names of the objects of the typical — 'Evaporator {n} feed pump' becomes 'Evaporator 2 feed pump'"
+          },
+          "sub": {
+            "type": "array",
+            "description": "Tagged items",
+            "items": {
+              "type": "object",
+              "description": "Tagged items — key: class + name",
+              "properties": {
+                "class": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "changing the class changes the attribute table: save, then edit again; one of catalog:classes"
+                },
+                "name": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "service": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "what the item does in the plant, as the vendor reads it in the equipment list (e.g. 'Product transfer to the evaporator')"
+                },
+                "tag_client": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "same_as": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "identical to another item: the tag of its master (same class, any equipment). Attributes, components, behaviour and model then come from the master at every Load PFD; tag, name, service and position stay this item's. Clear the field to make the item independent again (it keeps a copy of the master's data)"
+                },
+                "same_as_ctrl": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "copy",
+                    "linked",
+                    null
+                  ],
+                  "description": "with same_as — setpoints, alarms, thresholds: empty = leave this item's own; copy = replace them once with the master's (then editable); linked = always the master's (the item has no rows of its own, the control Load gives it the master's)"
+                },
+                "model": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "catalog model (section 'Catalog models'): only for identical items sharing one datasheet; leave empty otherwise; one of catalog:models"
+                },
+                "behaviour": {
+                  "type": [
+                    "string",
+                    "integer",
+                    "null"
+                  ],
+                  "description": "leave empty: catalog default by class (passive / active / probe / loop / calc); one of catalog:behaviours"
+                },
+                "drives": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "motors and VSDs only: the object this driver serves — name or tag of the machine in this equipment (MO -> machine, VSD -> MO); only for the classes MO, VSD"
+                },
+                "mounted_on": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "an object that is MOUNTED, not connected by a line (an instrument, a drain valve, a safety valve, a cap): the nozzle that carries it (HOST:nozzle) or the tap of a line. Read-only: Mount… chooses the place among the free ones, Disconnect frees it"
+                },
+                "mounted_side": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "the nozzle of THIS object that sits on the host nozzle. Empty: proposed from the flow — on a host nozzle that lets in (a feed, a coil inlet) its outlet, on one that lets out (a drain, a bottom outlet) its inlet, an instrument by its process connection; choose another when it is not right"
+                },
+                "pv": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "loops only: the process variable — the sensor (LT, TT, PT…) or a calculated variable (CALC); tag (suggested), or name of an object of this equipment. Its class gives the tag letters: LT -> LIC, PDT -> PDIC; only for the classes LOOP"
+                },
+                "outputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "description": "loops only: the actuated objects, one per line: REF [range_low range_high] [direct|reverse] [note] — REF = tag or role; a name with spaces in double quotes. Split range: one line per element with its range, e.g. '30010TV002 0 50 reverse' and '30010TV001 50 100'. Cascade: the slave loop as output (its setpoint). Speed control: the VSD of the pump (or the pump itself); only for the classes LOOP"
+                },
+                "letters": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "tag letters by hand — loops: only when the pv is a calculated variable (MOCALC -> MOIC), otherwise from the pv; CALC: the measured variable + CALC, e.g. MOCALC (default CALC); only for the classes LOOP, CALC"
+                },
+                "inputs": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "description": "the inputs of the formula: an ALIAS each — a signal (the tag of the transmitter or of another CALC that sends it) or a parameter (a constant: its values are rows of kind parameter in the thresholds of the CALC, by state); the unit of each; only for the classes CALC"
+                },
+                "output": {
+                  "type": "object",
+                  "description": "the output: its ALIAS (the left of the formula) and its unit; the output is the signal of the CALC (its tag): pv of a loop, alarms, thresholds; only for the classes CALC"
+                },
+                "formula": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "OUTPUT = expression, as in a spreadsheet: + - * / ^, parentheses, sqrt exp ln log10 min max abs if(cond; a; b); checked when you save; only for the classes CALC"
+                },
+                "optional": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "null"
+                  ]
+                },
+                "drawn": {
+                  "type": [
+                    "boolean",
+                    "integer",
+                    "null"
+                  ],
+                  "default": true
+                },
+                "components": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  },
+                  "description": "table: nozzles, shaft, connections, internals, spare parts"
+                },
+                "attrs": {
+                  "type": "object",
+                  "description": "table: catalog keys of the class + your own keys"
+                }
+              },
+              "additionalProperties": true,
+              "required": [
+                "class",
+                "name"
+              ]
+            }
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "unit",
+          "name"
+        ]
+      }
+    },
+    "streams": {
+      "type": "array",
+      "description": "PFD streams",
+      "items": {
+        "type": "object",
+        "description": "PFD streams — key: number",
+        "properties": {
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "fluid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of endpoints:PFD"
+          },
+          "to": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of endpoints:PFD"
+          },
+          "optional": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "number",
+          "name",
+          "from",
+          "to"
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -150,5 +150,5 @@ Next: put equipment in unit `010` and `020` in the [PFD model](help:pfd-model).
 :::
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (BFD model › BFD streams). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `stream_set` with `level` BFD (added, or changed where its number is there).
 :::

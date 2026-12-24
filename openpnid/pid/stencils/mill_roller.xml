@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "mill_roller": roller crusher / roller mill: two rolls turning against each other.
+     Drawn from ISO 10628-2 (machines).
+     Units: px of the symbol (60 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="mill_roller" w="60" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="60" h="40"/><fillstroke/>
+    <ellipse x="6" y="8" w="24" h="24"/><stroke/>
+    <ellipse x="30" y="8" w="24" h="24"/><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "vacuum_breaker": vacuum breaker: a check valve that lets air in, on its nozzle, open to the atmosphere.
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (24 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="vacuum_breaker" w="24" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="12" y="30"/><line x="12" y="22"/><move x="12" y="8"/><line x="12" y="0"/></path><stroke/>
+    <path><move x="4" y="22"/><line x="20" y="22"/><line x="12" y="14"/><close/></path><fillstroke/>
+    <path><move x="4" y="8"/><line x="20" y="8"/><line x="12" y="14"/><close/></path><stroke/>
+    <path><move x="2" y="8"/><arc rx="10" ry="5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="22" y="8"/></path><stroke/>
+  </foreground>
+</shape>

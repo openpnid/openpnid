@@ -48,6 +48,9 @@ def get():
                 for ep in entry_points(group="openpnid.parts_costing"):
                     _pkg = ep.load()()
                     break
+                else:
+                    from . import plugins             # 0.15.124: or an active plugin that offers it
+                    _pkg = plugins.offered("parts_costing")
         except Exception:              # noqa: BLE001 — a broken extra package must not stop the program: the free version
             _pkg = None
     if _pkg is not None:

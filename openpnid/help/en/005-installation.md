@@ -75,7 +75,7 @@ Everywhere in this help `openpnid <command>` means the command however you start
 
 ## Install on Windows
 
-The same steps, in **PowerShell** (Start menu › *Windows PowerShell*). The program runs on Windows and is tested there by the automatic tests at every release; a first installation on a real office PC is still pending — tell us what you meet (`https://github.com/openpnid/openpnid/issues`).
+The same steps, in **PowerShell** (Start menu › *Windows PowerShell*). The program runs on Windows, is tested there by the automatic tests at every release and has been installed on a real office PC; tell us what you meet (`https://github.com/openpnid/openpnid/issues`).
 
 ### The easy way: install-windows.bat
 
@@ -117,7 +117,7 @@ openpnid web
 | `cannot be loaded because running scripts is disabled on this system` | you typed `Activate.ps1`: it is not needed — call the programs of the virtual environment by their path, as above |
 | `'openpnid' is not recognized as the name of a cmdlet` | the `Path` line was not run, or the window is the old one: open a new PowerShell window, or use `& $HOME\.venvs\openpnid\Scripts\openpnid.exe` |
 
-On Windows the database and the libraries are kept in `%LOCALAPPDATA%\openpnid`, the list of the projects and your settings in `%APPDATA%\openpnid`; to update, `git pull` in the folder of the program (or replace it with the new archive and double-click `install-windows.bat` again) and start the dashboard again.
+On Windows the database and the libraries are kept in `%LOCALAPPDATA%\openpnid`, the list of the projects and your settings in `%APPDATA%\openpnid`; to update, answer *Yes* to the question of the dashboard and press **Update** ([Update](#update)), or `git pull` in the folder of the program (or replace it with the new archive and double-click `install-windows.bat` again) and start the dashboard again.
 
 ## Start the dashboard
 
@@ -133,6 +133,22 @@ prints `openpnid web: http://127.0.0.1:8015/   (Ctrl+C to stop; other projects: 
 | `--host 0.0.0.0 --auth` | serve the dashboard to the other computers of the network, with a login: [Team and projects](help:team-projects#a-dashboard-for-the-team-login-and-roles) |
 
 To have it always running on Linux without a terminal, `openpnid service --install` writes a systemd user unit; the commands to enable it are in [Team and projects](help:team-projects#a-dashboard-for-the-team-login-and-roles).
+
+## An AI that works on a terminal
+
+An assistant that runs `openpnid` commands in a terminal (instead of the MCP server of [Working with an AI](help:ai)) says who it is once, in that terminal, before its first command — so that its values are `proposed`, its removals wait for your approval and the audit trail names it:
+
+```
+export OPENPNID_ACTOR="ai:<your name>"
+```
+
+On Windows, in PowerShell:
+
+```
+$env:OPENPNID_ACTOR = "ai:<your name>"
+```
+
+It holds for that terminal: a new terminal needs it again. An operation that removes something, asked by a program that did not say who it is (no `--actor`, no `OPENPNID_ACTOR`, and no terminal of a person), is refused with `error.code` `actor_missing`; you, typing on your own terminal, are not asked anything.
 
 ## draw.io desktop
 
@@ -158,17 +174,30 @@ When it is not found, every command that makes a drawing ends with `Export skipp
 
 ## Update
 
-Replace the folder of the program with the new one (with a clone: `git pull` in it), then **stop the dashboard and start it again**. A dashboard left running after an update says so in a red box on top of every page — *OpenPnID was updated to …, but this dashboard is still running …* — because it still shows its old pages while the commands it runs are already the new ones.
+At every start the dashboard asks, on top of the first page: **Check for updates? Yes / No**. *Yes* reads the list of the releases of OpenPnID on GitHub, once — that is the only address the program ever reaches, and the request carries nothing of your projects (only the name and the version of the program). *No*, or closing the question with **×**, means no for this time. Nothing is checked by itself: no check in the background, no daily check.
 
-Nothing has to be done to the projects. When a new version needs a new table or view, the database of each project is brought up to date by itself the first time it is opened (`Database upgraded from schema … to … (nothing is renumbered)`): tags, ids and line numbers do not change. `openpnid verify`, run in a project folder, proves it. If you installed without `-e`, run `pip install .` again after the update.
+*Tired of answering? Choose once in Settings › This computer* — the line under the question. There, **updates** has three choices for this computer: *ask at every start* (the default), *check at start without asking*, *never check*. The button **Check for updates** next to it works whatever the choice; so does the page [Updates](page:/updates) and, from a terminal, `openpnid update` (`openpnid update --choice never` sets the choice).
+
+After an update — by the dashboard or by hand — the first start with the new version says *OpenPnID was updated from … to …: what is new*: the link opens the notes of every version since the one this computer ran before (page Updates, *What is new since …*); **×** closes the line. The notes are written for the user: what you see and what to do, version by version.
+
+When a newer version is out, a strip says *Version … is out: what is new · Update*. **What is new** opens the page Updates with the notes of the release. **Update** runs only when you press it:
+
+- **a clone of the repository** (the folder of the program has `.git`): `git pull` in the folder — git refuses the update if you changed files of the program, and says which;
+- **a folder unpacked from the archive**: the archive of the release is downloaded and checked against its SHA-256 checksum published with the release, unpacked, its version checked, then copied over the folder of the program (your own files next to it are left alone). If anything does not match, nothing is changed.
+
+Then, when the installation itself changed, the program is installed again in the same environment (`pip install -e .`), and the dashboard starts again by itself: the page reloads when it is back. The version of before is kept — the commit for a clone, a copy of the folder for an archive, in `<user data>/updates/` — and the page Updates offers **Back to …** (`openpnid update --back`). On Windows, **`start-windows.bat`** starts the dashboard again after an update; `start-windows.bat --update` updates before starting.
+
+By hand it works as before: replace the folder of the program with the new one (with a clone: `git pull` in it), then **stop the dashboard and start it again**. A dashboard left running after an update by hand says so in a red box on top of every page — *OpenPnID was updated to …, but this dashboard is still running …* — because it still shows its old pages while the commands it runs are already the new ones. If you installed without `-e`, the program is a copy inside the virtual environment: Update cannot change it (the page says so) — run `pip install .` again after updating the folder, or install once with `pip install -e .`.
+
+Nothing has to be done to the projects. When a new version needs a new table or view, the database of each project is brought up to date by itself the first time it is opened (`Database upgraded from schema … to … (nothing is renumbered)`): tags, ids and line numbers do not change. Before that upgrade a **safety copy** of the project as it was — its database, `project.json` and the model files — is put in `<user data>/backups/<code>/<date>_schema_<old>/` (`Safety copy of the project before the upgrade of the database: …`); the program never deletes these copies, delete old ones by hand when you no longer need them. `openpnid verify`, run in a project folder, proves that nothing was renumbered.
 
 ## Where things are kept
 
 | What | Linux | macOS |
 |---|---|---|
 | **Your projects** | where you create them: each is a folder with `project.json`, the model files, the drawings and the lists | the same |
-| The database of each project, the history of the snapshots, your blueprint and pipe-class libraries | `~/.local/share/openpnid/` | `~/Library/Application Support/openpnid/` |
-| The list of known projects, your user name, the passwords of a team dashboard | `~/.config/openpnid/` | `~/Library/Application Support/openpnid/` |
+| The database of each project, the history of the snapshots, your blueprint and pipe-class libraries; the safety copies made before an upgrade (`backups/`) and the version kept by Update (`updates/`) — the *user data* | `~/.local/share/openpnid/` | `~/Library/Application Support/openpnid/` |
+| The list of known projects, your user name, the passwords of a team dashboard, the settings of this computer (`config.json`: draw.io, updates, plugins) | `~/.config/openpnid/` | `~/Library/Application Support/openpnid/` |
 
 The **project folder is the project**: copy it, synchronise it or back it up as any folder. The database is a local copy that every computer rebuilds from the model files with the same tags, so it is not in the project folder and need not be backed up ([Team and projects](help:team-projects#one-project-on-two-computers)). The environment variables that move these folders are in [Files](help:ref-files).
 

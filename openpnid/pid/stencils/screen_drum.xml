@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "screen_drum": rotary drum screen: the turning perforated drum.
+     Drawn from ISO 10628-2 (separators).
+     Units: px of the symbol (70 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="screen_drum" w="70" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="8" y="0"/><line x="62" y="0"/><arc rx="8" ry="15" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="62" y="30"/><line x="8" y="30"/><arc rx="8" ry="15" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="8" y="0"/><close/></path><fillstroke/>
+    <path><move x="18" y="0"/><line x="18" y="30"/><move x="30" y="0"/><line x="30" y="30"/><move x="42" y="0"/><line x="42" y="30"/><move x="54" y="0"/><line x="54" y="30"/></path><stroke/>
+  </foreground>
+</shape>

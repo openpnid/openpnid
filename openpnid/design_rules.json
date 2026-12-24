@@ -341,7 +341,7 @@
         }
       }
     },
-    "TK": {
+    "TK RX": {
       "tank-vent-drain": {
         "type": "component_role",
         "severity": "warning",
@@ -505,33 +505,6 @@
           "rule": "ISO-02"
         }
       },
-      "double-block-bleed": {
-        "type": "confirm",
-        "severity": "info",
-        "draft": true,
-        "title": "double block and bleed to be checked",
-        "why": "where one leaking valve would let a flammable or toxic fluid reach people or another system, two valves with a bleed between them are needed",
-        "where": {
-          "flammable": [
-            "yes"
-          ]
-        },
-        "where_filled": true,
-        "covers": [
-          "flammable"
-        ],
-        "asks": "Where a single valve is not enough (flammable or toxic fluid, a utility that must not be contaminated), double block and bleed?",
-        "see": [
-          "API 6D"
-        ],
-        "source": {
-          "name": "AI-PID-Generator",
-          "author": "Scott Duncan",
-          "license": "MIT",
-          "commit": "758c26c",
-          "rule": "ISO-03"
-        }
-      },
       "gas-space-pressure": {
         "type": "confirm",
         "severity": "info",
@@ -556,31 +529,6 @@
           "rule": "TR-03"
         }
       },
-      "remote-isolation": {
-        "type": "confirm",
-        "severity": "info",
-        "draft": true,
-        "title": "remote isolation to be checked",
-        "why": "a large flammable inventory that cannot be isolated from afar keeps feeding a fire",
-        "where": {
-          "flammable": [
-            "yes"
-          ]
-        },
-        "where_filled": true,
-        "covers": [
-          "volume_total"
-        ],
-        "asks": "Large flammable inventory: can it be isolated remotely (an XV on the outlet)?",
-        "confidence": "medium",
-        "source": {
-          "name": "AI-PID-Generator",
-          "author": "Scott Duncan",
-          "license": "MIT",
-          "commit": "758c26c",
-          "rule": "TR-12"
-        }
-      },
       "two-valve-drains": {
         "type": "confirm",
         "severity": "info",
@@ -603,35 +551,6 @@
           "license": "MIT",
           "commit": "758c26c",
           "rule": "TR-13"
-        }
-      },
-      "atmospheric-tank-breathing": {
-        "type": "confirm",
-        "severity": "info",
-        "draft": true,
-        "title": "breathing and overfill to be checked",
-        "why": "a tank at atmospheric pressure collapses if it cannot breathe in, bursts if it cannot breathe out, spills if it overfills",
-        "where": {
-          "design_pressure": [
-            "atm"
-          ]
-        },
-        "where_filled": true,
-        "covers": [
-          "relief_device"
-        ],
-        "asks": "Atmospheric tank: does it breathe (vent, breather valve) and is it protected against overfilling (high level, overflow)?",
-        "see": [
-          "API 2000",
-          "API 2350",
-          "NFPA 30"
-        ],
-        "source": {
-          "name": "AI-PID-Generator",
-          "author": "Scott Duncan",
-          "license": "MIT",
-          "commit": "758c26c",
-          "rule": "TR-15"
         }
       },
       "utility-backflow-hazardous": {
@@ -683,6 +602,89 @@
           "license": "MIT",
           "commit": "758c26c",
           "rule": "VD-03"
+        }
+      }
+    },
+    "TK": {
+      "double-block-bleed": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "double block and bleed to be checked",
+        "why": "where one leaking valve would let a flammable or toxic fluid reach people or another system, two valves with a bleed between them are needed",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "flammable"
+        ],
+        "asks": "Where a single valve is not enough (flammable or toxic fluid, a utility that must not be contaminated), double block and bleed?",
+        "see": [
+          "API 6D"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "ISO-03"
+        }
+      },
+      "remote-isolation": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "remote isolation to be checked",
+        "why": "a large flammable inventory that cannot be isolated from afar keeps feeding a fire",
+        "where": {
+          "flammable": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "volume_total"
+        ],
+        "asks": "Large flammable inventory: can it be isolated remotely (an XV on the outlet)?",
+        "confidence": "medium",
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-12"
+        }
+      },
+      "atmospheric-tank-breathing": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "breathing and overfill to be checked",
+        "why": "a tank at atmospheric pressure collapses if it cannot breathe in, bursts if it cannot breathe out, spills if it overfills",
+        "where": {
+          "design_pressure": [
+            "atm"
+          ]
+        },
+        "where_filled": true,
+        "covers": [
+          "relief_device"
+        ],
+        "asks": "Atmospheric tank: does it breathe (vent, breather valve) and is it protected against overfilling (high level, overflow)?",
+        "see": [
+          "API 2000",
+          "API 2350",
+          "NFPA 30"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "TR-15"
         }
       },
       "vortex-breaker": {
@@ -1906,45 +1908,6 @@
         }
       }
     },
-    "TK HE EV EW": {
-      "relief-path": {
-        "type": "confirm",
-        "severity": "info",
-        "draft": true,
-        "title": "relief path to be checked",
-        "why": "every object that holds pressure must say how it is protected: its own relief device, one on the system, or a design pressure no cause can exceed",
-        "where": {
-          "design_pressure": [
-            ""
-          ]
-        },
-        "where_filled": true,
-        "unless": {
-          "relief_device": [
-            "PSV",
-            "rupture",
-            "vacuum breaker",
-            "breather"
-          ]
-        },
-        "covers": [
-          "design_pressure",
-          "relief_device"
-        ],
-        "asks": "How is it protected against overpressure: its own relief device, one elsewhere on the system, or a design pressure above every cause?",
-        "see": [
-          "ASME BPVC VIII",
-          "API 521"
-        ],
-        "source": {
-          "name": "AI-PID-Generator",
-          "author": "Scott Duncan",
-          "license": "MIT",
-          "commit": "758c26c",
-          "rule": "REL-01"
-        }
-      }
-    },
     "PSV PSE": {
       "relief-no-closing-valve": {
         "type": "text_only",
@@ -2268,6 +2231,108 @@
           "commit": "758c26c",
           "rule": "VLV-08"
         }
+      }
+    },
+    "TK RX HE EV EW COL SEP BLR": {
+      "relief-path": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "relief path to be checked",
+        "why": "every object that holds pressure must say how it is protected: its own relief device, one on the system, or a design pressure no cause can exceed",
+        "where": {
+          "design_pressure": [
+            ""
+          ]
+        },
+        "where_filled": true,
+        "unless": {
+          "relief_device": [
+            "PSV",
+            "rupture",
+            "vacuum breaker",
+            "breather"
+          ]
+        },
+        "covers": [
+          "design_pressure",
+          "relief_device"
+        ],
+        "asks": "How is it protected against overpressure: its own relief device, one elsewhere on the system, or a design pressure above every cause?",
+        "see": [
+          "ASME BPVC VIII",
+          "API 521"
+        ],
+        "source": {
+          "name": "AI-PID-Generator",
+          "author": "Scott Duncan",
+          "license": "MIT",
+          "commit": "758c26c",
+          "rule": "REL-01"
+        }
+      }
+    },
+    "COL": {
+      "column-vent-drain": {
+        "type": "component_role",
+        "severity": "warning",
+        "roles": [
+          "vent",
+          "drain"
+        ],
+        "title": "no {role} nozzle",
+        "why": "a column that cannot be vented and drained cannot be started up, emptied or inspected safely",
+        "fix": "component_add item={tag} role={role}",
+        "exceptions": "a column drained through its bottoms line and vented through the overhead line that is always open (say so)"
+      }
+    },
+    "SIL": {
+      "silo-vent": {
+        "type": "component_role",
+        "severity": "warning",
+        "roles": [
+          "vent"
+        ],
+        "title": "no {role} nozzle",
+        "why": "a silo filled pneumatically must let the conveying air out through a filter, else it is pressurised",
+        "fix": "component_add item={tag} role={role}",
+        "exceptions": "a silo filled by gravity from a closed system that takes the displaced air back (say so)"
+      },
+      "combustible-dust-protection": {
+        "type": "confirm",
+        "severity": "info",
+        "draft": true,
+        "title": "protection against a dust explosion to be checked",
+        "why": "a combustible dust in a silo can explode: the silo needs venting, suppression or containment and the ignition sources kept out",
+        "where": {
+          "combustible_dust": [
+            "yes"
+          ]
+        },
+        "where_filled": true,
+        "asks": "Combustible dust: how is the silo protected (explosion vent, suppression, containment) and is the zone classified?",
+        "see": [
+          "EN 14491",
+          "NFPA 68",
+          "ATEX 2014/34/EU"
+        ]
+      }
+    },
+    "BLR": {
+      "boiler-safety": {
+        "type": "component_role",
+        "severity": "warning",
+        "roles": [
+          "relief",
+          "level_probe"
+        ],
+        "title": "no {role} nozzle",
+        "why": "a steam boiler must have its safety valve and its water level measured: low water and overpressure destroy it",
+        "fix": "component_add item={tag} role={role}",
+        "see": [
+          "EN 12953",
+          "EN 12952"
+        ]
       }
     }
   }

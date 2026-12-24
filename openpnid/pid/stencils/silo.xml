@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "silo": silo: conical roof, cylinder, conical bottom to the outlet.
+     Drawn from ISO 10628-2 (vessels and columns).
+     Units: px of the symbol (60 x 150, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="silo" w="60" h="150" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="8"/><line x="30" y="0"/><line x="60" y="8"/><line x="60" y="95"/><line x="36" y="140"/><line x="24" y="140"/><line x="0" y="95"/><close/></path><fillstroke/>
+    <path><move x="24" y="140"/><line x="24" y="150"/><move x="36" y="140"/><line x="36" y="150"/><move x="24" y="150"/><line x="36" y="150"/></path><stroke/>
+  </foreground>
+</shape>

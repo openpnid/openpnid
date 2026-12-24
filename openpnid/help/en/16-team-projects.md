@@ -11,7 +11,7 @@ A project is a folder with a `project.json`. OpenPnID knows three things about t
 2. Pick **yourself** in the *User* drop-down of the header. Every model file you save then carries your name and the time (`_meta`), and one line goes to `00_management/audit.jsonl`.
 3. A save is refused when the file changed since you opened the page: reload the page and redo the change (error 409, *Not saved*).
 4. The previous version of a model file is kept next to it as `<file>.bak` at every save.
-5. The menu icon in the header opens the **Projects** page: open another project, create one, forget one.
+5. The menu **File**, at the left of the header, opens, creates, forks and closes projects; the menu icon on the right opens the **Projects** page.
 6. Who is *Responsible* for the deliverable `pid` signs the P&ID title block (CREATED BY); everyone active becomes a resource of the Gantt.
 :::
 
@@ -111,11 +111,25 @@ The same from the command line:
 
 `new` never overwrites: files and folders that exist are listed as *Already present, untouched*. It refuses to create a project in your home folder or in `/`.
 
+### The menu File
+
+**File**, at the left of the header of every page (and on the page Projects), has:
+
+| Item | What it does |
+|---|---|
+| **New project…** | the panel of the folders: go where the project goes, **New folder** for it, **Choose this folder** — the form *New project* of the page Projects opens with that folder |
+| **Open project…** | the panel of the folders: the folders that hold a project are marked ★; **Open** next to one, or **Open this project** inside it |
+| *Recent projects* | the projects this computer opened last, newest first |
+| **Create a fork…** | an independent copy of the project; the original does not change ([Save as](#save-as)) |
+| **Close project** | this computer no longer has the project open (the other computers of a synchronised folder stop seeing *open on …*), and you are back on the page Projects; a form with unsaved changes asks first |
+
+The **panel of the folders** is drawn by OpenPnID, because the file picker of a browser does not tell the dashboard where a folder is: it lists the folders of the computer (hidden ones left out), starts from your home folder (on Windows also from the drives) and makes new folders. With a login (`--auth`) only an administrator opens it. An assistant does the same with the operations `project_open`, `project_fork` and `project_close`.
+
 ### Save as
 
-**save as…**, on the right of the header, makes a **copy of the project in a new folder**: to start a new project from one that is done, to try a different solution without touching the original, to keep a frozen copy of what was sent to a client. The project you are in never changes.
+**Create a fork…** in the menu File, or **save as…** on the right of the header, makes a **copy of the project in a new folder**: to start a new project from one that is done, to try a different solution without touching the original, to keep a frozen copy of what was sent to a client. The project you are in never changes.
 
-Fill the form and press **Save as**; the copy opens in its own dashboard (its own address `/p/<code>/`) with a box that says what was done. Its header says **fork of** the project it was made from, and shows its own folder under the name.
+*Choose the folder in the panel of the folders…* picks the place (the copy goes in a new folder `<folder>_fork` inside it, which you can rename). Fill the form and press **Save as**; the copy opens in its own dashboard (its own address `/p/<code>/`) with a box that says what was done. Its header says **fork of** the project it was made from, and shows its own folder under the name.
 
 If the code **and** the name stay those of the project, the form says *the copy will look the same as the original: give it another name*. It does not stop you — only the folder will tell the two apart, in the header and in the title of the browser tab.
 

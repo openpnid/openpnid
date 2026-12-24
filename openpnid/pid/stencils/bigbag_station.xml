@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "bigbag_station": big bag discharge station: the frame, the bag, the hopper below.
+     Drawn from ISO 10628-2 (solids handling).
+     Units: px of the symbol (50 x 70, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="bigbag_station" w="50" h="70" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="2" y="0"/><line x="2" y="70"/><move x="48" y="0"/><line x="48" y="70"/><move x="2" y="2"/><line x="48" y="2"/><move x="22" y="62"/><line x="22" y="70"/><move x="28" y="62"/><line x="28" y="70"/><move x="22" y="70"/><line x="28" y="70"/></path><stroke/>
+    <path><move x="10" y="6"/><line x="40" y="6"/><line x="40" y="36"/><line x="30" y="46"/><line x="20" y="46"/><line x="10" y="36"/><close/></path><fillstroke/>
+    <path><move x="12" y="50"/><line x="38" y="50"/><line x="28" y="62"/><line x="22" y="62"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

@@ -414,6 +414,38 @@ class Plan:
         return self.block_sheet.get((eid, part))
 
     def page_of_object(self, sid: int) -> str | None:
+        """The sheet where an object is drawn: the sheet of its equipment (of the part of its instance) — or, for an in-line object
+        whose equipment is on a sheet where none of the ends of its line is (0.15.120), the sheet of its line."""
+        return self.inline_guests().get(sid) or self._home_page(sid)
+
+    def inline_guests(self) -> dict:
+        """0.15.120: an in-line object of a plain equipment that is drawn on another
+        sheet than both ends of its line is drawn on the sheet of its line, inside the line, once — on the sheet of the end the line
+        starts from (else of its other end). Its equipment and its tag do not change. {object id: sheet id}."""
+        if getattr(self, "_guests", None) is None:
+            out: dict = {}
+            for r in self.db.rows("SELECT li.sub_equipment_id AS sid, l.from_sub_equipment_id AS fs, l.to_sub_equipment_id AS ts, "
+                                  "l.from_equipment_id AS fe, l.to_equipment_id AS te, l.from_port AS fp, l.to_port AS tp FROM line_inline li "
+                                  "JOIN line l ON l.id = li.line_id JOIN sub_equipment se ON se.id = li.sub_equipment_id "
+                                  "JOIN equipment e ON e.id = se.equipment_id WHERE l.status = 'active' AND se.status = 'active' "
+                                  "AND COALESCE(e.typical_code, '') = '' AND COALESCE(l.typical_code, '') = '' ORDER BY l.number, li.sort"):
+                if r["sid"] in out:
+                    continue
+                home = self._home_page(r["sid"])
+                ends = [pg for pg in (self._end_home(r["fs"], r["fe"], r["fp"]), self._end_home(r["ts"], r["te"], r["tp"])) if pg]
+                if home and ends and home not in ends:
+                    out[r["sid"]] = ends[0]
+            self._guests = out
+        return self._guests
+
+    def _end_home(self, sid, eid, port) -> str | None:
+        if sid:
+            return self._home_page(sid)
+        if eid and port:
+            return self.page_of_port(eid, port)
+        return None
+
+    def _home_page(self, sid: int) -> str | None:
         r = self.db.rows("SELECT se.equipment_id, se.role, e.typical_code FROM sub_equipment se JOIN equipment e ON e.id = se.equipment_id WHERE se.id = ?", (sid,))
         if not r:
             return None

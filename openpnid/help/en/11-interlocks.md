@@ -95,7 +95,7 @@ These are errors of the **load**: nothing is written to the database. The messag
 :::
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (Control model › Interlocks). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `interlock_set`. An assistant writes the logic **structured** — a list of groups (ANDed), each a list of terms (ORed), every term a reference with `not` when negated: `[[{"ref": "30010LS002", "not": true}], [{"ref": "30010XV001.on"}, {"ref": "state:RUN"}]]` — and the program writes the text of this section in the file; the answer gives the terms with their ids (`g1t1`, `g2t1`…). The interlock it writes stays *proposed* until you confirm it ([Rows written by an AI](help:control#rows-written-by-an-ai)); `control_row_delete` with `section interlocks` takes one out (with your approval).
 :::
 
 ## What the check says

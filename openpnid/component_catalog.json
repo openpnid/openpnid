@@ -20,7 +20,10 @@
     "0.15.6 (review of 29/11 by the engineer): manway, sight glass, light glass are not connections (kind other, no nozzle); TK: one nozzle for the high level switch (level_switch_high, D, top) and level_switch_low (O, bottom), no generic level_switch on new tanks; plain tank without jacket nozzles, jacketed (also agitated) without coil nozzles, agitated without jacket and coils; separator without jacket and without agitator nozzle; TV, XV without exhaust.",
     "0.15.24: roles.<role>.description — what the component is, shown in the list of the nozzles under the preview of an item. PROPOSAL of 3/12 written by Claude, to be reviewed by the engineer (CSV of the descriptions): 'description_status'.",
     "0.15.27 (review): heating_in / heating_out (any heating medium) on EV, EW (required) and DY (optional) in place of steam_in / condensate_out; DY gas_in / gas_out optional (nitrogen or air) in place of air_in / air_out, power optional; EW outlets two_phase_out, vapour, concentrate all optional; CF middle_out optional (tricanter); FLT only pressure_tap_in / _out; PU, CP, FN pressure_tap_in / _out optional; actuator_air optional on XV, TV; HE T and P at the inlet and outlet of both sides, optional (tube_/shell_, plate: hot_/cold_ t|p _in|_out); SG cleaning_in optional; STR bypass_in / bypass_out; TEE port_1 / port_2 / port_3. feedback_signal rank 'io': in the I/O list, not drawn, never an orphan. The Load renames the old roles of existing objects (db.ROLE_RENAMES).",
-    "0.15.98: multiple_roles = the roles an object may have more than once even where its class lists them once — the measuring points (a second temperature probe, a second pressure tap) and the relief nozzle (a second relief valve): component_add and mount_by_role follow the same rule; any other role listed once is refused the second time, with the remedy."
+    "0.15.98: multiple_roles = the roles an object may have more than once even where its class lists them once — the measuring points (a second temperature probe, a second pressure tap) and the relief nozzle (a second relief valve): component_add and mount_by_role follow the same rule; any other role listed once is refused the second time, with the remedy.",
+    "0.15.121 (group A of the new classes): the lists of COL, RX (the roles of TK for agitation and jacket: agitator, jacket_in, jacket_out…), SIL, FDR, BLR, BRN, SEP (variants scrubber, knock-out, demister, electrostatic, clarifier, thickener, flotation), MIL, SCR (variant bar), HOM, PVRV, FA, VB, TCV (variant 3-way), FCV, DT (DE), VT (VE, VS), BE (BS); PDI = the list of PI. New roles: bottoms, reflux, reboiler_return, side_draw, solids_charge, explosion_vent, feedwater_in, steam_out, bottom_blowdown, surface_blowdown, flue_gas_out, burner (tap), chemical_dosing, fuel_in, flame_detector (tap), interface_probe (tap), wash_in, oversize_out, undersize_out, outlet_2, sensing_bulb (internal).",
+    "0.15.122 (group A'): HE variant air cooled (the tube side only; the fan is an FN with its MO), FLT variants bag house, filter press, membrane (roles permeate_out, concentrate_out).",
+    "0.15.123 (group B, codes proposed): the lists of FRM … BBS, MT, QT (QI), KT, RT — roles there are only."
   ],
   "status": "provisional",
   "description_status": "proposal — written 2026-12-03, not yet reviewed by the engineer",
@@ -43,7 +46,8 @@
     "level_switch",
     "level_switch_high",
     "level_switch_low",
-    "relief"
+    "relief",
+    "flame_detector"
   ],
   "roles": {
     "inlet": {
@@ -1012,6 +1016,149 @@
         "feedback_trip",
         "fault_signal"
       ]
+    },
+    "bottoms": {
+      "name": "Bottoms",
+      "description": "Bottom product of a column: the liquid that leaves the sump.",
+      "kind": "nozzle",
+      "direction": "out"
+    },
+    "reflux": {
+      "name": "Reflux",
+      "description": "Reflux: condensed liquid that comes back at the top of a column or of a reactor.",
+      "kind": "nozzle",
+      "direction": "in"
+    },
+    "reboiler_return": {
+      "name": "Reboiler return",
+      "description": "Return of the reboiler: vapour (or vapour and liquid) back into the bottom of the column.",
+      "kind": "nozzle",
+      "direction": "in"
+    },
+    "side_draw": {
+      "name": "Side draw",
+      "description": "Side draw: a product taken from a tray or a bed between top and bottom.",
+      "kind": "nozzle",
+      "direction": "out"
+    },
+    "solids_charge": {
+      "name": "Solids charge",
+      "description": "Charge of solids: the nozzle (or manhole with a chute) where powders and granules go in.",
+      "kind": "nozzle",
+      "direction": "in"
+    },
+    "explosion_vent": {
+      "name": "Explosion vent",
+      "description": "Explosion venting panel: opens to relieve a dust explosion to a safe place.",
+      "kind": "nozzle",
+      "direction": "out",
+      "service": "VE"
+    },
+    "feedwater_in": {
+      "name": "Feedwater inlet",
+      "description": "Boiler feedwater: from the feed pump to the boiler.",
+      "kind": "nozzle",
+      "direction": "in"
+    },
+    "steam_out": {
+      "name": "Steam outlet",
+      "description": "Main steam outlet of the boiler.",
+      "kind": "nozzle",
+      "direction": "out",
+      "service": "LS"
+    },
+    "bottom_blowdown": {
+      "name": "Bottom blowdown",
+      "description": "Bottom blowdown: takes out the sludge from the bottom of the boiler.",
+      "kind": "nozzle",
+      "direction": "out",
+      "service": "DR"
+    },
+    "surface_blowdown": {
+      "name": "Surface blowdown",
+      "description": "Continuous surface blowdown: keeps the dissolved salts of the boiler water down.",
+      "kind": "nozzle",
+      "direction": "out"
+    },
+    "flue_gas_out": {
+      "name": "Flue gas outlet",
+      "description": "Flue gas to the stack.",
+      "kind": "nozzle",
+      "direction": "out"
+    },
+    "burner": {
+      "name": "Burner nozzle",
+      "description": "Where the burner (BRN) is mounted: carries the burner, never a line.",
+      "kind": "nozzle",
+      "rank": "tap"
+    },
+    "chemical_dosing": {
+      "name": "Chemical dosing",
+      "description": "Dosing of the water treatment chemicals.",
+      "kind": "nozzle",
+      "direction": "in"
+    },
+    "fuel_in": {
+      "name": "Fuel inlet",
+      "description": "Fuel (gas or oil) to the burner, from its valve train.",
+      "kind": "nozzle",
+      "direction": "in"
+    },
+    "flame_detector": {
+      "name": "Flame detector nozzle",
+      "description": "Sight of the flame detector (BE / BS): carries the instrument, never a line.",
+      "kind": "nozzle",
+      "rank": "tap"
+    },
+    "interface_probe": {
+      "name": "Interface nozzle",
+      "description": "Nozzle for the interface level instrument between the two liquids: carries the instrument, never a line.",
+      "kind": "nozzle",
+      "rank": "tap",
+      "synonyms": [
+        "interface"
+      ]
+    },
+    "wash_in": {
+      "name": "Washing liquid inlet",
+      "description": "Washing liquid to the spray of a scrubber.",
+      "kind": "nozzle",
+      "direction": "in"
+    },
+    "oversize_out": {
+      "name": "Oversize outlet",
+      "description": "What stays on the screen (the coarse part).",
+      "kind": "nozzle",
+      "direction": "out"
+    },
+    "undersize_out": {
+      "name": "Undersize outlet",
+      "description": "What passes the screen (the fine part).",
+      "kind": "nozzle",
+      "direction": "out"
+    },
+    "outlet_2": {
+      "name": "Second outlet",
+      "description": "Third port of a three-way valve: the second outlet (diverting) or the second inlet (mixing).",
+      "kind": "nozzle",
+      "direction": "bidir"
+    },
+    "sensing_bulb": {
+      "name": "Sensing bulb",
+      "description": "The bulb of a self-acting temperature regulator, with its capillary: in the fluid whose temperature it holds.",
+      "kind": "internal"
+    },
+    "permeate_out": {
+      "name": "Permeate outlet",
+      "description": "What passes the membrane.",
+      "kind": "nozzle",
+      "direction": "out"
+    },
+    "concentrate_out": {
+      "name": "Concentrate outlet",
+      "description": "What the membrane holds back (retentate, concentrate).",
+      "kind": "nozzle",
+      "direction": "out"
     }
   },
   "classes": {
@@ -2280,6 +2427,1032 @@
         "role": "process_connection",
         "level": "R"
       }
+    ],
+    "COL": [
+      {
+        "role": "feed",
+        "level": "R",
+        "multiple": true
+      },
+      {
+        "role": "vapour",
+        "level": "R"
+      },
+      {
+        "role": "bottoms",
+        "level": "R"
+      },
+      {
+        "role": "reflux",
+        "level": "D"
+      },
+      {
+        "role": "reboiler_return",
+        "level": "D"
+      },
+      {
+        "role": "side_draw",
+        "level": "O",
+        "multiple": true
+      },
+      {
+        "role": "vent",
+        "level": "D"
+      },
+      {
+        "role": "drain",
+        "level": "D"
+      },
+      {
+        "role": "level_probe",
+        "level": "D"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "D",
+        "multiple": true
+      },
+      {
+        "role": "pressure_tap",
+        "level": "D"
+      },
+      {
+        "role": "pressure_tap_in",
+        "level": "O"
+      },
+      {
+        "role": "pressure_tap_out",
+        "level": "O"
+      },
+      {
+        "role": "psv",
+        "level": "O"
+      },
+      {
+        "role": "sample",
+        "level": "O"
+      },
+      {
+        "role": "nitrogen",
+        "level": "O"
+      },
+      {
+        "role": "manway",
+        "level": "O",
+        "multiple": true
+      },
+      {
+        "role": "lifting_lugs",
+        "level": "D"
+      },
+      {
+        "role": "earthing",
+        "level": "D"
+      },
+      {
+        "role": "spare",
+        "level": "O",
+        "multiple": true
+      }
+    ],
+    "RX": [
+      {
+        "role": "inlet",
+        "level": "R",
+        "multiple": true
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "vent",
+        "level": "D"
+      },
+      {
+        "role": "drain",
+        "level": "D"
+      },
+      {
+        "role": "level_probe",
+        "level": "D"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "D"
+      },
+      {
+        "role": "pressure_tap",
+        "level": "D"
+      },
+      {
+        "role": "psv",
+        "level": "D"
+      },
+      {
+        "role": "agitator",
+        "level": "D"
+      },
+      {
+        "role": "jacket_in",
+        "level": "D"
+      },
+      {
+        "role": "jacket_out",
+        "level": "D"
+      },
+      {
+        "role": "level_switch_high",
+        "level": "D"
+      },
+      {
+        "role": "solids_charge",
+        "level": "O"
+      },
+      {
+        "role": "vapour",
+        "level": "O"
+      },
+      {
+        "role": "reflux",
+        "level": "O"
+      },
+      {
+        "role": "nitrogen",
+        "level": "O"
+      },
+      {
+        "role": "sample",
+        "level": "O"
+      },
+      {
+        "role": "cip_spray",
+        "level": "O",
+        "multiple": true
+      },
+      {
+        "role": "coil_in",
+        "level": "O"
+      },
+      {
+        "role": "coil_out",
+        "level": "O"
+      },
+      {
+        "role": "manway",
+        "level": "O"
+      },
+      {
+        "role": "sight_glass",
+        "level": "O"
+      },
+      {
+        "role": "light_glass",
+        "level": "O"
+      },
+      {
+        "role": "lifting_lugs",
+        "level": "D"
+      },
+      {
+        "role": "earthing",
+        "level": "D"
+      },
+      {
+        "role": "spare",
+        "level": "O",
+        "multiple": true
+      }
+    ],
+    "SIL": [
+      {
+        "role": "inlet",
+        "level": "R",
+        "multiple": true
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "vent",
+        "level": "D"
+      },
+      {
+        "role": "level_probe",
+        "level": "D"
+      },
+      {
+        "role": "level_switch_high",
+        "level": "D"
+      },
+      {
+        "role": "level_switch_low",
+        "level": "O"
+      },
+      {
+        "role": "explosion_vent",
+        "level": "O"
+      },
+      {
+        "role": "air_in",
+        "level": "O"
+      },
+      {
+        "role": "pressure_tap",
+        "level": "O"
+      },
+      {
+        "role": "manway",
+        "level": "O"
+      },
+      {
+        "role": "ladder",
+        "level": "O"
+      },
+      {
+        "role": "earthing",
+        "level": "D"
+      },
+      {
+        "role": "spare",
+        "level": "O",
+        "multiple": true
+      }
+    ],
+    "FDR": [
+      {
+        "role": "inlet",
+        "level": "R",
+        "multiple": true
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "shaft",
+        "level": "R"
+      },
+      {
+        "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "sensor_signal",
+        "level": "O"
+      },
+      {
+        "role": "earthing",
+        "level": "D"
+      }
+    ],
+    "BLR": [
+      {
+        "role": "feedwater_in",
+        "level": "R"
+      },
+      {
+        "role": "steam_out",
+        "level": "R"
+      },
+      {
+        "role": "flue_gas_out",
+        "level": "R"
+      },
+      {
+        "role": "burner",
+        "level": "D"
+      },
+      {
+        "role": "relief",
+        "level": "D"
+      },
+      {
+        "role": "level_probe",
+        "level": "D"
+      },
+      {
+        "role": "pressure_tap",
+        "level": "D"
+      },
+      {
+        "role": "bottom_blowdown",
+        "level": "D"
+      },
+      {
+        "role": "surface_blowdown",
+        "level": "O"
+      },
+      {
+        "role": "vent",
+        "level": "D"
+      },
+      {
+        "role": "drain",
+        "level": "O"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "O"
+      },
+      {
+        "role": "chemical_dosing",
+        "level": "O"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      },
+      {
+        "role": "control_signal",
+        "level": "O"
+      },
+      {
+        "role": "manway",
+        "level": "O"
+      }
+    ],
+    "BRN": [
+      {
+        "role": "fuel_in",
+        "level": "R"
+      },
+      {
+        "role": "air_in",
+        "level": "D"
+      },
+      {
+        "role": "flame_detector",
+        "level": "D"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      },
+      {
+        "role": "control_signal",
+        "level": "O"
+      },
+      {
+        "role": "feedback_fault",
+        "level": "O"
+      }
+    ],
+    "SEP": [
+      {
+        "role": "inlet",
+        "level": "R",
+        "multiple": true
+      },
+      {
+        "role": "gas_out",
+        "level": "R"
+      },
+      {
+        "role": "light_out",
+        "level": "D"
+      },
+      {
+        "role": "heavy_out",
+        "level": "D"
+      },
+      {
+        "role": "solids_out",
+        "level": "O"
+      },
+      {
+        "role": "recycle",
+        "level": "O"
+      },
+      {
+        "role": "drain",
+        "level": "D"
+      },
+      {
+        "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "level_probe",
+        "level": "D"
+      },
+      {
+        "role": "interface_probe",
+        "level": "O"
+      },
+      {
+        "role": "pressure_tap",
+        "level": "D"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "O"
+      },
+      {
+        "role": "psv",
+        "level": "O"
+      },
+      {
+        "role": "manway",
+        "level": "O"
+      },
+      {
+        "role": "demister",
+        "level": "O"
+      }
+    ],
+    "MIL": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "shaft",
+        "level": "R"
+      },
+      {
+        "role": "air_in",
+        "level": "O"
+      },
+      {
+        "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "O"
+      },
+      {
+        "role": "earthing",
+        "level": "D"
+      }
+    ],
+    "SCR": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "oversize_out",
+        "level": "R"
+      },
+      {
+        "role": "undersize_out",
+        "level": "R"
+      },
+      {
+        "role": "middle_out",
+        "level": "O",
+        "multiple": true
+      },
+      {
+        "role": "shaft",
+        "level": "R"
+      },
+      {
+        "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "earthing",
+        "level": "D"
+      }
+    ],
+    "HOM": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "shaft",
+        "level": "R"
+      },
+      {
+        "role": "seal_flush_in",
+        "level": "O"
+      },
+      {
+        "role": "seal_flush_out",
+        "level": "O"
+      },
+      {
+        "role": "drain",
+        "level": "O"
+      },
+      {
+        "role": "pressure_tap_out",
+        "level": "D"
+      },
+      {
+        "role": "spares",
+        "level": "O"
+      }
+    ],
+    "PVRV": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      }
+    ],
+    "FA": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "pressure_tap_in",
+        "level": "O"
+      },
+      {
+        "role": "pressure_tap_out",
+        "level": "O"
+      }
+    ],
+    "VB": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      }
+    ],
+    "TCV": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "sensing_bulb",
+        "level": "D"
+      }
+    ],
+    "FCV": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      }
+    ],
+    "DT": [
+      {
+        "role": "process_connection",
+        "level": "R"
+      },
+      {
+        "role": "sensor_signal",
+        "level": "R"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      }
+    ],
+    "VT": [
+      {
+        "role": "sensor_signal",
+        "level": "R"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      }
+    ],
+    "BE": [
+      {
+        "role": "process_connection",
+        "level": "R"
+      },
+      {
+        "role": "sensor_signal",
+        "level": "R"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      }
+    ],
+    "FRM": [
+      {
+        "role": "inlet",
+        "level": "R",
+        "multiple": true
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "shaft",
+        "level": "R"
+      },
+      {
+        "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "heating_in",
+        "level": "O"
+      },
+      {
+        "role": "heating_out",
+        "level": "O"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "O",
+        "multiple": true
+      },
+      {
+        "role": "pressure_tap",
+        "level": "O"
+      }
+    ],
+    "TUR": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "shaft_out",
+        "level": "R"
+      },
+      {
+        "role": "side_draw",
+        "level": "O"
+      },
+      {
+        "role": "drain",
+        "level": "O"
+      },
+      {
+        "role": "pressure_tap",
+        "level": "O"
+      }
+    ],
+    "GEN": [
+      {
+        "role": "shaft",
+        "level": "R"
+      },
+      {
+        "role": "power",
+        "level": "R"
+      },
+      {
+        "role": "earthing",
+        "level": "D"
+      }
+    ],
+    "ENG": [
+      {
+        "role": "fuel_in",
+        "level": "R"
+      },
+      {
+        "role": "air_in",
+        "level": "D"
+      },
+      {
+        "role": "flue_gas_out",
+        "level": "R"
+      },
+      {
+        "role": "shaft_out",
+        "level": "R"
+      },
+      {
+        "role": "jacket_in",
+        "level": "O"
+      },
+      {
+        "role": "jacket_out",
+        "level": "O"
+      }
+    ],
+    "FUR": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "flue_gas_out",
+        "level": "R"
+      },
+      {
+        "role": "burner",
+        "level": "D"
+      },
+      {
+        "role": "air_in",
+        "level": "O"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "D",
+        "multiple": true
+      },
+      {
+        "role": "pressure_tap",
+        "level": "O"
+      }
+    ],
+    "TOX": [
+      {
+        "role": "gas_in",
+        "level": "R"
+      },
+      {
+        "role": "flue_gas_out",
+        "level": "R"
+      },
+      {
+        "role": "burner",
+        "level": "D"
+      },
+      {
+        "role": "air_in",
+        "level": "O"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "D",
+        "multiple": true
+      },
+      {
+        "role": "drain",
+        "level": "O"
+      }
+    ],
+    "FLR": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "fuel_in",
+        "level": "D"
+      },
+      {
+        "role": "air_in",
+        "level": "O"
+      },
+      {
+        "role": "flame_detector",
+        "level": "O"
+      }
+    ],
+    "PIG": [
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "inlet",
+        "level": "D"
+      },
+      {
+        "role": "vent",
+        "level": "D"
+      },
+      {
+        "role": "drain",
+        "level": "D"
+      },
+      {
+        "role": "pressure_tap",
+        "level": "D"
+      }
+    ],
+    "ACL": [
+      {
+        "role": "steam_in",
+        "level": "R"
+      },
+      {
+        "role": "condensate_out",
+        "level": "R"
+      },
+      {
+        "role": "vent",
+        "level": "D"
+      },
+      {
+        "role": "drain",
+        "level": "D"
+      },
+      {
+        "role": "air_in",
+        "level": "O"
+      },
+      {
+        "role": "pressure_tap",
+        "level": "D"
+      },
+      {
+        "role": "temperature_probe",
+        "level": "D",
+        "multiple": true
+      }
+    ],
+    "UVU": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "drain",
+        "level": "O"
+      },
+      {
+        "role": "power",
+        "level": "D"
+      },
+      {
+        "role": "sensor_signal",
+        "level": "O"
+      }
+    ],
+    "OZG": [
+      {
+        "role": "gas_in",
+        "level": "R"
+      },
+      {
+        "role": "gas_out",
+        "level": "R"
+      },
+      {
+        "role": "water_in",
+        "level": "O"
+      },
+      {
+        "role": "water_out",
+        "level": "O"
+      },
+      {
+        "role": "power",
+        "level": "D"
+      }
+    ],
+    "CRN": [
+      {
+        "role": "power",
+        "level": "O"
+      }
+    ],
+    "SSH": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "drain",
+        "level": "O"
+      },
+      {
+        "role": "feedback_signal",
+        "level": "O"
+      }
+    ],
+    "SLN": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      }
+    ],
+    "FNL": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      }
+    ],
+    "DSI": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "steam_in",
+        "level": "R"
+      }
+    ],
+    "DSH": [
+      {
+        "role": "inlet",
+        "level": "R"
+      },
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "water_in",
+        "level": "R"
+      }
+    ],
+    "BBS": [
+      {
+        "role": "outlet",
+        "level": "R"
+      },
+      {
+        "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      }
+    ],
+    "MT": [
+      {
+        "role": "process_connection",
+        "level": "R"
+      },
+      {
+        "role": "sensor_signal",
+        "level": "R"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      }
+    ],
+    "QT": [
+      {
+        "role": "sensor_signal",
+        "level": "O"
+      }
+    ],
+    "KT": [
+      {
+        "role": "sensor_signal",
+        "level": "R"
+      }
+    ],
+    "RT": [
+      {
+        "role": "process_connection",
+        "level": "O"
+      },
+      {
+        "role": "sensor_signal",
+        "level": "R"
+      },
+      {
+        "role": "power",
+        "level": "O"
+      }
     ]
   },
   "kinds": {
@@ -2777,7 +3950,13 @@
     "PDS": "PT",
     "LS": "LT",
     "FS": "FT",
-    "ZS": "ZT"
+    "ZS": "ZT",
+    "DE": "DT",
+    "VE": "VT",
+    "VS": "VT",
+    "BS": "BE",
+    "PDI": "PI",
+    "QI": "QT"
   },
   "variants": {
     "TK": {
@@ -3402,6 +4581,40 @@
           "role": "cold_p_out",
           "level": "O"
         }
+      ],
+      "air cooled": [
+        {
+          "role": "tube_in",
+          "level": "R"
+        },
+        {
+          "role": "tube_out",
+          "level": "R"
+        },
+        {
+          "role": "tube_vent",
+          "level": "D"
+        },
+        {
+          "role": "tube_drain",
+          "level": "D"
+        },
+        {
+          "role": "tube_t_in",
+          "level": "O"
+        },
+        {
+          "role": "tube_t_out",
+          "level": "O"
+        },
+        {
+          "role": "tube_p_in",
+          "level": "O"
+        },
+        {
+          "role": "tube_p_out",
+          "level": "O"
+        }
       ]
     },
     "FT": {
@@ -3437,6 +4650,108 @@
       ]
     },
     "FLT": {
+      "bag house": [
+        {
+          "role": "gas_in",
+          "level": "R"
+        },
+        {
+          "role": "gas_out",
+          "level": "R"
+        },
+        {
+          "role": "solids_out",
+          "level": "R"
+        },
+        {
+          "role": "air_in",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap_in",
+          "level": "D"
+        },
+        {
+          "role": "pressure_tap_out",
+          "level": "D"
+        },
+        {
+          "role": "manway",
+          "level": "O"
+        },
+        {
+          "role": "spares",
+          "level": "O"
+        }
+      ],
+      "filter press": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "filtrate",
+          "level": "R"
+        },
+        {
+          "role": "cake_discharge",
+          "level": "R"
+        },
+        {
+          "role": "backwash",
+          "level": "O"
+        },
+        {
+          "role": "air_in",
+          "level": "O"
+        },
+        {
+          "role": "drain",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap_in",
+          "level": "O"
+        },
+        {
+          "role": "spares",
+          "level": "O"
+        }
+      ],
+      "membrane": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "permeate_out",
+          "level": "R"
+        },
+        {
+          "role": "concentrate_out",
+          "level": "R"
+        },
+        {
+          "role": "drain",
+          "level": "D"
+        },
+        {
+          "role": "cleaning_in",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap_in",
+          "level": "D"
+        },
+        {
+          "role": "pressure_tap_out",
+          "level": "D"
+        },
+        {
+          "role": "spares",
+          "level": "O"
+        }
+      ],
       "bag": [
         {
           "role": "inlet",
@@ -3506,6 +4821,358 @@
         },
         {
           "role": "spares",
+          "level": "O"
+        }
+      ]
+    },
+    "SEP": {
+      "scrubber": [
+        {
+          "role": "gas_in",
+          "level": "R"
+        },
+        {
+          "role": "gas_out",
+          "level": "R"
+        },
+        {
+          "role": "wash_in",
+          "level": "R"
+        },
+        {
+          "role": "heavy_out",
+          "level": "R"
+        },
+        {
+          "role": "recycle",
+          "level": "O"
+        },
+        {
+          "role": "drain",
+          "level": "D"
+        },
+        {
+          "role": "vent",
+          "level": "O"
+        },
+        {
+          "role": "level_probe",
+          "level": "D"
+        },
+        {
+          "role": "pressure_tap_in",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap_out",
+          "level": "O"
+        },
+        {
+          "role": "temperature_probe",
+          "level": "O"
+        },
+        {
+          "role": "psv",
+          "level": "O"
+        },
+        {
+          "role": "manway",
+          "level": "O"
+        },
+        {
+          "role": "spray_nozzle",
+          "level": "D"
+        }
+      ],
+      "knock-out": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "gas_out",
+          "level": "R"
+        },
+        {
+          "role": "heavy_out",
+          "level": "R"
+        },
+        {
+          "role": "drain",
+          "level": "D"
+        },
+        {
+          "role": "level_probe",
+          "level": "D"
+        },
+        {
+          "role": "level_switch_high",
+          "level": "D"
+        },
+        {
+          "role": "level_switch_low",
+          "level": "O"
+        },
+        {
+          "role": "temperature_probe",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap",
+          "level": "D"
+        },
+        {
+          "role": "psv",
+          "level": "O"
+        },
+        {
+          "role": "sample",
+          "level": "O"
+        },
+        {
+          "role": "nitrogen",
+          "level": "O"
+        },
+        {
+          "role": "manway",
+          "level": "O"
+        },
+        {
+          "role": "demister",
+          "level": "D"
+        }
+      ],
+      "electrostatic": [
+        {
+          "role": "gas_in",
+          "level": "R"
+        },
+        {
+          "role": "gas_out",
+          "level": "R"
+        },
+        {
+          "role": "solids_out",
+          "level": "R"
+        },
+        {
+          "role": "power",
+          "level": "D"
+        },
+        {
+          "role": "drain",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap_in",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap_out",
+          "level": "O"
+        },
+        {
+          "role": "manway",
+          "level": "O"
+        }
+      ],
+      "clarifier": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "light_out",
+          "level": "R"
+        },
+        {
+          "role": "underflow",
+          "level": "R"
+        },
+        {
+          "role": "solids_out",
+          "level": "O"
+        },
+        {
+          "role": "drain",
+          "level": "O"
+        },
+        {
+          "role": "level_probe",
+          "level": "O"
+        },
+        {
+          "role": "air_in",
+          "level": "O"
+        },
+        {
+          "role": "shaft",
+          "level": "O"
+        }
+      ],
+      "demister": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "gas_out",
+          "level": "R"
+        },
+        {
+          "role": "heavy_out",
+          "level": "R"
+        },
+        {
+          "role": "drain",
+          "level": "D"
+        },
+        {
+          "role": "level_probe",
+          "level": "D"
+        },
+        {
+          "role": "level_switch_high",
+          "level": "D"
+        },
+        {
+          "role": "level_switch_low",
+          "level": "O"
+        },
+        {
+          "role": "temperature_probe",
+          "level": "O"
+        },
+        {
+          "role": "pressure_tap",
+          "level": "D"
+        },
+        {
+          "role": "psv",
+          "level": "O"
+        },
+        {
+          "role": "sample",
+          "level": "O"
+        },
+        {
+          "role": "nitrogen",
+          "level": "O"
+        },
+        {
+          "role": "manway",
+          "level": "O"
+        },
+        {
+          "role": "demister",
+          "level": "D"
+        }
+      ],
+      "thickener": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "light_out",
+          "level": "R"
+        },
+        {
+          "role": "underflow",
+          "level": "R"
+        },
+        {
+          "role": "solids_out",
+          "level": "O"
+        },
+        {
+          "role": "drain",
+          "level": "O"
+        },
+        {
+          "role": "level_probe",
+          "level": "O"
+        },
+        {
+          "role": "air_in",
+          "level": "O"
+        },
+        {
+          "role": "shaft",
+          "level": "O"
+        }
+      ],
+      "flotation": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "light_out",
+          "level": "R"
+        },
+        {
+          "role": "underflow",
+          "level": "R"
+        },
+        {
+          "role": "solids_out",
+          "level": "O"
+        },
+        {
+          "role": "drain",
+          "level": "O"
+        },
+        {
+          "role": "level_probe",
+          "level": "O"
+        },
+        {
+          "role": "air_in",
+          "level": "O"
+        },
+        {
+          "role": "shaft",
+          "level": "O"
+        }
+      ]
+    },
+    "TCV": {
+      "3-way": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "outlet",
+          "level": "R"
+        },
+        {
+          "role": "outlet_2",
+          "level": "R"
+        },
+        {
+          "role": "sensing_bulb",
+          "level": "D"
+        }
+      ]
+    },
+    "SCR": {
+      "bar": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "undersize_out",
+          "level": "R"
+        },
+        {
+          "role": "oversize_out",
+          "level": "R"
+        },
+        {
+          "role": "shaft",
           "level": "O"
         }
       ]

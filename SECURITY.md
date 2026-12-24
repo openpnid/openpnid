@@ -1,8 +1,13 @@
 # Security
 
 OpenPnID runs on your own computer: the dashboard listens on `127.0.0.1` (this computer only) unless you start it with
-`--host` (a team server: use it with `--auth`). The program sends your project nowhere and loads nothing from the internet:
-the pictures of the drawings are the SVGs exported by draw.io desktop on your computer. It is not
+`--host` (a team server: use it with `--auth`). The program sends your project nowhere and loads nothing from the internet,
+unless you say yes to the update check: at every start the dashboard asks *Check for updates?*, and *Yes* reads the latest
+release of OpenPnID on GitHub (`api.github.com`, nothing of your projects is sent — only the name and version of the program).
+**Update** runs only when you press it: a clone of the repository is updated with `git pull`, an unpacked archive only if its
+SHA-256 matches the checksum published with the release; the version of before is kept to go back (Settings › This computer
+chooses *ask at every start*, *check at start without asking* or *never check*). The pictures of the drawings are the SVGs
+exported by draw.io desktop on your computer. It is not
 designed or certified to perform safety functions or to control a plant (see the README).
 
 ## How the dashboard is meant to be used

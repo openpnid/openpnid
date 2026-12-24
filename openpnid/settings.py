@@ -8,10 +8,11 @@ Where every setting lives:
                                    P&ID — scale, color, text: pid/look.py)
     project.json › toolchain       auto_snapshot, pipe_class_library, blueprints, parts, roles_library  (the program, for this project)
     piping model                   master_case, line_name, line_label             (the lines; loaded with the piping model)
-    user folder › config.json      drawio                                         (this computer: not in the project folder,
+    user folder › config.json      drawio, update_check (0.15.127: ask | at_start | never — updates.py)
+                                                                                  (this computer: not in the project folder,
                                                                                    which travels between computers)
 The project code is not a setting: it is in the names of the files and in the drawing numbers.
-Nothing here is set by an AI on this computer's side (drawio): the operation refuses it.
+Nothing here is set by an AI on this computer's side (drawio, update_check): the operation refuses it.
 """
 
 from __future__ import annotations
@@ -31,7 +32,7 @@ NOZZLE_DEPTHS = ("implicit", "named", "detailed")         # 0.14.9: how far the 
 PROGRAM_KEYS = ("auto_snapshot", "pipe_class_library", "blueprints", "parts", "check", "roles_library")
 CHECK_WHEN = ("on_request", "after_load")        # 0.15.49 (point 38): when the Check runs
 LINE_KEYS = ("master_case", "line_name", "line_label")
-COMPUTER_KEYS = ("drawio",)
+COMPUTER_KEYS = ("drawio", "update_check")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -132,7 +133,8 @@ def sheet_format(config: dict) -> str:
 def computer(user_cfg: dict | None = None) -> dict:
     from . import project as prj
     cfg = prj.user_config() if user_cfg is None else user_cfg
-    return {"drawio": cfg.get("drawio", "")}
+    from .updates import choice
+    return {"drawio": cfg.get("drawio", ""), "update_check": choice(cfg)}
 
 
 def read(root: Path, piping: dict | None = None) -> dict:
@@ -457,6 +459,18 @@ def apply(root: Path, values: dict, piping: dict | None, user: str = "", ai: boo
         if ai:
             raise ValueError(_("the settings of this computer are changed by a person, in the dashboard"))
         v = str(v or "").strip()
+        if k == "update_check":                      # 0.15.127 (point 83): ask | at_start | never
+            from .updates import CHOICES, DEFAULT_CHOICE, choice, choice_label
+            v = v or DEFAULT_CHOICE
+            if v not in CHOICES:
+                raise ValueError(_("update check '{v}': one of {list}").format(v=v, list=", ".join(CHOICES)))
+            if v != choice(ucfg):
+                if v == DEFAULT_CHOICE:
+                    ucfg.pop("update_check", None)
+                else:
+                    ucfg["update_check"] = v
+                changes.append(_("updates on this computer: {choice}").format(choice=choice_label(v)))
+            continue
         if v and not Path(v).expanduser().is_file():
             raise ValueError(_("draw.io: there is no file {path}").format(path=v))
         if v != (ucfg.get("drawio") or ""):

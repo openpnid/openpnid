@@ -635,6 +635,30 @@ CREATE VIEW v_power AS
     FROM v_connection_row r
     JOIN sub_equipment se ON se.id = COALESCE((SELECT sub_equipment_id FROM v_tag WHERE tag15p = r.to_tag), (SELECT sub_equipment_id FROM v_tag WHERE tag15p = r.from_tag))
     WHERE r.kind = 'electrical' AND se.status = 'active'
+      -- 0.15.133: the half inside a typical whose port is joined outside is the row of the branch below
+      AND NOT (r.from_typical = 1 AND (CASE WHEN r.from_tag IS NOT NULL THEN r.to_ref ELSE r.from_ref END) GLOB '[0-9]*:*'
+               AND EXISTS (SELECT 1 FROM connection co2 WHERE co2.from_typical = 0 AND co2.kind = 'electrical'
+                           AND (co2.from_ref = (CASE WHEN r.from_tag IS NOT NULL THEN r.to_ref ELSE r.from_ref END)
+                                OR co2.to_ref = (CASE WHEN r.from_tag IS NOT NULL THEN r.to_ref ELSE r.from_ref END))))
+  UNION ALL
+    -- 0.15.133 (point 65.3): power through a port of an instance — the consumer inside the typical joined to the port, the port joined
+    -- outside to a feeder of a board (or to the object that feeds it): one row, the consumer inside and the board and feeder outside
+    SELECT cin.id, t.tag15p, se.name, se.class_code, COALESCE(cin.from_component, cin.to_component), COALESCE(cout.type, cin.type),
+           trm.code, COALESCE(cout.from_channel, cout.to_channel),
+           CASE WHEN trm.code IS NULL THEN (CASE WHEN cout.from_ref = (CASE WHEN cin.from_sub_equipment_id IS NOT NULL THEN cin.to_ref ELSE cin.from_ref END)
+                                                 THEN cout.to_ref ELSE cout.from_ref END) END,
+           COALESCE(cout.cable, cin.cable), COALESCE(cout.note, cin.note), c.code || u.code,
+           (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key = 'power' LIMIT 1),
+           (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key = 'voltage' LIMIT 1)
+    FROM connection cin
+    JOIN sub_equipment se ON se.id = COALESCE(cin.from_sub_equipment_id, cin.to_sub_equipment_id) JOIN v_tag t ON t.sub_equipment_id = se.id
+    JOIN unit u ON u.id = se.unit_id JOIN cell c ON c.id = u.cell_id
+    JOIN connection cout ON cout.from_typical = 0 AND cout.kind = 'electrical'
+         AND (cout.from_ref = CASE WHEN cin.from_sub_equipment_id IS NOT NULL THEN cin.to_ref ELSE cin.from_ref END
+              OR cout.to_ref = CASE WHEN cin.from_sub_equipment_id IS NOT NULL THEN cin.to_ref ELSE cin.from_ref END)
+    LEFT JOIN terminal trm ON trm.id = COALESCE(cout.from_terminal_id, cout.to_terminal_id)
+    WHERE cin.from_typical = 1 AND cin.kind = 'electrical' AND se.status = 'active'
+      AND (CASE WHEN cin.from_sub_equipment_id IS NOT NULL THEN cin.to_ref ELSE cin.from_ref END) GLOB '[0-9]*:*'
     ORDER BY board, feeder, tag15p;
 
 -- Every component with its other end (0.11.11): nozzles -> lines, shafts -> drive train, signals / power -> connections

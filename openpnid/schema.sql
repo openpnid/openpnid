@@ -419,6 +419,7 @@ CREATE TABLE IF NOT EXISTS plant_state (
 CREATE TABLE IF NOT EXISTS equipment_state (
     equipment_id INTEGER NOT NULL REFERENCES equipment(id) ON DELETE CASCADE,
     state_id     INTEGER NOT NULL REFERENCES plant_state(id) ON DELETE CASCADE,
+    status       TEXT,                    -- 0.15.139: 'proposed' = written by an AI, not yet confirmed by a person; NULL = a person's
     PRIMARY KEY (equipment_id, state_id)
 );
 
@@ -435,6 +436,7 @@ CREATE TABLE IF NOT EXISTS setpoint (
     cascade_from     INTEGER REFERENCES sub_equipment(id),   -- master controller when mode = cascade
     note             TEXT,
     from_typical     INTEGER NOT NULL DEFAULT 0,   -- 1 = expanded from a typical role (edit the typical)
+    status           TEXT,                -- 0.15.139: 'proposed' (an AI wrote it) until a person confirms; NULL = a person's
     PRIMARY KEY (sub_equipment_id, state_id)
 );
 
@@ -454,6 +456,7 @@ CREATE TABLE IF NOT EXISTS alarm (
     used             INTEGER NOT NULL DEFAULT 1,
     note             TEXT,
     from_typical     INTEGER NOT NULL DEFAULT 0,
+    status           TEXT,                -- 0.15.139: as setpoint.status
     PRIMARY KEY (sub_equipment_id, state_id, type)
 );
 
@@ -472,6 +475,7 @@ CREATE TABLE IF NOT EXISTS threshold (
     next_state_id    INTEGER REFERENCES plant_state(id),   -- when the action is a state change
     note             TEXT,
     from_typical     INTEGER NOT NULL DEFAULT 0,
+    status           TEXT,                -- 0.15.139: as setpoint.status
     PRIMARY KEY (sub_equipment_id, state_id, code),
     CHECK (kind = 'parameter' OR condition IS NOT NULL)
 );
@@ -568,7 +572,8 @@ CREATE TABLE IF NOT EXISTS interlock (
     description  TEXT,
     note         TEXT,
     from_typical INTEGER NOT NULL DEFAULT 0,
-    sort         INTEGER NOT NULL DEFAULT 0
+    sort         INTEGER NOT NULL DEFAULT 0,
+    status       TEXT                    -- 0.15.142: 'proposed' = written by an AI, not yet confirmed by a person; NULL = a person's
 );
 
 CREATE TABLE IF NOT EXISTS interlock_term (
@@ -715,7 +720,7 @@ CREATE TABLE IF NOT EXISTS line_value (
     property  TEXT NOT NULL,                 -- stream_property.code
     value     TEXT NOT NULL,
     uom       TEXT NOT NULL,
-    status    TEXT NOT NULL DEFAULT 'suggested' CHECK (status IN ('suggested', 'manual', 'confirmed')),
+    status    TEXT NOT NULL DEFAULT 'suggested' CHECK (status IN ('suggested', 'manual', 'confirmed', 'proposed')),   -- 0.16.1: proposed = an AI wrote it
     source    TEXT,                          -- 'stream 104 x 0.5', 'consumption #2 STEAM', 'sum of 0012, 0013', or free text
     suggested TEXT,                          -- what the balance suggests, for the comparison (manual / confirmed rows)
     PRIMARY KEY (line_id, case_id, property)
@@ -785,4 +790,4 @@ CREATE TABLE IF NOT EXISTS uom (
     description TEXT NOT NULL DEFAULT ''
 );
 
-INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '0.15.98');
+INSERT OR REPLACE INTO meta (key, value) VALUES ('schema_version', '0.16.1');

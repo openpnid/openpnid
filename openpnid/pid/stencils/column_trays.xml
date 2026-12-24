@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "column_trays": process column with trays: dished ends, the trays one from each side.
+     Drawn from ISO 10628-2 (vessels and columns).
+     Units: px of the symbol (40 x 200, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="column_trays" w="40" h="200" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="10"/><arc rx="20" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="40" y="10"/><line x="40" y="190"/><arc rx="20" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="0" y="190"/><close/></path><fillstroke/>
+    <path><move x="0" y="45"/><line x="30" y="45"/><move x="10" y="70"/><line x="40" y="70"/><move x="0" y="95"/><line x="30" y="95"/><move x="10" y="120"/><line x="40" y="120"/><move x="0" y="145"/><line x="30" y="145"/><move x="10" y="170"/><line x="40" y="170"/></path><stroke/>
+  </foreground>
+</shape>

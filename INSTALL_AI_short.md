@@ -43,6 +43,12 @@ Paste this file into your AI assistant and write: *Guide me through installing O
 8. Optional: **draw.io desktop** (pictures of the drawings, `github.com/jgraph/drawio-desktop`), **LibreOffice**,
    **git**.
 
+9. Only if you (the assistant) will also work on projects from a terminal: once per terminal, before the first
+   `openpnid` command (PowerShell: `$env:OPENPNID_ACTOR = "ai:<your name>"`), then read `openpnid ai-guide`:
+   ```sh
+   export OPENPNID_ACTOR="ai:<your name>"
+   ```
+
 ## Windows (PowerShell, instead of steps 1–5)
 
 Easiest: double-click **`install-windows.bat`** in the folder of the program (does all of this, plus a Desktop shortcut). By hand:

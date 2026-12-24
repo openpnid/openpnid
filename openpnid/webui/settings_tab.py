@@ -103,14 +103,62 @@ def page(db) -> str:
                 _("extra folders, one per line"))
     out += _row(_("parts catalogs"), f"<textarea name='program.parts' rows='2' style='max-width:520px'>{E(chr(10).join(g.get('parts', [])))}</textarea>",
                 _("folders of parts catalogs (a catalog, or a folder of catalogs), one per line; the tab Parts"))
-    out += _row(_("roles library"), _text("program.roles_library", g.get("roles_library", ""), 420) + f" <a href='/roles'>{E(_('Roles…'))}</a> <a href='/design-rules'>{E(_('Design rules…'))}</a>",
+    out += _row(_("roles library"), _text("program.roles_library", g.get("roles_library", ""), 420) + f" <a href='/roles'>{E(_('Roles…'))}</a> <a href='/design-rules'>{E(_('Design rules…'))}</a> <a href='/propose-class'>{E(_('Propose a new class…'))}</a>",
                 _("the folder of your own roles and design rules (catalog/roles.json, catalog/design_rules.json in it), shared by your projects; empty: the standard and the project only"))
     out += f"</div><h2>{E(_('This computer'))}</h2><div {grid}>"
     found = c["drawio_found"] or _("NOT FOUND")
     out += _row(_("draw.io desktop"), _text("computer.drawio", c["drawio"], 420, _("found by itself")), _("now: {exe}").format(exe=found))
+    from .. import updates as up                              # 0.15.127 (point 83): asked, never automatic
+    out += _row(_("updates"), _select("computer.update_check", c.get("update_check", up.DEFAULT_CHOICE), [(k, up.choice_label(k)) for k in up.CHOICES])
+                + f" <button class='btn sec' form='updcheck'>{E(_('Check for updates'))}</button> <a href='/updates'>{E(_('Updates…'))}</a>",
+                _("ask: the question at every start of the dashboard; check at start: once, without asking; never: only with the button. A check reads the list of releases on GitHub and sends nothing of your projects"))
     out += f"<span></span><span><button class='btn'>{E(_('Save'))}</button></span></div></form>"
+    out += "<form id='updcheck' method='post' action='/updates/check'></form>"
     out += units_section(db)                                  # 0.15.25
+    out += plugins_section()                                  # 0.15.124
     return out
+
+
+def plugins_section() -> str:
+    """0.15.124 (point 81): the plugins installed on this computer — version, rights (internet and programs in red), state, the reason
+    when one cannot be used; Activate shows the rights first and asks, Switch off at once. Installed is not active."""
+    from .. import plugins
+    rows = plugins.discover()
+    head = (f"<h2 id='plugins'>{E(_('Plugins'))}</h2><p class='help'>"
+            + E(_("Python packages that add to OpenPnID (entry point openpnid.plugins). Installed is not active: you activate one on this computer after "
+                  "seeing the rights it asks for. A plugin changes the project only through the operations, with the limits of an AI. Help: Plugins."))
+            + "</p>")
+    if not rows:
+        return head + f"<p>{E(_('No plugins installed.'))}</p>"
+    out = [f"<table><tr><th>{E(_('Plugin'))}</th><th>{E(_('Version'))}</th><th>{E(_('Rights'))}</th><th>{E(_('State'))}</th><th></th></tr>"]
+    for pl in rows:
+        d = pl.as_dict()
+        rights = ", ".join(f"<b style='color:#c0392b'>{E(r)}</b>" if r in plugins.SHOWN_RED else E(r) for r in d["rights"]) or "—"
+        if d["active"]:
+            state, btn = _("active"), (f"<form method='post' action='/settings/plugins' style='display:inline'><input type='hidden' name='name' value='{E(pl.name)}'>"
+                                         f"<button class='btn sec' name='do' value='disable'>{E(_('Switch off'))}</button></form>")
+        elif not d["ok"]:
+            state, btn = _("not usable: {error}").format(error=d["error"]), ""
+        else:
+            state, btn = _("installed, not active"), (f"<form method='post' action='/settings/plugins' style='display:inline'><input type='hidden' name='name' value='{E(pl.name)}'>"
+                                                       f"<button class='btn' name='do' value='ask'>{E(_('Activate…'))}</button></form>")
+        out.append(f"<tr><td>{E(pl.name)}</td><td>{E(str(d['version']))}</td><td>{rights}</td><td>{E(state)}</td><td>{btn}</td></tr>")
+    return head + "".join(out) + "</table>"
+
+
+def plugin_confirm(name: str) -> str:
+    """The rights a plugin asks for, before it is activated: Activate or Cancel."""
+    from .. import plugins
+    pl = plugins.find(name)
+    if pl is None or not pl.ok:
+        return f"<p>{E(_('There is no usable plugin {name}.').format(name=name))}</p>"
+    red = " style='color:#c0392b'"
+    items = "".join(f"<li{red if r in plugins.SHOWN_RED else ''}>{E(t)}</li>" for r, t in zip(pl.rights, plugins.rights_text(pl)))
+    return (f"<p>{E(_('Plugin {name} {version} by {author} ({licence}) asks for these rights on this computer:').format(name=pl.name, version=pl.manifest.get('version', ''), author=pl.manifest.get('author', '?'), licence=pl.manifest.get('licence') or pl.manifest.get('license') or '?'))}</p>"
+            f"<ul>{items or '<li>' + E(_('none')) + '</li>'}</ul>"
+            f"<p class='help'>{E(_('Installing a plugin means trusting who wrote it, as for every program. It never touches the hierarchy, the tags, the classes or a confirmed value, and its removals wait for a person.'))}</p>"
+            f"<form method='post' action='/settings/plugins'><input type='hidden' name='name' value='{E(pl.name)}'>"
+            f"<button class='btn' name='do' value='enable'>{E(_('Activate'))}</button> <a class='btn sec' href='/settings#plugins'>{E(_('Cancel'))}</a></form>")
 
 
 def pid_look_section(lk: dict) -> str:
@@ -120,9 +168,9 @@ def pid_look_section(lk: dict) -> str:
     kinds = {"equipment": _("equipment"), "inline": _("valves and in-line objects"), "instrument": _("instruments (bubbles)"), "fitting": _("fittings (tee, reducer, cap)")}
     texts = {"tag": _("tag"), "name": _("name"), "line": _("label of the lines"), "nozzle": _("names of the nozzles (N1…)"), "bubble": _("text of the bubbles"),
              "note": _("notes of the sheet")}
-    cats = {"vessels": _("vessels and columns (TK, EV, EW, CY, leaf filter)"), "thermal": _("heat exchangers and thermal (HE, HT, HP, CT, DY)"),
+    cats = {"vessels": _("vessels and columns (TK, RX, COL, SIL, SEP, EV, EW, CY, leaf filter)"), "thermal": _("heat exchangers and thermal (HE, HT, HP, CT, DY, BLR, BRN)"),
             "machines": _("machines (pumps, fans, compressors, mixers…)"), "drives": _("motors and drives (MO, VSD)"),
-            "packages": _("packages and stations (PK, DF, SCL, filters, bag filter)"), "valves": _("valves (safety valves too)"),
+            "packages": _("packages and stations (PK, DF, SCL, filters, bag filter)"), "valves": _("valves (safety valves, breathers, flame arresters, regulators too)"),
             "line_accessories": _("line accessories (SG, FX, SR, STR, RO, SMP, FE)"), "fittings": _("fittings (tee, reducer, cap)"),
             "instruments": _("instrumentation and control (bubbles)")}
     srows = "".join(f"<tr><td>{E(cats[k])}</td><td><input type='number' step='0.05' min='{lookm.SCALE_RANGE[0]}' max='{lookm.SCALE_RANGE[1]}' "

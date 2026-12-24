@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openpnid.org/schemas/team_model.schema.json",
+  "title": "OpenPnID — Team (team_model.json)",
+  "description": "Made from the forms of the dashboard (webui/forms.json). Not applied at the Load: it describes the file; the Load validates it. Fields not listed are allowed (some are written by the Load).",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string"
+    },
+    "_meta": {
+      "type": "object",
+      "description": "version and history of the dashboard's saves"
+    },
+    "users": {
+      "type": "array",
+      "description": "Users",
+      "items": {
+        "type": "object",
+        "description": "Users — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "lowercase, e.g. fm"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "initials": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "default: from the name"
+          },
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "organisation": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "active": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ],
+            "default": true
+          },
+          "sort": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name"
+        ]
+      }
+    },
+    "rasci": {
+      "type": "array",
+      "description": "RASCI matrix (PDP deliverables)",
+      "items": {
+        "type": "object",
+        "description": "RASCI matrix (PDP deliverables) — key: deliverable",
+        "properties": {
+          "deliverable": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "deliverable of the Project Delivery Process (pdp_template.json); one of catalog:deliverables"
+          },
+          "R": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "responsible: user codes separated by spaces"
+          },
+          "A": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "accountable (one)"
+          },
+          "S": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "support"
+          },
+          "C": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "consulted"
+          },
+          "I": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "informed"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "deliverable"
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -1,0 +1,741 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openpnid.org/schemas/ctrl_model.schema.json",
+  "title": "OpenPnID — Control model (ctrl_model.json)",
+  "description": "Made from the forms of the dashboard (webui/forms.json). Not applied at the Load: it describes the file; the Load validates it. Fields not listed are allowed (some are written by the Load).",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string"
+    },
+    "_meta": {
+      "type": "object",
+      "description": "version and history of the dashboard's saves"
+    },
+    "behaviours": {
+      "type": "array",
+      "description": "Behaviours (project additions / overrides)",
+      "items": {
+        "type": "object",
+        "description": "Behaviours (project additions / overrides) — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "has_setpoint": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "has_alarm": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "has_threshold": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "has_uom": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "has_state": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "is_controller": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "can_be_pv": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "can_be_output": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "in_pid": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ],
+            "default": true
+          },
+          "has_io": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "has_datasheet": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "is_physical": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "can_be_interlocked": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ],
+            "description": "may be the target of an interlock (active devices, loops)"
+          },
+          "has_onoff": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ],
+            "description": "running / stopped state usable as an interlock term (TAG.on)"
+          },
+          "is_digital": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ],
+            "description": "switch: true / false, usable as an interlock term (TAG)"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name"
+        ]
+      }
+    },
+    "states": {
+      "type": "array",
+      "description": "Plant states",
+      "items": {
+        "type": "object",
+        "description": "Plant states — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name"
+        ]
+      }
+    },
+    "equipment_states": {
+      "type": "array",
+      "description": "Equipment × states",
+      "items": {
+        "type": "object",
+        "description": "Equipment × states — key: equipment + typical",
+        "properties": {
+          "equipment": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one equipment — or leave empty and choose a typical; one of equipment"
+          },
+          "typical": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "every instance of the typical goes through these states; one of section:typicals"
+          },
+          "states": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "state codes separated by spaces, e.g. OFF HEATING RUN CIP"
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "",
+              "proposed",
+              "confirmed",
+              null
+            ],
+            "description": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "states"
+        ]
+      }
+    },
+    "setpoints": {
+      "type": "array",
+      "description": "Setpoints",
+      "items": {
+        "type": "object",
+        "description": "Setpoints — key: tag + state",
+        "properties": {
+          "tag": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of tags:has_setpoint"
+          },
+          "state": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of section:states"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "loops: process value; active devices: 1 = ON, 0 = OFF"
+          },
+          "uom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "ONOFF for active devices"
+          },
+          "mode": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "auto",
+              "fix_output",
+              "na",
+              "cascade",
+              null
+            ]
+          },
+          "forced": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "starting_output": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "initial controller output, %"
+          },
+          "cascade_from": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "master controller (mode cascade); one of tags:is_controller"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "",
+              "proposed",
+              "confirmed",
+              null
+            ],
+            "description": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "tag",
+          "state",
+          "value"
+        ]
+      }
+    },
+    "alarms": {
+      "type": "array",
+      "description": "Alarms",
+      "items": {
+        "type": "object",
+        "description": "Alarms — key: tag + state + type",
+        "properties": {
+          "tag": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of tags:has_alarm"
+          },
+          "state": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of section:states"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "LL",
+              "L",
+              "H",
+              "HH",
+              null
+            ]
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "uom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delay_s": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "used": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ],
+            "description": "off = alarm disabled in this state",
+            "default": true
+          },
+          "sys_reaction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "what the automation does"
+          },
+          "op_reaction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "what the operator does"
+          },
+          "time_to_react": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "consequences": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "",
+              "proposed",
+              "confirmed",
+              null
+            ],
+            "description": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "tag",
+          "state",
+          "type"
+        ]
+      }
+    },
+    "thresholds": {
+      "type": "array",
+      "description": "Thresholds (actions / state changes)",
+      "items": {
+        "type": "object",
+        "description": "Thresholds (actions / state changes) — key: tag + state + code",
+        "properties": {
+          "tag": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of tags:has_threshold"
+          },
+          "state": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of section:states"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "e.g. EMPTY_DONE, READY; a parameter of a CALC: its alias in the formula"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "threshold",
+              "parameter",
+              null
+            ],
+            "description": "empty = threshold; parameter = a constant of a calculated variable (CALC), its value in this state, without condition"
+          },
+          "condition": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "<",
+              "<=",
+              ">",
+              ">=",
+              "=",
+              null
+            ],
+            "description": "required for a threshold; none for a parameter"
+          },
+          "value": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "uom": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "delay_s": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "what happens, e.g. 'stop transfer pump'"
+          },
+          "next_state": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "when the action is a state change; one of section:states"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "",
+              "proposed",
+              "confirmed",
+              null
+            ],
+            "description": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "tag",
+          "state",
+          "code",
+          "value"
+        ]
+      }
+    },
+    "interlocks": {
+      "type": "array",
+      "description": "Interlocks",
+      "items": {
+        "type": "object",
+        "description": "Interlocks — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "IL- + uppercase letters, digits, _ or -; unique (an instance of a typical gets -n appended)"
+          },
+          "target": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "the interlocked object (active device or loop); TYPICAL.role = one interlock per instance; one of tags:can_be_interlocked"
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "permission",
+              "interlock",
+              "trip",
+              "absolute",
+              null
+            ],
+            "description": "permission = checked at the command; interlock = continuous, automatic return; trip = continuous, latched, manual reset; absolute = holds even with the PLC in manual"
+          },
+          "logic": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the HEALTHY condition: terms in AND, OR inside parentheses, NOT before a term. Terms: TAG.HH (alarm), TAG.CODE (threshold), TAG (switch), TAG.on / TAG.off (running state), state:RUN, IL-code; TYPICAL.role instead of the tag. No values here: the alarm / threshold must exist"
+          },
+          "safe_state": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "off",
+              "on",
+              null
+            ],
+            "description": "where the target goes when the logic is false (on = fail-open valve); default off"
+          },
+          "delay_s": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "reset": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "auto",
+              "manual",
+              null
+            ],
+            "description": "default: manual for trip, auto otherwise"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "",
+              "proposed",
+              "confirmed",
+              null
+            ],
+            "description": "proposed = written by an AI, not yet confirmed by a person (Check warns); a person confirms it: confirmed or empty"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "target",
+          "kind",
+          "logic"
+        ]
+      }
+    },
+    "connections": {
+      "type": "array",
+      "description": "Connections (signals and power)",
+      "items": {
+        "type": "object",
+        "description": "Connections (signals and power) — key: from + to",
+        "properties": {
+          "from": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "TAG:component (a signal or electrical component, by name or role: 30010TT001:sensor_signal) or TERMINAL:channel (PLC-01:AI03, MCC-01:F12); TYPICAL.role:component only when both ends are in the typical"
+          },
+          "to": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "the other end, same forms; the kinds must match (signal with signal / control terminal, electrical with electrical)"
+          },
+          "type": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "4-20 mA, 4-20 mA HART, PROFINET, switch contact, 400 V 3ph, 24 V DC… (proposed from the item's output_signal / supply attribute)"
+          },
+          "cable": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "cable number (cable list)"
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "from",
+          "to"
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}

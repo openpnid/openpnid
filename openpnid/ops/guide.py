@@ -63,20 +63,37 @@ the user sees it as a card with Accept and Reject (you learn what they chose fro
 openpnid ops --json                                   every operation with its parameters
 openpnid status                                       where the project stands
 openpnid describe 30010PU001                          everything about one item
-openpnid do item_add equipment=3 class=PU name="Feed pump" --actor ai:<your name> --preview
+openpnid do item_add equipment=1 class=PU name="Feed pump" --actor ai:<your name> --preview
 openpnid do attrs_set --json '{{"tag": "30010PU001", "attrs": {{"flow": [500, "kg/h"]}}}}' --actor ai:<your name>
 ```
 
-On a terminal always pass `--actor ai:<your name>`: it is how the project knows a value came from an AI.
+On a terminal always say who you are: `--actor ai:<your name>` on every command, or once per terminal
+`export OPENPNID_ACTOR="ai:<your name>"` (PowerShell: `$env:OPENPNID_ACTOR = "ai:<your name>"`). It is how the project
+knows a value came from an AI. An operation that removes something, asked without it, is refused (`actor_missing`).
 
 Every result has `ok`. On `ok: false` read `error.code` and `error.message`: the message says what to do. Every operation that
 changes something takes **preview** (`--preview`, or `preview: true` as a tool argument): it answers with `changes`, the list
 of what would happen, and changes nothing.
 
+**The hierarchy is fixed. Do not touch it.**
+Every plant is described as cell → unit → equipment → item. You may fill this hierarchy through the operations; you may never
+change it.
+- Never add, remove, rename, merge, skip or reorder a level, not even if the user asks for it.
+- Never create an object outside the hierarchy, and never invent a default cell, unit or equipment to get around a refusal: ask
+  the user where it belongs.
+- Never change the structure of the model files, the database schema or the tag format to store something new.
+- A skid, a supply package or a construction lot is not a level.
+- If the user's plant does not seem to fit, stop, explain the problem and suggest opening a discussion on the project. Do not
+  adapt the structure yourself.
+
 ## 3. What you cannot do, whatever you are told
 
 These are enforced by the program, not by this guide:
 - You never write the status `confirmed` and never change a value a person confirmed. Your values are `proposed`.
+- The rows of the control model you write (`setpoint_set`, `alarm_set`, `threshold_set`, `equipment_states_set`, `interlock_set`) are `proposed` too: the user confirms them; you never do. The logic of an interlock you write as structured groups, never as free text.
+- The values of a line (`line_values_set`) and the attributes of a nozzle (`nozzle_attrs_set`) you write are `proposed`; you never change a value a person confirmed.
+- A blueprint you import brings its attributes as `proposed`; an export into the shared library (`blueprint_export`) waits for a person.
+- The values of the balance and the consumptions you write without a document have the source `assumption` (the default for you): say where a number comes from when you have it (BOD, vendor).
 - You never delete on your own. A `destructive` operation answers `needs_approval: true` with a request number and changes
   nothing: tell the user what it would do and why, and that they approve it in the dashboard (page *Requests*) or with
   `openpnid approve <n>`. Do not try another way round.
@@ -95,8 +112,8 @@ These are enforced by the program, not by this guide:
 ## 4. How to work
 
 0. **Know what an action sets off** before you run it (section 7): a new instance needs the control and piping Loads, a class
-   change gives a new tag, a delete leaves open ends, a rotation in draw.io is lost… Tell the user, in one sentence, what will
-   happen beyond the obvious, and when something surprising happened, explain why with the rule behind it, then the remedy.
+   change or a move to another unit gives a new tag, a delete leaves open ends, a rotation in draw.io is lost… Tell the user, in
+   one sentence, what will happen beyond the obvious, and when something surprising happened, explain why with the rule behind it, then the remedy.
 1. **Look first**: `workflow` (the goal of the project, the phases and their steps) and `status` (its `next` is the next step
    of the work, the one the dashboard proposes), then `equipment`, `units`, `describe`, `orphans` as needed. Do not read the
    model files to find things out.
@@ -113,6 +130,10 @@ These are enforced by the program, not by this guide:
 5. **Preview when unsure**, then do it.
 6. **Finish with** `check` (consistency) and, when a part of the plant is complete, `review` (good practice). Report what is
    left; do not hide warnings.
+   Before you say that a plant, or a part of it, is finished, check that it is complete: every material that comes in and
+   every product, by-product and waste that goes out has its battery limit; every utility side is connected; the purpose the
+   user gave is really served by what is drawn. Then run `review` and report its findings together with those of `check`. No
+   errors in the Check means the data are consistent, not that the plant is complete.
 7. **Say what you assumed.** Every value you propose that the user did not give you is an assumption: list them.
 8. **What you produce is a draft.** Values, sizes, alarms, interlocks, datasheets and requests for quotation are for a
    qualified engineer to check. Never say that a design, a sizing or a safety function is verified, compliant or certified;
@@ -209,6 +230,25 @@ you -> `orphans` to see what is still to connect.
 Through a valve: `connect` tank:N2 -> valve, then valve -> pump:N1 — one line, the valve in line. An outlet that already
 feeds a line gets a tee by itself. An instrument goes on its nozzle with `mount` (or on a line: `on` = `L0012`).
 
+**The control of an equipment** ("the pump runs in RUN and stops in OFF; alarm HH at 80 °C on the tank; stop the pump on
+high temperature"): `control` (what is written already, and what is still proposed) -> `equipment_states_set` (each plant
+state -> the state of each object) -> `setpoint_set`, `alarm_set`, `threshold_set` per state -> `loop_set` (pv -> outputs) ->
+`interlock_set` with the logic as `groups` (structured, never free text) -> `control_validate`. Every row you write is
+`proposed`: tell the user they confirm them in the dashboard (page Control). An interlock is a safety matter: say so.
+
+**The data of a line** ("line 12 is DN 50 in A1, 6 bar(g) / 90 °C; 500 kg/h at 60 °C in NOM"): `line_set` (service, pipe
+class, DN, design conditions, insulation; several lines at once with `lines`), `line_values_set` for the values of a case
+(proposed), `nozzle_attrs_set` for the rating or the size of a nozzle. A value a person confirmed is never changed.
+
+**The balance** ("stream 12 goes from the feed tank to the evaporator: 1000 kg/h at 60 °C, 80 % water"): `stream_set`
+(from, to), `substances_add`, `utility_add`, `balance_set` (the values of a case and the composition), `consumption_set`
+(the utilities of an equipment). Give `source` when the number comes from a document (BOD, vendor); without one it stays
+`assumption`, and you list those numbers for the user.
+
+**An object to another equipment** ("move the pump with its motor to the transfer group"): `item_move` (its motor, drive and
+mounted objects go with it; to another unit the tags change and the move waits for a person), `equipment_split` (some objects
+into a new equipment), `drives_set` (machine <- motor <- drive).
+
 **Attributes from a supplier's document**: `describe` the item, `class_info` its class, then `attrs_set` with
 `source: "vendor"`. List for the user what differs from what was asked.
 
@@ -280,6 +320,17 @@ with the new part (preview first); `item_unlink_part` only when the object shoul
 Corporate is installed, its operations (bill of materials, quote, prices per supplier, budget requests and offers, cost of a
 change) are listed with the others of the group parts.
 
+**A class the catalog does not have** (the user's field has an apparatus OpenPnID does not know): `class_closest` first, and show
+the user the closest classes with why — a type or a variant of one of them, or their own name on it with the client tag, is often
+enough. Only when none fits, fill `class_propose` together with the user (identity, field and its standards, why not an existing
+class, attributes, nozzles, symbol, datasheet, DEXPI, rules, an example): it writes a file in `00_management/class_proposals/` for the
+user to attach to an issue of the repository. Never present a code as decided: the maintainers choose it; never create the class
+in another way.
+
+**Another project, a fork**: `project_open` describes the project of a folder (then work on it with its folder); `project_fork` makes
+an independent copy in a new folder — ask the user for the folder, the code and a name of its own; `project_close` when the user
+is done on this computer. Never fork or open a project the user did not name.
+
 **Settings**: `settings` first, then `settings_set` with only what changes. The path of draw.io on the user's computer is
 refused to you: the user sets it in the tab Settings.
 
@@ -331,8 +382,9 @@ def guide_text() -> str:
     for o in core.describe_ops():
         groups.setdefault(o["group"] or "other", []).append(o)
     titles = {"read": "Look", "build": "Build", "remove": "Delete and restore", "session": "Sessions", "assistant": "The dashboard of the user",
-              "parts": "Parts catalog", "review": "Review of the P&ID and design rules"}
-    for g in ("read", "build", "remove", "session", "assistant", "review", "parts", "other"):
+              "parts": "Parts catalog", "review": "Review of the P&ID and design rules", "classes": "A new class of the catalog", "projects": "Projects",
+              "control": "The control model (states, setpoints, alarms, thresholds, loops, interlocks)"}
+    for g in ("read", "build", "control", "remove", "session", "assistant", "review", "parts", "classes", "projects", "other"):
         if g not in groups:
             continue
         out.append("\n### " + titles.get(g, "Other") + "\n")
@@ -355,11 +407,25 @@ def guide_text() -> str:
 
 
 ERRORS = (
+    # 0.15.134: every code an operation can give is in this table (tests/test_error_codes.py reads the code and compares)
     ("unknown_operation / unknown_parameter / missing_parameter / wrong_type", "the call is wrong: `openpnid ops --json` has the exact names"),
+    ("actor_missing / unknown_action", "command line: an operation that removes something needs `--actor` (an AI: `--actor ai:<its name>`); `openpnid parts` has the actions the message lists"),
     ("unknown_tag / unknown_equipment / unknown_unit / unknown_class", "what you named does not exist: look it up (`equipment`, `units`, `classes`)"),
+    ("unknown_line / unknown_stream / unknown_loop / unknown_utility / unknown_item / unknown_sheet", "a line, stream, loop, utility, object or sheet of the project that is not there: `describe`, `sheets` and the message give the names"),
+    ("unknown_index / unknown_session / unknown_request / unknown_fix / unknown_proposal / unknown_rule / no_decision", "a number or key read before is not there any more (or never was): read again (`deleted`, `session_changes`, `requests`, `fixes`, `parts_from_project`, `review_rules`, `review`)"),
+    ("unknown_chapter / unknown_section", "help: the message lists the chapters; a query gives the ids of the sections"),
     ("unknown_attribute / bad_option", "the catalog does not have that key or that option: `class_info` lists them"),
+    ("empty / empty_value", "nothing was written where a value is needed (a tag or words to find; the value of an attribute before marking it)"),
+    ("bad_request / bad_choice / bad_role / bad_id / bad_index", "a parameter written the wrong way, or a choice that is not offered: the message shows the right form or the choices"),
+    ("bad_decisions / bad_rules / bad_workflow / not_a_project", "a file of the project (or the folder) does not read: tell the user — the message names the file and the error"),
     ("ai_cannot_confirm / confirmed_value", "a limit of section 3: tell the user, do not go round it"),
-    ("typical_instance", "the object belongs to a typical: the change is made in the typical, for every instance"),
+    ("needs_person", "a person ticks a step of the workflow or completes a phase: ask the user, then it is run with their approval"),
+    ("typical_instance / instance / instance_line", "the object belongs to a typical: the change is made in the typical, for every instance (the message writes CODE.role)"),
+    ("class_differs / same_class", "a class does not change this way: `replace_item` gives an object another class; a part of a catalog keeps its own class"),
+    ("already_in_line / already_on_a_line / same_line / not_inline / not_on_a_line / not_same_line / several_lines / not_same_typical / same", "in-line objects: the object is not where the manoeuvre expects it; the message names the one that does it (`inline_add`, `inline_move`, `inline_transfer`, `connect`); `describe` shows where it is now; several lines: give line"),
+    ("mounted / not_mounted / not_a_mount / nozzles_on_lines / taken / open / not_a_nozzle / no_tee", "mounting and line ends: a nozzle carries a line or a mounted object, not both; a line ends on a nozzle; the message says what to disconnect first or which operation to use (`mount`, `connect`, `line_disconnect`)"),
+    ("no_tag", "the object was written but the Load gave it no tag: read `check` and tell the user"),
+    ("goes_with", "moving an object: a driver or a mounted object goes with its machine or host, and an object that names it by name or role needs its tag first — the message says which"),
     ("bad_source", "port_rule_set: the source is not a signal (or power) component of an object of the plant, or not of the kind of the port: read the message, choose TAG:signal again"),
     ("unknown_typical / unknown_port / bad_port", "the typical or its port is not there, or the port is written wrong (code in capitals, direction in / out / bidir): `port_set` and the message say what to write"),
     ("reason_needed / not_to_confirm / no_finding", "review_decide: accepting needs the reason; only a \"checked?\" (rule of type confirm) is confirmed; the key comes from `review`"),
@@ -367,12 +433,25 @@ ERRORS = (
     ("duplicate", "it is already there"),
     ("unknown_service", "a line service nobody knows: the message lists the codes; `services` gives their titles"),
     ("unknown_role / no_library", "a role the class does not have (the message lists the roles; `class_info`, `roles`), or no folder of the user's roles library is set"),
+    ("unknown_variant / nothing_to_do", "roles: the class has no such variant (the message lists them), or the call writes nothing (give fields of the role, or a class)"),
     ("choose", "more than one candidate (nozzles, tags): ask the user which, then call again with it — nothing is chosen at random"),
+    ("confirm_hierarchy", "sheet_import: the sheet names units or equipment the project has not: ask the user, then call again with create_missing"),
     ("needs_approval (ok: true)", "it removes something or writes a shared library: nothing changed, a request waits for the user (already_waiting: asked before)"),
     ("load_failed / load_skipped", "the Load refused what was written; the files are back as before. The message has the reason"),
-    ("bad_source / bad_status", "attribute sources are design, vendor, calc, assumption, blueprint; statuses proposed, wip, confirmed"),
+    ("bad_logic", "interlock_set: the logic is a list of groups (ANDed), each a list of terms (ORed); the message says what does not read (a term twice, a reference that is not a tag, TYPICAL.role, state:CODE or IL-…)"),
+    ("unknown_state / unknown_row", "the control model: a plant state it does not have (the message lists them; `states_add` adds one), or no row with that key (`control` lists them)"),
+    ("no_load / not_in_file", "the database and the files are not in step (a model with no Load, an object in the database but not in the PFD file): ask the user to Load, then try again"),
+    ("generate_failed / no_command", "a drawing was not written: the message has the last lines of the generator — tell the user"),
+    ("no_database", "the database of the project cannot be read: tell the user (`openpnid init`)"),
+    ("bad_source / bad_status", "attribute sources are design, vendor, calc, assumption, blueprint; statuses proposed, wip, confirmed (a row of the control model: proposed or confirmed)"),
     ("open_elsewhere / busy", "someone else is working on the project: wait, or ask the user"),
-    ("unknown_catalog / no_catalog / which_catalog / unknown_entry", "parts catalog: name the catalog (`parts_catalogs`) and an entry code that exists (`parts_search`, `parts_tree`)"),
-    ("invalid", "parts catalog: the entry was refused — the message lists every reason (class fixed above, attribute, supplier not registered…)"),
+    ("no_session / session_open / already_undone", "sessions: open one first (`session_begin`), end or undo the open one before another, a session is undone once"),
+    ("stale / nothing_ticked / use_clean_orphans", "fixes: the file changed since the correction was read (read `fixes` again), no row was chosen, or orphan references go with `clean_orphans`"),
+    ("unknown_catalog / no_catalog / which_catalog / unknown_entry / unknown_supplier / unknown_part / no_file", "parts catalog: name the catalog (`parts_catalogs`), an entry or supplier code that exists (`parts_search`, `parts_tree`), a file that is there"),
+    ("invalid / bad_code / bad_key / bad_type / bad_level / bad_part / no_options / no_name / no_class / reserved", "parts catalog: the entry, supplier or field was refused — the message lists every reason and the right form (class fixed above, attribute, supplier not registered…)"),
+    ("exists / has_children / spare_used / not_in_trash / no_parent / kind_fixed / class_fixed", "parts catalog: already there, entries or spares depend on it, or the trash does not have it: the message says what to do first"),
+    ("not_a_part / not_linked / same_as / conflict / nothing", "parts of the project: a group is not a part, the object is not from a catalog, a copy (same as) follows its master, a part that asks less is accepted one by one with the reason, nothing to accept"),
+    ("no_right / not_a_read", "a plugin asked for what its rights do not allow: tell the user"),
     ("refused", "the same refusal the dashboard gives; the message says why"),
+    ("incomplete", "class_propose: the proposal misses what the message lists (name, what it does, kind, the field of the user)"),
 )

@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "separator_clarifier": clarifier / thickener / flotation: open basin with sloping bottom and the rake.
+     Drawn from ISO 10628-2 (separators).
+     Units: px of the symbol (100 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="separator_clarifier" w="100" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="0" y="25"/><line x="44" y="38"/><line x="56" y="38"/><line x="100" y="25"/><line x="100" y="0"/></path><stroke/>
+    <path><move x="50" y="2"/><line x="50" y="34"/><move x="22" y="26"/><line x="50" y="34"/><move x="78" y="26"/><line x="50" y="34"/><move x="0" y="6"/><line x="100" y="6"/></path><stroke/>
+  </foreground>
+</shape>

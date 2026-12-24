@@ -28,7 +28,7 @@ The state selector of the **alarm** and **threshold** forms offers `* — every 
 :::
 
 ::: note
-**AI:** operation `states_add` (the plant states); the states of each equipment are not an operation yet.
+**AI:** operation `states_add` (the plant states); the states of each equipment: `equipment_states_set` (below).
 :::
 
 ## Equipment × states
@@ -36,7 +36,7 @@ The state selector of the **alarm** and **threshold** forms offers `* — every 
 Section **Equipment × states** lists the states each equipment goes through. Choose an **equipment**, or leave it empty and choose a **typical** (every instance goes through these states). Write the **states** as codes separated by spaces: `OFF RUN EMPTYING`. The states of an equipment are what the completeness checks use: a setpoint or an alarm is expected only in these states, and one in a state the equipment does not go through is a warning.
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (Control model › Equipment × states). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `equipment_states_set` (the list replaces the one there; it says which setpoints and alarms stay in states the equipment no longer has). What an AI writes stays *proposed* until you confirm it ([Rows written by an AI](#rows-written-by-an-ai)).
 :::
 
 ## Behaviours
@@ -75,7 +75,7 @@ With `mode = cascade` the load requires `cascade_from`: `setpoint {tag}/{state}:
 An item that is the output of a loop does not need a setpoint: the controller drives it, and `setpoint missing` leaves it out.
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (Control model › Setpoints). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `setpoint_set` (tag or `TYPICAL.role` + state: added, or changed when the row is there). What an AI writes stays *proposed* until you confirm it ([Rows written by an AI](#rows-written-by-an-ai)).
 :::
 
 ## Alarms
@@ -88,7 +88,7 @@ Section **Alarms**: one row per item, state and type. Types: `LL`, `L`, `H`, `HH
 - The alarm list of the project is the view `v_alarm`; `v_alarm_matrix` shows one row per item and state with the four values in columns.
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (Control model › Alarms). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `alarm_set` (state `*` = every state; `used` false disables the alarm in that state). What an AI writes stays *proposed* until you confirm it ([Rows written by an AI](#rows-written-by-an-ai)).
 :::
 
 ## Thresholds
@@ -108,7 +108,7 @@ A **threshold** is a condition on a probe (or switch, or `CALC`) in a state that
 **Parameters of a calculated variable.** A constant that a `CALC` uses in its formula — a density, a factor — is not drawn on the P&ID and is programmed in the PLC: it is a row of the thresholds of that `CALC` with `kind` = `parameter`, `code` = the **alias** of the parameter, its `value` and `uom`, **no condition**; a value per state when it changes with the state (`*`: every state). Check warns `CALC {tag}: parameter {alias} has no value — …` when the row is missing. A threshold without its condition is still refused (`condition 'None' not in …`).
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (Control model › Thresholds). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `threshold_set` (also a parameter of a CALC, kind `parameter`). What an AI writes stays *proposed* until you confirm it ([Rows written by an AI](#rows-written-by-an-ai)).
 :::
 
 ## Control loops
@@ -148,7 +148,7 @@ A control model of an old version with a `loops` section: [Projects of older ver
 :::
 
 ::: note
-**AI:** not available as an operation — an assistant asks you to do it in the dashboard (the form of the LOOP item and Control model › Loops). See [What the assistant cannot do yet](help:known-limits#what-the-assistant-cannot-do-yet).
+**AI:** the operation `loop_set` (pv, outputs with their split range and action, letters; the loop of a typical as `CODE.role`). The tag of a loop takes its letters from the pv: after `loop_set` a `…LOOP001` becomes, say, `…TIC001`.
 :::
 
 ## Typicals
@@ -163,6 +163,12 @@ An item that is the **same as** another one ([PFD model](help:pfd-model)) with `
 
 The control model has a section **connections**: one row per signal or power connection, `{"from": "30010TT001:SG1", "to": "PLC-01:AI03", "type": "4-20mA", "cable": "C-001", "note": ""}`. An end is `TAG:component` (name or catalog role of a signal / electrical component of the item) or `SYSTEM:channel` (a BFD battery limit of kind `control` or `electrical`, the channel free text). The [Connections](help:connections) page writes the rows for you; Load fills the `connection` table, prunes the rows that left the file, skips a wrong row (`SKIPPED`) and keeps the others. From them: `v_io`, `v_power`, `v_connection` and the [I/O list](help:lists).
 
+## Rows written by an AI
+
+An assistant writes the rows of the control model with `equipment_states_set`, `setpoint_set`, `alarm_set` and `threshold_set`; `control` shows the rows of an object, an equipment or a typical (without parameters: every row still proposed), and `control_row_delete` takes one row out — asked by an AI, it waits for your approval on the page Requests. Every row an AI writes carries `status: proposed`: the Load takes it as any other row, and Check warns until a person has confirmed it. To confirm, open the row and set **status** to *confirmed* (or leave it empty): the word disappears from the file, the row is now yours. A row you change yourself is yours too. An AI can never confirm a row (`ai_cannot_confirm`).
+
+Interlocks are written with `interlock_set` (the logic structured, [Interlocks](help:interlocks#writing-the-logic)) and are proposed too; the process variable and the outputs of a loop with `loop_set`. `control_validate` gives what the Check says of the control model, for a unit or an equipment.
+
 ## Completeness and checks
 
 The control model is never "complete" by itself; `check` compares it with the behaviours and the states of the equipment and lists what is missing, as warnings.
@@ -175,6 +181,8 @@ The control model is never "complete" by itself; `check` compares it with the be
 | `warn: {tag}: setpoint in state {state} that its equipment does not go through` / `…alarm in state…` | a row in a state outside the equipment's states | fix the row or the states |
 | `{tag}: has a setpoint but behaviour '{behaviour}' has no has_setpoint` (error) | wrong item for the section | use the right item or change the behaviour |
 | `{tag} state {state}: alarms not in order LL < L < H < HH` (error) | inconsistent levels | correct the values |
+| `warn: {n} control row(s) proposed by an AI, not confirmed yet: {sample} — read them and confirm them (status confirmed) in the control model` | rows an assistant wrote that nobody has confirmed | read each row; set *status* to confirmed, correct it, or delete it |
+| `status '{status}': proposed or confirmed` (Load) | another word in the field `status` of a row | write `proposed`, `confirmed`, or nothing |
 | `warn: control terminal PLC-01 has no connection yet` | a system with nothing connected | connect its signals in Connections |
 | `warn: {n} required signal / power component(s) not connected: {sample}` | motors without power, transmitters without a signal end | Connections page, or rows in `connections` |
 

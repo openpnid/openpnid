@@ -77,7 +77,7 @@ def _uom_of(spec):
     return None
 
 
-def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | None, status: str | None) -> tuple[dict, list[str]]:
+def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | None, status: str | None, specs: dict | None = None) -> tuple[dict, list[str]]:
     """The attributes of an item with `new` written in: {key: value | [value, uom] | {value|design, min, max, target, uom}}.
     Keys and options are those of the catalog; an AI writes 'proposed' and never over a confirmed value."""
     actor = ws.actor
@@ -87,7 +87,7 @@ def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | 
         raise OpError("ai_cannot_confirm", _("an AI never confirms a value: it proposes, a person confirms in the dashboard"))
     if source and source not in ATTR_SOURCES:
         raise OpError("bad_source", _("source '{source}' is not one of {allowed}").format(source=source, allowed=", ".join(ATTR_SOURCES)))
-    specs = {r["key"]: r for r in _attr_specs(ws.db, class_code)}
+    specs = specs if specs is not None else {r["key"]: r for r in _attr_specs(ws.db, class_code)}      # 0.16.1: a nozzle gives its own
     out, changes = dict(old or {}), []
     unknown = sorted(k for k in new if k not in specs)
     if unknown:

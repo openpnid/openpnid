@@ -308,8 +308,11 @@ def symbol_spec(sym: dict, cls: str, attrs: dict) -> dict | None:
     if classes.get(cls, {}).get("alias"):
         spec["base"] = classes[cls]["alias"]
     want = variant_text(attrs or {})
+    chosen = next((name for name in entry.get("variants", {}) if want and name in want), "")
     if (attrs or {}).get("_agitator"):
         want = " ".join(want.replace("agitated", " ").split())
+        if entry.get("agitator_object"):                 # 0.15.121: RX — its symbol draws the agitator: with an AG object, the variant without it
+            want = entry["agitator_object"].get(chosen, want)
     for name, var in entry.get("variants", {}).items():
         if want and name in want:
             spec.update(var)
@@ -343,6 +346,9 @@ def _blocks_parse(text: str) -> dict:
         except ValueError:
             continue
     return out
+
+
+CONNECTORS = ("offpage", "offpage_signal", "terminal")     # 0.16.8: the arrows whose way round follows the flow
 
 
 def data_sig(attrs: dict) -> str:
@@ -400,8 +406,12 @@ class PIDRenderer(NewPlaces, Relayout):
         self.prev_page_edges = {}     # 0.15.83: page id -> ids of the edges drawn on it last time
         self.prev_sym = {}        # 0.15.12: cell id of a symbol -> the symbol it was drawn with (another one: its nozzles start again)
         self.prev_flip = {}       # 0.15.13: cell id of a symbol -> (flipH, flipV) given to it in draw.io: kept
+        self.hand_flip = {}       # 0.16.8: connector or port id -> its way round, turned by hand in draw.io: kept
+        self.prev_line_view = {}  # 0.16.8: line number -> {page id: {"geo": {tap id: rect}, "edges": {piece id: (geometry, target)}}}
         self.page_spec = {}       # 0.15.11: page id -> {sub_equipment id: symbol spec (None = bubble)}
         self.drives_drawn = self.drives_aligned = 0
+        self.guests = {}                # 0.15.120: in-line object id -> the sheet of its line (its equipment is on another sheet)
+        self.inline_moved = []          # 0.15.120: 'TAG → sheet' of the in-line objects moved there by this Generate
         from ..settings import caps_drawn
         self.caps = caps_drawn(db.config)                   # 0.15.12: 'hidden' (default) or 'symbol'
         self._capped = None                                # (host id, nozzle name) -> tag of the cap that closes it (caps hidden)
@@ -510,6 +520,8 @@ class PIDRenderer(NewPlaces, Relayout):
             self.prev_line_edges[pid] = {c.get("id"): (c.get("source") or "", c.get("target") or "") for c in root.iter("mxCell")      # 0.15.30
                                          if c.get("edge") == "1" and (c.get("id") or "").startswith("l:")}
             self.prev_page_edges[pid] = {c.get("id") for c in root.iter("mxCell") if c.get("edge") == "1" and c.get("id")}       # 0.15.83
+            self._read_line_views(pid, root)
+            self._read_flips(root)
             for obj in root.iter("object"):
                 cid = obj.get("id") or ""
                 if obj.get("p15_data") and obj.get("p15_data") != data_sig(dict(obj.attrib)):     # 0.15.46: data typed in draw.io
@@ -586,6 +598,135 @@ class PIDRenderer(NewPlaces, Relayout):
                 if "orthogonalEdgeStyle" in (c.get("style") or ""):        # 0.15.14: drawn with the style that curled: started again
                     self.prev_edges.pop(c.get("id"), None)
 
+    # ------------------------------------------------------------ 0.16.8: lines on two sheets, connectors the right way round
+    def _read_line_views(self, pid: str, root) -> None:
+        """A line between two sheets is drawn on both, its pieces and taps with the same ids: what the drawing had is kept by page."""
+        def view(cid):
+            return self.prev_line_view.setdefault(cid.split(":")[1], {}).setdefault(pid, {"geo": {}, "edges": {}})
+        for o in root.iter("object"):
+            cid, g = o.get("id") or "", o.find("mxCell/mxGeometry")
+            if re.match(r"p:\d+:", cid) and g is not None:
+                view(cid)["geo"][cid] = tuple(float(g.get(a, 0)) for a in ("x", "y", "width", "height"))
+        for c in root.iter("mxCell"):
+            cid, g = c.get("id") or "", c.find("mxGeometry")
+            if c.get("edge") == "1" and re.match(r"l:\d+:", cid) and g is not None:
+                view(cid)["edges"][cid] = (copy.deepcopy(g), c.get("target") or "")
+
+    def _read_flips(self, root) -> None:
+        """The connectors, terminals and ports turned by hand: their way round is not the one the program gave them (p15_flip; before
+        0.16.8 it was not written, and what a line goes out to was always mirrored)."""
+        targets = {c.get("target") for c in root.iter("mxCell") if c.get("edge") == "1"}
+        for o in root.iter("object"):
+            kind, cid, c = o.get("p15_type"), o.get("id") or "", o.find("mxCell")
+            if kind not in CONNECTORS + ("port",) or c is None:
+                continue
+            st = c.get("style") or ""
+            now = ("flipH=1" in st) != ("direction=west" in st)
+            if o.get("p15_flip") is not None:
+                auto = o.get("p15_flip") == "1"
+            else:
+                auto = {"offpage": cid.endswith(":to"), "offpage_signal": cid.endswith(":out"), "terminal": cid in targets}.get(kind, False)
+            if now != auto:
+                self.hand_flip[cid] = now
+
+    def _tap_prev(self, page_id: str, cid: str):
+        """The place a tap had on this page (its line may be on two), else the only one known."""
+        seen = self.prev_line_view.get(cid.split(":")[1], {}).get(page_id, {}).get("geo", {})
+        return seen.get(cid) or self.prev.get(cid)
+
+    def _line_view(self, page_id: str, l: dict) -> None:
+        """What the previous drawing had of a line is what THIS page had of it: before 0.16.8 the page read last gave its waypoints
+        and the places of its taps to the other one, at every Generate."""
+        num = l["number4"]
+        views = self.prev_line_view.get(num, {})
+        across = self._end_page(l, "from") != self._end_page(l, "to") and None not in (self._end_page(l, "from"), self._end_page(l, "to"))
+        if not views or (len(views) == 1 and (page_id in views or not across)):
+            return
+        for v in views.values():
+            for cid in v["geo"]:
+                self.prev.pop(cid, None)
+            for eid in v["edges"]:
+                self.prev_edges.pop(eid, None)
+                self.prev_edge_target.pop(eid, None)
+        mine = views.get(page_id)
+        if mine is None:
+            return
+
+        def points(g):
+            return [(p.get("x"), p.get("y")) for p in g.findall("./Array[@as='points']/mxPoint")]
+        last = list(views)[-1]
+        self.prev.update(mine["geo"])
+        for eid, (g, target) in mine["edges"].items():
+            other = views[last]["edges"].get(eid)
+            if page_id != last and other and points(g) and points(g) == points(other[0]):      # copied from the other page: not its route
+                continue
+            self.prev_edges[eid], self.prev_edge_target[eid] = copy.deepcopy(g), target
+
+    def _tap_here(self, page_id: str, l: dict, tp: dict, typ: bool) -> bool:
+        """A tap of a line between two pages is drawn once: where its object is; an open one (or its object elsewhere) where the
+        line starts."""
+        ends = [self._typ_end_page(l, s) if typ else self._end_page(l, s) for s in ("from", "to")]
+        pages = {p for p in ends if p}
+        if len(pages) < 2:
+            return True
+        if tp["sid"]:
+            role = self.db.scalar("SELECT role FROM sub_equipment WHERE id = ?", (tp["sid"],)) if typ else None
+            home = shm.typ_page_id(l["typical"], self.plan.part_of_role(l["typical"], role)) if typ else self.plan.page_of_object(tp["sid"])
+            if home in pages:
+                return page_id == home
+        return page_id == ends[0]
+
+    def _orient_connectors(self, mxfile: ET.Element) -> None:
+        """The arrow of a connector or of a battery limit points the way the line flows: away from what the line leaves, towards what
+        it reaches; one joined to a port of an instance goes on in the direction of the port. Turned by hand in draw.io: kept."""
+        for d in mxfile.iter("diagram"):
+            root = diagram_root(d)
+            if root is None:
+                continue
+            conns = [o for o in root.findall("object") if o.get("p15_type") in CONNECTORS]
+            if not conns:
+                continue
+            cells, kinds, edges = {}, {}, {}
+            for o in root:
+                c = o if o.tag == "mxCell" else o.find("mxCell")
+                if c is None:
+                    continue
+                cells[o.get("id")] = c
+                kinds[o.get("id")] = o
+                if c.get("edge") == "1":
+                    for side in ("source", "target"):
+                        if c.get(side):
+                            edges.setdefault(c.get(side), (c, side))
+
+            def centre_x(cid):
+                g, x = cells[cid].find("mxGeometry"), 0.0
+                if g is None:
+                    return None
+                x = float(g.get("width", 0)) / 2
+                while cid in cells and cells[cid].find("mxGeometry") is not None:
+                    x += float(cells[cid].find("mxGeometry").get("x", 0))
+                    cid = cells[cid].get("parent")
+                return x
+            for o in conns:
+                cid, auto = o.get("id"), False
+                c = cells[cid]
+                if cid in edges:
+                    e, side = edges[cid]
+                    far = e.get("source" if side == "target" else "target")
+                    port = kinds.get(far)
+                    if port is not None and port.get("p15_type") == "port" and port.get("direction") != "bidir":
+                        auto = "flipH=1" in (cells[far].get("style") or "")
+                    else:
+                        way = [float(p.get("x", 0)) for p in e.findall("./mxGeometry/Array[@as='points']/mxPoint")]
+                        near = way[-1:] if side == "target" else way[:1]
+                        if far in cells and centre_x(far) is not None:
+                            near.append(centre_x(far))
+                        x, half = centre_x(cid), float(c.find("mxGeometry").get("width", 0)) / 2
+                        dx = next((n - x for n in near if abs(n - x) > half), 0.0)
+                        auto = dx > 0 if side == "target" else dx < 0
+                o.set("p15_flip", "1" if auto else "0")
+                c.set("style", (c.get("style") or "") + ("flipH=1;" if self.hand_flip.get(cid, auto) else ""))
+
     def _anchor_prev(self, tid: str):
         """The top-left corner, in the previous drawing, of what a text belongs to: its symbol (tg:, nm:) or, for the description
         of a nozzle (nd:, 0.15.46), the nozzle — the corner of its symbol plus its place inside it."""
@@ -633,6 +774,13 @@ class PIDRenderer(NewPlaces, Relayout):
         self.project = p
         self.created_by = self._initials()
         self.plan = plan = shm.Plan(self.db)
+        self.guests = plan.inline_guests()               # 0.15.120: in-line objects drawn on the sheet of their line
+        for sid_, pid_ in sorted(self.guests.items()):
+            tag_ = self.db.tag(sid_)
+            if tag_ and self.prev_page.get(f"o:{tag_}") not in (None, pid_):      # drawn on the sheet of its equipment before: moved
+                self.inline_moved.append(f"{tag_} → {plan.drawing_no(pid_)}")
+                self.prev.pop(f"o:{tag_}", None)
+                self.prev_page.pop(f"o:{tag_}", None)
         if self.auto_layout_new:                         # 0.15.83 (point 68): a page drawn for the first time is laid out from the topology
             for s_ in plan.sheets:
                 if s_["id"] not in self.prev_pages:
@@ -670,6 +818,7 @@ class PIDRenderer(NewPlaces, Relayout):
         mxfile.extend(diags)
         self._lines(mxfile)
         self._mounts()
+        self._orient_connectors(mxfile)                          # 0.16.8
         for _pid, (_kind, _rec, page) in list(self.page_info.items()):      # 0.15.30: the frame of the parking where something is parked
             self._parking_frame(page)
         for d in mxfile.findall("diagram"):                     # 0.15.82 (point 67): the drive trains move together in draw.io
@@ -830,6 +979,10 @@ class PIDRenderer(NewPlaces, Relayout):
                             "AND (se.class_code <> 'CAP' OR ? = 'symbol') "
                             "ORDER BY se.class_code, se.seq", (eid, self.caps))
 
+    def _plain_objects(self, eid: int):
+        """0.15.120: the objects of a plain equipment drawn with it — not its in-line objects drawn on the sheet of their line."""
+        return [o for o in self._objects(eid) if o["id"] not in self.guests]
+
     def capped(self) -> dict:
         """0.15.12: the nozzles closed by a cap that is not drawn: (host id, nozzle name) -> tag of the cap."""
         if self._capped is None:
@@ -914,6 +1067,13 @@ class PIDRenderer(NewPlaces, Relayout):
                 self._plain_block(page, e, self._below(page.id, top), (0.0, 0.0))
         for b, e in moved:
             self._plain_block(page, e, self._below(page.id, top), self._free_place(page.id, e["id"]))
+        guests = [sid for sid, pid in sorted(self.guests.items()) if pid == page.id]       # 0.15.120: in-line objects of other sheets
+        for sid in guests:
+            o = self.db.rows("SELECT se.*, t.tag15p, e.id AS eid FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id "
+                             "JOIN equipment e ON e.id = se.equipment_id JOIN behaviour b ON b.code = se.behaviour WHERE se.id = ? "
+                             "AND se.status = 'active' AND b.in_pid = 1 AND se.drawn = 1", (sid,))
+            if o:
+                self._place(page, [(f"o:{o[0]['tag15p']}", o[0], o[0]["tag15p"], o[0]["eid"])], y_start=self._below(page.id, top))
         self._signals(page, self.page_objs.get(page.id, {}))
         self._drives(page)
 
@@ -943,18 +1103,18 @@ class PIDRenderer(NewPlaces, Relayout):
         self._ports(page, code, e["id"], part, off=off, move=move)
 
     def _plain_block(self, page, e: dict, y_start: float, shift: tuple):
-        objs = self._objects(e["id"])
+        objs = self._plain_objects(e["id"])
         self._place(page, [(f"o:{o['tag15p']}", o, o["tag15p"], o["eid"]) for o in objs], y_start=y_start, move=shift)
 
     def _came_from_elsewhere(self, page_id: str, eid: int) -> bool:
-        tags = [o["tag15p"] for o in self._objects(eid)]
+        tags = [o["tag15p"] for o in self._plain_objects(eid)]
         pages = {self.prev_page.get(f"o:{t}") for t in tags} - {None}
         return bool(pages) and page_id not in pages
 
     def _free_place(self, page_id: str, eid: int) -> tuple:
         """An equipment that comes from another sheet keeps its layout; when it would cover what is drawn here, it goes to the right
         of it (or below, when there is no room on the right)."""
-        rects = [self.prev[f"o:{o['tag15p']}"] for o in self._objects(eid) if f"o:{o['tag15p']}" in self.prev]
+        rects = [self.prev[f"o:{o['tag15p']}"] for o in self._plain_objects(eid) if f"o:{o['tag15p']}" in self.prev]
         here = list(self.page_pos.get(page_id, {}).values())
         if not rects or not here:
             return (0.0, 0.0)
@@ -1537,6 +1697,8 @@ class PIDRenderer(NewPlaces, Relayout):
                 else:
                     x, y = mx + mw + 40, sy - dh / 2
             self._move_obj(page, sid, x, y)
+            if tid not in self.parked.get(page.id, set()):   # 0.15.120 (point 80.2): parked a moment ago, now next to a drawn machine
+                self._unpark(page, sid)
             self.drives_aligned += 1
 
     def _move_obj(self, page, sid: int, x: float, y: float):
@@ -1612,7 +1774,7 @@ class PIDRenderer(NewPlaces, Relayout):
             arrow = "&larr; " if incoming else "&rarr; "
             obj = ET.SubElement(page.root, "object", id=cid, label=f"<b>{r['tag15p']}</b><br>{arrow}{html.escape(r['unit_full'])}", p15_type="offpage_signal",
                                 p15_ref=r["tag15p"], to_page=to_page, drawing_no=self.plan.drawing_no(to_page) if to_page else "")
-            style = (self.sym.get("terminal_style", "shape=step;html=1;") + ("" if incoming else "flipH=1;")
+            style = (self.sym.get("terminal_style", "shape=step;html=1;")
                      + "dashed=1;dashPattern=6 3;strokeColor={c};fontColor={c};".format(c=self.sym.get("instrument_color", colors.DEFAULT)))
             c = ET.SubElement(obj, "mxCell", style=style, vertex="1", parent="instrumentation")
             ET.SubElement(c, "mxGeometry", x=f"{x:.1f}", y=f"{y:.1f}", width=f"{w:.1f}", height=f"{h:.1f}", **{"as": "geometry"})
@@ -1660,13 +1822,13 @@ class PIDRenderer(NewPlaces, Relayout):
                 tip = tip_text([f"{p['code']} — {p['name']}", p["description"], " · ".join(str(x) for x in (way, p["kind"], p["service"], f"DN{p['size']:g}" if p["size"] else "") if x),
                                 self._d("port of the typical {code}").format(code=typical)])      # 0.15.46 (point 48)
                 obj = ET.SubElement(page.root, "object", id=cid, label=self._port_label(p, eid, typ), p15_type="port",
-                                    p15_ref=p["code"], direction=p["direction"], tooltip=tip)
+                                    p15_ref=p["code"], direction=p["direction"], tooltip=tip, p15_flip="0")
                 shape = ("shape=hexagon;perimeter=hexagonPerimeter2;size=0.15;" if p["direction"] == "bidir"
                          else "shape=step;perimeter=stepPerimeter;size=0.2;")
                 if p["kind"] in ("signal", "power"):           # 0.15.80 (point 65): a signal (or power) port, dashed like the signal lines
                     shape += "dashed=1;dashPattern=4 2;"
                 style = (shape + "html=1;whiteSpace=wrap;fontFamily=Liberation Sans;fontSize=7;"
-                         "strokeColor=#1a1a1a;fillColor=#ffffff;spacingLeft=4;")
+                         "strokeColor=#1a1a1a;fillColor=#ffffff;spacingLeft=4;" + ("flipH=1;" if self.hand_flip.get(gid) else ""))     # 0.16.8: as on the TYP page
                 cell = ET.SubElement(obj, "mxCell", style=style, vertex="1", parent="lines")
                 ET.SubElement(cell, "mxGeometry", x=f"{x:.1f}", y=f"{y:.1f}", width=f"{w:.1f}", height=f"{h:.1f}", **{"as": "geometry"})
 
@@ -1813,6 +1975,13 @@ class PIDRenderer(NewPlaces, Relayout):
         if self._parked_line(page_id, l):              # 0.15.30 (point 18): an end in the parking: drawn when it is moved out
             self.lines_parked += 1
             return
+        taps = [t for t in l.get("taps", []) if self._tap_here(page_id, l, t, typ)]      # 0.16.8
+        if not typ:
+            self._line_view(page_id, l)
+            for t in l.get("taps", []):                 # a tap this page had and does not draw any more: the piece that ended there starts again
+                if t not in taps:
+                    for eid in [k_ for k_, v in self.prev_edge_target.items() if v == f"p:{num}:{t['name']}"]:
+                        self.prev_edges.pop(eid, None)
         ends = []
         for side in ("from", "to"):
             cell = self._end_cell(page_id, l, side, typ)
@@ -1849,7 +2018,7 @@ class PIDRenderer(NewPlaces, Relayout):
             # every piece that leaves a tap is named after it — a tap added later moves no other id
             src, first, prev_tap = scid, True, None
             sg = sgid                                # 0.15.48: what the piece joins, as on the TYP page for an instance (the relayout)
-            mine = [t for t in l.get("taps", []) if seg_of.get(t["after"], 0) == seg and (typ or not self._tap_waits(page_id, t, num))]   # 0.15.100
+            mine = [t for t in taps if seg_of.get(t["after"], 0) == seg and (typ or not self._tap_waits(page_id, t, num))]   # 0.15.100
             for n_, tp in enumerate(mine):
                 tcid = self._tap(page, page_id, l, tp, typ, instance, f"{sgid}>{dgid}", n_)
                 tg = f"p:t:{l['typical']}:{sgid}>{dgid}:{tp['name']}" if l["typical"] and (instance or typ) else tcid
@@ -2036,7 +2205,7 @@ class PIDRenderer(NewPlaces, Relayout):
             return cid, gid
         x, y, w, h = self.prev.get(cid) or (*self._edge_slot(page_id, side == "from"), 72, 24)
         obj = ET.SubElement(root, "object", id=cid, label=f"<b>{html.escape(t['code'])}</b><br>{html.escape(t['name'])}", p15_type="terminal", p15_ref=t["code"])
-        style = self.sym.get("terminal_style", "shape=step;html=1;") + ("" if side == "from" else "flipH=1;")
+        style = self.sym.get("terminal_style", "shape=step;html=1;")
         c = ET.SubElement(obj, "mxCell", style=style, vertex="1", parent="lines")
         ET.SubElement(c, "mxGeometry", x=f"{x:.1f}", y=f"{y:.1f}", width=f"{w:.1f}", height=f"{h:.1f}", **{"as": "geometry"})
         return cid, gid
@@ -2078,7 +2247,7 @@ class PIDRenderer(NewPlaces, Relayout):
         head = html.escape(self._role_ref(l, "to" if side == "from" else "from")) if typ else l["number4"]
         obj = ET.SubElement(root, "object", id=cid, label=f"<b>{head}</b><br>{arrow}{html.escape(dno)}", p15_type="offpage", p15_ref=l["number4"] if not typ else head,
                             to_page=other or "", drawing_no=dno)
-        style = self.sym.get("terminal_style", "shape=step;html=1;") + ("" if side == "from" else "flipH=1;")
+        style = self.sym.get("terminal_style", "shape=step;html=1;")
         c = ET.SubElement(obj, "mxCell", style=style, vertex="1", parent="lines")
         ET.SubElement(c, "mxGeometry", x=f"{x:.1f}", y=f"{y:.1f}", width=f"{w:.1f}", height=f"{h:.1f}", **{"as": "geometry"})
         return cid, cid

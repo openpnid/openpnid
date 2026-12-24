@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "crane": crane / hoist: the beam, the trolley and the hook.
+     Drawn from ISO 10628-2 (lifting equipment).
+     Units: px of the symbol (60 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="crane" w="60" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="4"/><line x="60" y="4"/><move x="30" y="12"/><line x="30" y="30"/></path><stroke/>
+    <rect x="22" y="4" w="16" h="8"/><fillstroke/>
+    <path><move x="30" y="30"/><arc rx="5" ry="5" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="30" y="40"/></path><stroke/>
+  </foreground>
+</shape>

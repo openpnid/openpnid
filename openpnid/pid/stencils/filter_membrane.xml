@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "filter_membrane": membrane filter (UF, RO): the module split by the membrane.
+     Drawn from ISO 10628-2 (filters).
+     Units: px of the symbol (70 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="filter_membrane" w="70" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="70" h="24"/><fillstroke/>
+    <path><move x="0" y="24"/><line x="70" y="0"/></path><stroke/>
+  </foreground>
+</shape>

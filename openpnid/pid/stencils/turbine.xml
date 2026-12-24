@@ -1,0 +1,8 @@
+<!-- OpenPnID symbol "turbine": turbine (steam or gas): the casing that widens toward the outlet.
+     Drawn from ISO 10628-2 (machines).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="turbine" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="15"/><line x="50" y="0"/><line x="50" y="50"/><line x="0" y="35"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "pig_trap": pig launcher / receiver: the barrel with its closure, the reducer to the line.
+     Drawn from ISO 14617-6 (piping).
+     Units: px of the symbol (80 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="pig_trap" w="80" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="4"/><line x="50" y="4"/><line x="60" y="10"/><line x="80" y="10"/><line x="80" y="20"/><line x="60" y="20"/><line x="50" y="26"/><line x="0" y="26"/><close/></path><fillstroke/>
+    <path><move x="3" y="4"/><line x="3" y="26"/></path><stroke/>
+  </foreground>
+</shape>

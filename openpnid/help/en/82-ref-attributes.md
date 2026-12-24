@@ -26,6 +26,20 @@ Attributes come from `attr_catalog.json` (status: **provisional** until the revi
 | `model` | final |  | V |  |  |
 | `remarks` | final |  | D |  |  |
 
+## ACL
+
+Autoclave / sterilizer
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `type` | process |  | R |  | steam \| water spray \| water immersion \| air-steam Options: steam, water spray, water immersion, air-steam |
+| `volume_total` | process | m3 | R |  |  |
+| `sterilization_temperature` | process | °C | R |  |  |
+| `operating_pressure` | process | bar(g) | R |  |  |
+| `cycle_time` | process | min | D |  |  |
+| `shell_material` | construction |  | D |  | AISI 316L \| AISI 304 Options: AISI 316L, AISI 304 |
+| `door` | construction |  | D |  | hinged \| sliding \| double door Options: hinged, sliding, double door |
+
 ## AG
 
 Agitator (motor separate)
@@ -67,7 +81,7 @@ Also used by: `AE`.
 
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
-| `measured` | measurement |  | R |  | pH \| conductivity \| moisture (NIR) \| O2 \| turbidity \| colour \| density Options: pH, conductivity, moisture (NIR), O2, turbidity, colour, density |
+| `measured` | measurement |  | R |  | pH \| conductivity \| moisture (NIR) \| O2 \| turbidity \| colour \| density \| dissolved oxygen \| dew point \| oxygen (gas) Options: pH, conductivity, moisture (NIR), O2, turbidity, colour, density, dissolved oxygen, dew point, oxygen (gas) |
 | `range_min` | measurement |  | R |  | with unit |
 | `range_max` | measurement |  | R |  |  |
 | `accuracy` | measurement |  | D |  |  |
@@ -89,6 +103,78 @@ Also used by: `AE`.
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
 | `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
 
+## BBS
+
+Big bag discharge station
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `material` | fluid |  | R |  | the solid or the melt handled |
+| `bulk_density` | fluid | kg/m3 | D |  |  |
+| `bag_size` | process | kg | D |  |  |
+| `discharge_rate` | process | kg/h | D |  |  |
+| `discharge_aid` | process |  | D |  | none \| massage paddles \| vibrator Options: none, massage paddles, vibrator |
+| `dust_extraction` | process |  | D |  | no \| yes Options: no, yes |
+| `frame_material` | construction |  | D |  |  |
+
+## BE
+
+Flame element / flame switch
+
+Also used by: `BS`.
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `monitored_item` | measurement |  | R |  | tag of the burner |
+| `principle` | measurement |  | R |  | UV \| ionisation \| IR Options: UV, ionisation, IR |
+| `self_checking` | measurement |  | D |  | no \| yes Options: no, yes |
+| `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
+| `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
+| `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
+| `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
+| `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
+## BLR
+
+Boiler / steam generator
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `type` | process |  | R |  | fire-tube \| water-tube \| electric \| waste heat Options: fire-tube, water-tube, electric, waste heat |
+| `steam_flow` | process | kg/h | R | yes |  |
+| `steam_pressure` | process | bar(g) | R |  |  |
+| `steam_temperature` | process | °C | D |  | saturated, or superheated |
+| `duty` | process | kW | R |  |  |
+| `feedwater_temperature` | process | °C | D |  |  |
+| `fuel` | process |  | R |  | natural gas \| oil \| dual fuel \| biogas \| electric \| flue gas (waste heat) Options: natural gas, oil, dual fuel, biogas, electric, flue gas (waste heat) |
+| `efficiency` | process | % | D |  |  |
+| `blowdown` | process | % | D |  |  |
+| `shell_material` | construction |  | D |  |  |
+| `design_code` | construction |  | D |  | EN 12953 \| EN 12952 \| ASME I Options: EN 12953, EN 12952, ASME I |
+| `flue_gas_emissions` | requirements |  | D |  | NOx, CO limits |
+| `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
+| `insulation` | insulation |  | D |  | none \| heat conservation \| cold conservation \| personnel protection \| traced and insulated Options: none, heat conservation, cold conservation, personnel protection, traced and insulated |
+| `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
+| `insulation_thickness` | insulation | mm | D |  |  |
+| `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+
+## BRN
+
+Burner
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fuel` | process |  | R |  | natural gas \| oil \| dual fuel \| biogas Options: natural gas, oil, dual fuel, biogas |
+| `firing_rate` | process | kW | R | yes |  |
+| `turndown` | process |  | D |  |  |
+| `regulation` | process |  | D |  | on/off \| two-stage \| modulating Options: on/off, two-stage, modulating |
+| `fuel_pressure` | process | mbar | D |  |  |
+| `nox_class` | requirements |  | D |  | EN 676 class |
+| `flame_detection` | construction |  | D |  | UV \| ionisation \| IR Options: UV, ionisation, IR |
+| `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
+
 ## CALC
 
 Calculated variable (soft sensor) — no hardware
@@ -105,7 +191,7 @@ Cap / plug / blind flange
 
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
-| `type` | construction |  | R |  | cap \| plug \| blind flange — also chooses the P&ID symbol Options: cap, plug, blind flange |
+| `type` | construction |  | R |  | cap \| plug \| blind flange \| spectacle blind Options: cap, plug, blind flange, spectacle blind |
 | `material` | construction |  | D |  |  |
 | `seal_material` | construction |  | D |  | PTFE \| EPDM \| FKM \| metal Options: PTFE, EPDM, FKM, metal |
 
@@ -162,7 +248,7 @@ Conveyor / feeder (motor separate)
 | `caustic_corrosive` | hazard |  | R |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
 | `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
 | `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
-| `conveyor_type` | construction |  | R |  | screw \| belt \| bucket \| pneumatic \| vibrating \| roller \| rotary valve Options: screw, belt, bucket, pneumatic, vibrating, roller, rotary valve |
+| `conveyor_type` | construction |  | R |  | screw \| belt \| bucket \| pneumatic \| vibrating \| roller \| rotary valve \| chain Options: screw, belt, bucket, pneumatic, vibrating, roller, rotary valve, chain |
 | `length` | construction | m | R |  |  |
 | `lift` | construction | m | D |  |  |
 | `inclination` | construction | ° | D |  |  |
@@ -175,6 +261,41 @@ Conveyor / feeder (motor separate)
 | `driver` | drive |  | R |  | electric motor (separate MO, same equipment) \| steam turbine \| pneumatic \| hand — motor data stay on the MO Options: electric motor (separate MO, same equipment), steam turbine, pneumatic, hand — motor data stay on the MO |
 | `shaft_power_abs` | drive | kW | V |  |  |
 | `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
+
+## COL
+
+Column
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `service` | process |  | R |  | distillation \| absorption \| stripping \| extraction \| scrubbing Options: distillation, absorption, stripping, extraction, scrubbing |
+| `type` | process |  | R |  | tray \| packed \| spray \| fixed bed \| fluidized bed Options: tray, packed, spray, fixed bed, fluidized bed |
+| `feed_flow` | process | kg/h | R | yes |  |
+| `operating_pressure` | process | bar(g) | R | yes | top; or vacuum mbar(a) |
+| `operating_temperature` | process | °C | R | yes | top / bottom |
+| `pressure_drop` | process | mbar | D |  |  |
+| `reflux_ratio` | process |  | D |  |  |
+| `theoretical_stages` | process |  | D |  |  |
+| `diameter` | geometry | mm | R |  | internal |
+| `height` | geometry | mm | R |  | tangent to tangent |
+| `tray_type` | internals |  | D |  | sieve \| valve \| bubble cap \| dual flow Options: sieve, valve, bubble cap, dual flow |
+| `tray_count` | internals |  | D |  |  |
+| `packing_type` | internals |  | D |  | random \| structured Options: random, structured |
+| `packing_height` | internals | mm | D |  | per bed |
+| `packing_material` | internals |  | D |  | AISI 316L \| PP \| PVDF \| ceramic Options: AISI 316L, PP, PVDF, ceramic |
+| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex Options: AISI 316L, AISI 304, duplex |
+| `wall_thickness` | construction | mm | V |  |  |
+| `toxic` | hazard |  | R |  | no \| yes (which, limits) Options: no, yes (which, limits) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `caustic_corrosive` | hazard |  | R |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
+| `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `insulation` | insulation |  | D |  | none \| heat conservation \| cold conservation \| personnel protection \| traced and insulated Options: none, heat conservation, cold conservation, personnel protection, traced and insulated |
+| `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
+| `insulation_thickness` | insulation | mm | D |  |  |
+| `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
 
 ## CP
 
@@ -212,6 +333,18 @@ Compressor / blower (gas; motor separate)
 | `shaft_power_abs` | drive | kW | V |  |  |
 | `filters_silencers` | accessories |  | D |  | inlet filter \| silencers \| aftercooler \| receiver Options: inlet filter, silencers, aftercooler, receiver |
 | `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
+
+## CRN
+
+Crane / hoist
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `type` | process |  | R |  | overhead crane \| jib crane \| monorail hoist \| chain hoist Options: overhead crane, jib crane, monorail hoist, chain hoist |
+| `capacity` | process | t | R |  |  |
+| `lift_height` | process | m | D |  |  |
+| `span` | process | m | D |  |  |
+| `power` | electrical | kW | D |  |  |
 
 ## CT
 
@@ -252,7 +385,7 @@ Check valve
 | `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
 | `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
 | `flow` | process | kg/h | D | yes |  |
-| `valve_type` | construction |  | R |  | swing \| wafer dual plate \| ball \| piston \| diaphragm (hygienic) Options: swing, wafer dual plate, ball, piston, diaphragm (hygienic) |
+| `valve_type` | construction |  | R |  | swing \| wafer dual plate \| ball \| piston \| diaphragm (hygienic) \| foot valve Options: swing, wafer dual plate, ball, piston, diaphragm (hygienic), foot valve |
 | `size` | construction | DN | R |  |  |
 | `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
 | `body_material` | construction |  | R |  |  |
@@ -273,6 +406,7 @@ Cyclone
 |---|---|---|---|---|---|
 | `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
 | `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `cyclone_type` | process |  | R |  | gas cyclone \| hydrocyclone Options: gas cyclone, hydrocyclone |
 | `flow` | fluid | m3/h | R | yes |  |
 | `density` | fluid | kg/m3 | R | yes | at operating T |
 | `viscosity` | fluid | mPa·s | R | yes | at operating T |
@@ -331,6 +465,59 @@ Drum / can filling station
 | `surface_finish` | construction | Ra µm | D |  | wetted parts |
 | `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
 
+## DSH
+
+Desuperheater
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `steam_flow` | process | kg/h | R | yes |  |
+| `inlet_temperature` | process | °C | R |  |  |
+| `outlet_temperature` | process | °C | R |  |  |
+| `water_flow` | process | kg/h | D |  |  |
+| `water_pressure` | process | bar(g) | D |  |  |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
+
+## DSI
+
+Direct steam injector
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `flow` | process | kg/h | R | yes |  |
+| `steam_flow` | process | kg/h | R |  |  |
+| `steam_pressure` | process | bar(g) | R |  |  |
+| `outlet_temperature` | process | °C | R |  |  |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
+
+## DT
+
+Density transmitter / element
+
+Also used by: `DE`.
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `principle` | measurement |  | R |  | Coriolis \| vibrating fork \| radiometric \| U-tube Options: Coriolis, vibrating fork, radiometric, U-tube |
+| `range_min` | measurement | kg/m3 | R |  |  |
+| `range_max` | measurement | kg/m3 | R |  |  |
+| `accuracy` | measurement | kg/m3 | D |  |  |
+| `wetted_material` | installation |  | R |  | AISI 316L \| Hastelloy \| PTFE Options: AISI 316L, Hastelloy, PTFE |
+| `hygienic` | installation |  | D |  | EHEDG \| 3-A \| no Options: EHEDG, 3-A, no |
+| `process_temperature_max` | installation | °C | R |  |  |
+| `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
+| `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
+| `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
+| `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
+| `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
 ## DY
 
 Dryer
@@ -358,7 +545,7 @@ Dryer
 | `heating_medium` | process |  | R |  | steam \| hot water \| hot air \| thermal oil \| electric Options: steam, hot water, hot air, thermal oil, electric |
 | `residence_time` | process | min | D | yes |  |
 | `operating_vacuum` | process | mbar(a) | D | yes | vacuum dryers |
-| `dryer_type` | construction |  | R |  | thin film \| fluid bed \| belt \| drum \| paddle \| spray \| vacuum tray \| flash Options: thin film, fluid bed, belt, drum, paddle, spray, vacuum tray, flash |
+| `dryer_type` | construction |  | R |  | thin film \| fluid bed \| belt \| drum \| paddle \| spray \| vacuum tray \| flash \| freeze (lyophilizer) Options: thin film, fluid bed, belt, drum, paddle, spray, vacuum tray, flash, freeze (lyophilizer) |
 | `heat_area` | construction | m2 | V |  |  |
 | `duty` | construction | kW | D |  |  |
 | `wetted_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex \| Hastelloy \| PTFE lined Options: AISI 316L, AISI 304, duplex, Hastelloy, PTFE lined |
@@ -378,11 +565,12 @@ Dryer
 
 ## EJ
 
-Steam ejector / vacuum jet
+Ejector / eductor
 
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
 | `suction_fluid` | process |  | R |  | vapour + inerts, air… |
+| `motive_fluid` | process |  | R |  | steam \| liquid \| air Options: steam, liquid, air New objects: steam |
 | `suction_flow` | process | kg/h | R | yes | per component |
 | `suction_pressure` | process | mbar(a) | R | yes |  |
 | `suction_temperature` | process | °C | R | yes |  |
@@ -404,6 +592,19 @@ Steam ejector / vacuum jet
 | `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+
+## ENG
+
+Combustion engine
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fuel` | process |  | R |  | natural gas \| diesel \| biogas \| dual fuel Options: natural gas, diesel, biogas, dual fuel |
+| `power` | process | kW | R |  |  |
+| `speed` | process | rpm | D |  |  |
+| `heat_recovery` | process | kW | D |  | jacket water and exhaust |
+| `flue_gas_emissions` | requirements |  | D |  | NOx, CO limits |
+| `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
 
 ## EV
 
@@ -480,6 +681,66 @@ Rising wiped-film evaporator (heating body of a train, rotor; feed at the bottom
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
 
+## FA
+
+Flame arrester
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `type` | process |  | R |  | in-line deflagration \| in-line detonation \| end-of-line Options: in-line deflagration, in-line detonation, end-of-line |
+| `gas_group` | process |  | R |  | IIA \| IIB3 \| IIB \| IIC Options: IIA, IIB3, IIB, IIC |
+| `flow` | process | Nm3/h | R |  |  |
+| `pressure_drop` | process | mbar | D |  |  |
+| `operating_temperature` | process | °C | R |  |  |
+| `standard` | construction |  | D |  | ISO 16852 \| EN 12874 Options: ISO 16852, EN 12874 |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
+
+## FCV
+
+Self-acting flow regulator
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `flow` | process | kg/h | R | yes |  |
+| `set_flow` | process | kg/h | R |  |  |
+| `inlet_pressure` | process | bar(g) | R | yes |  |
+| `differential_pressure` | process | bar | D |  |  |
+| `kvs` | sizing | m3/h | D |  |  |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
+| `insulation` | insulation |  | D |  | none \| heat conservation \| cold conservation \| personnel protection \| traced and insulated Options: none, heat conservation, cold conservation, personnel protection, traced and insulated |
+| `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
+| `insulation_thickness` | insulation | mm | D |  |  |
+| `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+
+## FDR
+
+Solids feeder
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `material` | fluid |  | R |  | the solid handled: powder, granules, flakes… |
+| `bulk_density` | fluid | kg/m3 | R | yes |  |
+| `particle_size` | fluid | mm | D |  | d50, or the range |
+| `flowability` | fluid |  | D |  | free flowing \| cohesive \| bridging Options: free flowing, cohesive, bridging |
+| `combustible_dust` | hazard |  | R |  | no \| yes (Kst, MIE) Options: no, yes (Kst, MIE) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `type` | process |  | R |  | screw volumetric \| loss-in-weight \| belt weigh \| vibratory \| rotary Options: screw volumetric, loss-in-weight, belt weigh, vibratory, rotary |
+| `capacity` | process | kg/h | R | yes |  |
+| `accuracy` | process | % | D |  | of the set rate (gravimetric) |
+| `turndown` | process |  | D |  |  |
+| `power` | drive | kW | D |  | installed (the motor is an MO of its own) |
+| `speed` | drive | rpm | D |  |  |
+| `body_material` | construction |  | R |  | AISI 304 \| AISI 316L \| carbon steel Options: AISI 304, AISI 316L, carbon steel |
+| `atex_zone` | construction |  | R |  | none \| zone 2 / 22 \| zone 1 / 21 \| zone 0 / 20 Options: none, zone 2 / 22, zone 1 / 21, zone 0 / 20 |
+
 ## FI
 
 Flow indicator (local: no signal)
@@ -504,6 +765,20 @@ Flow indicator (local: no signal)
 | `protection_class` | construction |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
 | `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
 
+## FLR
+
+Flare
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `type` | process |  | R |  | elevated \| ground \| enclosed Options: elevated, ground, enclosed |
+| `flow` | process | kg/h | R |  | maximum relief load |
+| `smokeless` | process |  | D |  | no \| steam assisted \| air assisted Options: no, steam assisted, air assisted |
+| `height` | geometry | m | D |  |  |
+| `pilot_gas` | process |  | D |  |  |
+| `toxic` | hazard |  | R |  | no \| yes (which, limits) Options: no, yes (which, limits) |
+| `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
+
 ## FLT
 
 Filter (process)
@@ -527,7 +802,7 @@ Filter (process)
 | `solids_load` | process | kg/h | D | yes |  |
 | `allowable_dp_clean` | process | bar | D | yes |  |
 | `allowable_dp_dirty` | process | bar | D | yes |  |
-| `filter_type` | construction |  | R |  | bag (usually two in parallel: one in use, one on the bypass to change the bag) \| pressure leaf (a long horizontal vessel with leaves) \| cartridge \| basket (an in-line basket or Y strainer is the class SR) \| self-cleaning backflush \| candle \| plate \| membrane Options: bag, pressure leaf, cartridge, basket, self-cleaning backflush, candle, plate, membrane |
+| `filter_type` | construction |  | R |  | bag \| pressure leaf \| cartridge \| basket \| self-cleaning backflush \| candle \| plate \| membrane \| filter press \| dust (bag house) Options: bag, pressure leaf, cartridge, basket, self-cleaning backflush, candle, plate, membrane, filter press, dust (bag house) |
 | `element_count` | construction |  | D |  |  |
 | `element_material` | construction |  | R |  | PP \| PES \| AISI 316 mesh Options: PP, PES, AISI 316 mesh |
 | `housing_material` | construction |  | R |  |  |
@@ -571,6 +846,32 @@ Fan (air / gas; motor separate)
 | `shaft_power_abs` | drive | kW | V |  |  |
 | `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
 
+## FNL
+
+Tundish / drain funnel
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `service` | process |  | D |  | what drains into it |
+| `size` | construction | DN | D |  |  |
+| `body_material` | construction |  | D |  |  |
+
+## FRM
+
+Forming machine
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `material` | fluid |  | R |  | the solid or the melt handled |
+| `bulk_density` | fluid | kg/m3 | D |  |  |
+| `type` | process |  | R |  | extruder \| pelletizer \| granulator \| tablet press \| briquetting press Options: extruder, pelletizer, granulator, tablet press, briquetting press |
+| `capacity` | process | kg/h | R | yes |  |
+| `product_size` | process | mm | D |  |  |
+| `operating_temperature` | process | °C | D | yes |  |
+| `power` | drive | kW | D |  | installed (the motor is an MO of its own) |
+| `wetted_material` | construction |  | D |  |  |
+| `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
+
 ## FT
 
 Flow transmitter (FE element, FQ totaliser share this list)
@@ -579,7 +880,7 @@ Also used by: `FE`, `FQ`, `FS`.
 
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
-| `principle` | measurement |  | R |  | Coriolis \| electromagnetic \| vortex \| thermal mass \| ultrasonic \| oval gear \| turbine \| rotameter (FI) Options: Coriolis, electromagnetic, vortex, thermal mass, ultrasonic, oval gear, turbine, rotameter (FI) |
+| `principle` | measurement |  | R |  | Coriolis \| electromagnetic \| vortex \| thermal mass \| ultrasonic \| oval gear \| turbine \| rotameter (FI) \| orifice \| venturi \| flow nozzle \| variable area Options: Coriolis, electromagnetic, vortex, thermal mass, ultrasonic, oval gear, turbine, rotameter (FI), orifice, venturi, flow nozzle, variable area |
 | `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
 | `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
 | `flow` | fluid | kg/h | R | yes |  |
@@ -605,6 +906,22 @@ Also used by: `FE`, `FQ`, `FS`.
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
 | `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
+## FUR
+
+Furnace / fired heater
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `type` | process |  | R |  | box \| cylindrical \| cabin Options: box, cylindrical, cabin |
+| `duty` | process | kW | R |  |  |
+| `flow` | process | kg/h | R | yes |  |
+| `inlet_temperature` | process | °C | R |  |  |
+| `outlet_temperature` | process | °C | R |  |  |
+| `fuel` | process |  | R |  | natural gas \| oil \| dual fuel \| biogas Options: natural gas, oil, dual fuel, biogas |
+| `efficiency` | process | % | D |  |  |
+| `coil_material` | construction |  | D |  |  |
 
 ## FX
 
@@ -634,6 +951,19 @@ Flexible connection (hose, vibration damper, expansion bellows)
 | `electrically_conductive` | construction |  | D |  | yes \| no — antistatic, for flammable fluids and ATEX zones Options: yes, no |
 | `hygienic` | construction |  | D |  | EHEDG \| 3-A \| no Options: EHEDG, 3-A, no |
 
+## GEN
+
+Electric generator
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `power_rated` | electrical | kVA | R |  |  |
+| `voltage` | electrical | V | R |  |  |
+| `frequency` | electrical | Hz | R |  | 50 \| 60 Options: 50, 60 |
+| `speed` | electrical | rpm | D |  |  |
+| `power_factor` | electrical |  | D |  |  |
+| `protection_class` | construction |  | D |  | IP23 \| IP44 \| IP55 Options: IP23, IP44, IP55 |
+
 ## HE
 
 Heat exchanger (condenser, cooler, heater)
@@ -662,7 +992,7 @@ Heat exchanger (condenser, cooler, heater)
 | `caustic_corrosive` | hazard |  | R |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
 | `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
 | `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
-| `exchanger_type` | construction |  | R |  | shell & tube \| plate gasketed \| plate welded \| tube in tube \| spiral \| scraped surface \| plate & shell Options: shell & tube, plate gasketed, plate welded, tube in tube, spiral, scraped surface, plate & shell |
+| `exchanger_type` | construction |  | R |  | shell & tube \| plate gasketed \| plate welded \| tube in tube \| spiral \| scraped surface \| plate & shell \| air cooled Options: shell & tube, plate gasketed, plate welded, tube in tube, spiral, scraped surface, plate & shell, air cooled |
 | `heat_area` | construction | m2 | V |  |  |
 | `overall_u` | construction | W/m2K | V |  | clean / fouled |
 | `lmtd` | construction | K | D |  |  |
@@ -678,6 +1008,26 @@ Heat exchanger (condenser, cooler, heater)
 | `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+
+## HOM
+
+Homogenizer
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `capacity` | process | L/h | R | yes |  |
+| `homogenizing_pressure` | process | bar | R |  | first stage / second stage |
+| `stages` | process |  | R |  | one stage \| two stage Options: one stage, two stage |
+| `viscosity` | process | mPa·s | D | yes |  |
+| `operating_temperature` | process | °C | R | yes |  |
+| `power` | drive | kW | D |  | installed (the motor is an MO of its own) |
+| `speed` | drive | rpm | D |  |  |
+| `aseptic` | construction |  | D |  | no \| yes Options: no, yes |
+| `wetted_material` | construction |  | R |  | AISI 316L \| duplex \| ceramic Options: AISI 316L, duplex, ceramic |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
 
 ## HP
 
@@ -787,6 +1137,21 @@ Manual valve
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
 
+## KT
+
+Time transmitter
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `function` | measurement |  | R |  | timer \| clock \| elapsed time Options: timer, clock, elapsed time |
+| `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
+| `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
+| `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
+| `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
+| `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
 ## LI
 
 Level indicator (local: no signal)
@@ -849,6 +1214,29 @@ Also used by: `LE`, `LS`.
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
 | `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
 
+## MIL
+
+Mill / crusher
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `material` | fluid |  | R |  | the solid handled: powder, granules, flakes… |
+| `bulk_density` | fluid | kg/m3 | R | yes |  |
+| `particle_size` | fluid | mm | D |  | d50, or the range |
+| `flowability` | fluid |  | D |  | free flowing \| cohesive \| bridging Options: free flowing, cohesive, bridging |
+| `combustible_dust` | hazard |  | R |  | no \| yes (Kst, MIE) Options: no, yes (Kst, MIE) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `type` | process |  | R |  | hammer \| pin \| ball \| jet \| roller \| jaw crusher \| colloid mill Options: hammer, pin, ball, jet, roller, jaw crusher, colloid mill |
+| `capacity` | process | kg/h | R | yes |  |
+| `feed_size` | process | mm | R |  |  |
+| `product_size` | process | mm | R |  | d90, or the screen |
+| `power` | drive | kW | D |  | installed (the motor is an MO of its own) |
+| `speed` | drive | rpm | D |  |  |
+| `wetted_material` | construction |  | R |  | AISI 304 \| AISI 316L \| hardened steel \| ceramic Options: AISI 304, AISI 316L, hardened steel, ceramic |
+| `atex_zone` | construction |  | R |  | none \| zone 2 / 22 \| zone 1 / 21 \| zone 0 / 20 Options: none, zone 2 / 22, zone 1 / 21, zone 0 / 20 |
+| `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
+
 ## MO
 
 Electric motor (data filled by the machine vendor; linked to its machine by the same equipment)
@@ -878,6 +1266,24 @@ Electric motor (data filled by the machine vendor; linked to its machine by the 
 | `encoder` | construction |  | D |  | yes \| no Options: yes, no |
 | `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
 
+## MT
+
+Moisture transmitter
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `principle` | measurement |  | R |  | NIR \| microwave \| capacitive \| dew point Options: NIR, microwave, capacitive, dew point |
+| `range_min` | measurement | % | R |  |  |
+| `range_max` | measurement | % | R |  |  |
+| `accuracy` | measurement | % | D |  |  |
+| `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
+| `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
+| `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
+| `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
+| `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
 ## MX
 
 Mixer (in-line / static / powder)
@@ -897,7 +1303,7 @@ Mixer (in-line / static / powder)
 | `caustic_corrosive` | hazard |  | R |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
 | `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
 | `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
-| `mixer_type` | process |  | R |  | static \| in-line rotor-stator \| powder-liquid inductor \| ribbon \| paddle Options: static, in-line rotor-stator, powder-liquid inductor, ribbon, paddle |
+| `mixer_type` | process |  | R |  | static \| in-line rotor-stator \| powder-liquid inductor \| ribbon \| paddle \| kneader Options: static, in-line rotor-stator, powder-liquid inductor, ribbon, paddle, kneader |
 | `components` | process |  | R |  | what is mixed with what, ratio |
 | `residence_time` | process | s | D | yes |  |
 | `wetted_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex \| Hastelloy \| PTFE lined Options: AISI 316L, AISI 304, duplex, Hastelloy, PTFE lined |
@@ -912,6 +1318,18 @@ Mixer (in-line / static / powder)
 | `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+
+## OZG
+
+Ozone generator
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `feed_gas` | process |  | R |  | air \| oxygen Options: air, oxygen |
+| `ozone_production` | process | g/h | R |  |  |
+| `concentration` | process | % | D |  | by weight |
+| `power` | electrical | kW | D |  |  |
+| `cooling` | process |  | D |  | water \| air Options: water, air |
 
 ## PCV
 
@@ -951,6 +1369,8 @@ Self-acting pressure regulator (reducing / back-pressure)
 
 Pressure indicator (local gauge: no signal)
 
+Also used by: `PDI`.
+
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
 | `range_min` | measurement | bar(a) | R |  | or mbar(a) for vacuum |
@@ -971,6 +1391,18 @@ Pressure indicator (local gauge: no signal)
 | `protection_class` | construction |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
 | `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
 
+## PIG
+
+Pig launcher / receiver
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `type` | process |  | R |  | launcher \| receiver \| launcher / receiver Options: launcher, receiver, launcher / receiver |
+| `size` | construction | DN | R |  |  |
+| `closure` | construction |  | D |  | quick opening \| bolted Options: quick opening, bolted |
+| `operating_pressure` | process | bar(g) | R |  |  |
+
 ## PK
 
 Package unit / skid (vendor system)
@@ -978,6 +1410,7 @@ Package unit / skid (vendor system)
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
 | `function` | scope |  | R |  | what the package does, battery limits |
+| `package_type` | process |  | D |  | CIP station \| pasteurizer / UHT \| dosing skid \| other Options: CIP station, pasteurizer / UHT, dosing skid, other |
 | `capacity` | scope |  | R |  | with unit |
 | `included_items` | scope |  | R |  | list of equipment inside |
 | `control` | scope |  | R |  | own PLC \| our PLC \| hardwired Options: own PLC, our PLC, hardwired |
@@ -1109,7 +1542,8 @@ Pump (any type; the motor is a separate MO in the same equipment — motor data 
 | `discharge_pressure` | process | bar(a) | R | yes |  |
 | `differential_head` | process | m | D | yes | from the two pressures |
 | `npsha` | process | m | D | yes | matters under vacuum |
-| `pump_type` | construction |  | R |  | centrifugal \| lobe \| gear \| progressive cavity \| peristaltic \| piston \| liquid ring \| diaphragm Options: centrifugal, lobe, gear, progressive cavity, peristaltic, piston, liquid ring, diaphragm |
+| `pump_type` | construction |  | R |  | centrifugal \| lobe \| gear \| progressive cavity \| peristaltic \| piston \| liquid ring \| diaphragm \| metering \| twin screw \| vane \| submersible \| vertical turbine Options: centrifugal, lobe, gear, progressive cavity, peristaltic, piston, liquid ring, diaphragm, metering, twin screw, vane, submersible, vertical turbine |
+| `stroke_control` | process |  | D |  | metering pump: how the stroke is set Options: manual, electric (4-20 mA), pneumatic |
 | `casing_material` | construction |  | R |  |  |
 | `rotor_material` | construction |  | R |  |  |
 | `elastomers` | construction |  | D |  | EPDM \| FKM \| PTFE \| NBR \| silicone Options: EPDM, FKM, PTFE, NBR, silicone |
@@ -1128,6 +1562,47 @@ Pump (any type; the motor is a separate MO in the same equipment — motor data 
 | `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+
+## PVRV
+
+Pressure / vacuum relief valve (breather)
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `protected_equipment` | process |  | R |  | tag of the tank |
+| `type` | process |  | R |  | pressure \| vacuum \| pressure-vacuum Options: pressure, vacuum, pressure-vacuum |
+| `set_pressure` | process | mbar(g) | R |  |  |
+| `set_vacuum` | process | mbar(g) | R |  | negative |
+| `relief_flow_out` | process | Nm3/h | R |  | out-breathing (filling, thermal) |
+| `relief_flow_in` | process | Nm3/h | R |  | in-breathing (emptying, thermal) |
+| `flame_arrester_integrated` | construction |  | D |  | no \| yes Options: no, yes |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
+| `toxic` | hazard |  | R |  | no \| yes (which, limits) Options: no, yes (which, limits) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `caustic_corrosive` | hazard |  | R |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
+| `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+
+## QT
+
+Quantity transmitter / indicator
+
+Also used by: `QI`.
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `measured` | measurement |  | R |  | what is counted or totalled |
+| `unit` | measurement |  | D |  | pieces, batches, kg… |
+| `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
+| `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
+| `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
+| `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
+| `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
 
 ## RED
 
@@ -1161,6 +1636,70 @@ Restriction orifice
 | `mounting` | construction |  | D |  | between flanges \| union \| welded Options: between flanges, union, welded |
 | `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
 
+## RT
+
+Radiation transmitter
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `radiation` | measurement |  | R |  | gamma \| neutron \| X-ray Options: gamma, neutron, X-ray |
+| `range_max` | measurement |  | R |  | with unit |
+| `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
+| `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
+| `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
+| `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
+| `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
+## RX
+
+Reactor (as a tank: agitation and jacket)
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `volume_total` | process | m3 | R |  |  |
+| `volume_working` | process | m3 | R |  |  |
+| `density` | process | kg/m3 | D | yes |  |
+| `viscosity` | process | mPa·s | D | yes |  |
+| `operating_temperature` | process | °C | R | yes |  |
+| `operating_pressure` | process | bar(g) | R | yes | or vacuum mbar(a) |
+| `toxic` | hazard |  | R |  | no \| yes (which, limits) Options: no, yes (which, limits) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `caustic_corrosive` | hazard |  | R |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
+| `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `orientation` | geometry |  | R |  | vertical \| horizontal Options: vertical, horizontal |
+| `diameter` | geometry | mm | R |  | internal |
+| `height` | geometry | mm | R |  | tangent to tangent / length |
+| `head_type` | geometry |  | D |  | torispherical \| elliptical \| conical \| flat \| dished Options: torispherical, elliptical, conical, flat, dished |
+| `bottom_type` | geometry |  | D |  | conical (angle) \| dished \| flat sloped Options: conical (angle), dished, flat sloped |
+| `support` | geometry |  | D |  | legs \| skirt \| lugs \| saddles Options: legs, skirt, lugs, saddles |
+| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex Options: AISI 316L, AISI 304, duplex |
+| `wall_thickness` | construction | mm | V |  |  |
+| `jacket` | construction |  | R |  | none \| dimple \| half pipe \| full jacket \| limpet coil Options: none, dimple, half pipe, full jacket, limpet coil |
+| `jacket_fluid` | construction |  | D |  | steam \| hot water \| cooling water Options: steam, hot water, cooling water |
+| `jacket_design_pressure` | construction | bar(g) | D |  |  |
+| `internals` | construction |  | D |  | baffles \| demister \| vortex breaker \| spray ball \| dip pipe \| heating coil Options: baffles, demister, vortex breaker, spray ball, dip pipe, heating coil |
+| `surface_finish_internal` | construction | Ra µm | D |  |  |
+| `surface_finish_external` | construction |  | D |  | 2B \| brushed \| bead blasted Options: 2B, brushed, bead blasted |
+| `manway` | construction |  | D |  | DN400 \| DN500 \| none Options: DN400, DN500, none |
+| `sight_glass` | construction |  | D |  | yes \| no Options: yes, no |
+| `design_code` | construction |  | D |  | PED cat. \| AD2000 \| ASME VIII \| good practice Options: PED cat., AD2000, ASME VIII, good practice |
+| `relief_device` | construction |  | D |  | PSV \| rupture disc \| vacuum breaker \| none Options: PSV, rupture disc, vacuum breaker, none |
+| `insulation` | insulation |  | R |  | none \| heat conservation \| cold conservation \| personnel protection \| traced and insulated Options: none, heat conservation, cold conservation, personnel protection, traced and insulated |
+| `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
+| `insulation_thickness` | insulation | mm | D |  |  |
+| `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+| `reactor_type` | reaction |  | R |  | batch \| semi-batch \| continuous \| bioreactor / fermenter Options: batch, semi-batch, continuous, bioreactor / fermenter |
+| `exothermic` | reaction |  | R |  | no \| yes (heat of reaction) Options: no, yes (heat of reaction) |
+| `heat_of_reaction` | reaction | kW | D |  | heat to remove (exothermic) or to give (endothermic) at the peak |
+| `residence_time` | reaction | min | D |  | continuous; batch: the cycle time |
+| `batch_size` | reaction | kg | D |  |  |
+| `lining` | construction |  | D |  | none \| glass-lined \| PTFE-lined \| rubber-lined Options: none, glass-lined, PTFE-lined, rubber-lined |
+
 ## SCL
 
 Weighing scale / load cells
@@ -1182,6 +1721,56 @@ Weighing scale / load cells
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
 | `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
+## SCR
+
+Screen / sieve
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `material` | fluid |  | R |  | the solid handled: powder, granules, flakes… |
+| `bulk_density` | fluid | kg/m3 | R | yes |  |
+| `particle_size` | fluid | mm | D |  | d50, or the range |
+| `flowability` | fluid |  | D |  | free flowing \| cohesive \| bridging Options: free flowing, cohesive, bridging |
+| `combustible_dust` | hazard |  | R |  | no \| yes (Kst, MIE) Options: no, yes (Kst, MIE) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `type` | process |  | R |  | vibrating \| rotary drum \| centrifugal sifter \| bar screen \| static Options: vibrating, rotary drum, centrifugal sifter, bar screen, static |
+| `capacity` | process | kg/h | R | yes |  |
+| `mesh` | process | mm | R |  | opening of each deck |
+| `decks` | process |  | D |  |  |
+| `power` | drive | kW | D |  | installed (the motor is an MO of its own) |
+| `speed` | drive | rpm | D |  |  |
+| `screen_material` | construction |  | D |  | AISI 304 \| AISI 316L \| nylon \| polyurethane Options: AISI 304, AISI 316L, nylon, polyurethane |
+| `atex_zone` | construction |  | R |  | none \| zone 2 / 22 \| zone 1 / 21 \| zone 0 / 20 Options: none, zone 2 / 22, zone 1 / 21, zone 0 / 20 |
+
+## SEP
+
+Separator
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `type` | process |  | R |  | gravity 2-phase \| gravity 3-phase \| coalescer \| oil-water \| scrubber \| knock-out \| demister \| electrostatic \| flotation \| clarifier \| thickener Options: gravity 2-phase, gravity 3-phase, coalescer, oil-water, scrubber, knock-out, demister, electrostatic, flotation, clarifier, thickener |
+| `flow` | process | kg/h | R | yes |  |
+| `operating_pressure` | process | bar(g) | R | yes |  |
+| `operating_temperature` | process | °C | R | yes |  |
+| `residence_time` | process | min | D |  |  |
+| `separation_efficiency` | process | % | D |  | or the cut size |
+| `orientation` | geometry |  | R |  | horizontal \| vertical Options: horizontal, vertical |
+| `diameter` | geometry | mm | R |  |  |
+| `length` | geometry | mm | R |  | tangent to tangent, or the basin |
+| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| carbon steel \| concrete \| GRP Options: AISI 316L, AISI 304, carbon steel, concrete, GRP |
+| `toxic` | hazard |  | R |  | no \| yes (which, limits) Options: no, yes (which, limits) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `caustic_corrosive` | hazard |  | R |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
+| `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `insulation` | insulation |  | D |  | none \| heat conservation \| cold conservation \| personnel protection \| traced and insulated Options: none, heat conservation, cold conservation, personnel protection, traced and insulated |
+| `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
+| `insulation_thickness` | insulation | mm | D |  |  |
+| `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
 
 ## SG
 
@@ -1208,6 +1797,43 @@ Sight glass (in-line flow indicator)
 | `protection_shield` | construction |  | D |  | yes \| no Options: yes, no |
 | `jacket` | construction |  | D |  | yes \| no — usually no on product lines Options: yes, no — most product lines |
 | `hygienic` | construction |  | D |  | EHEDG \| 3-A \| no Options: EHEDG, 3-A, no |
+
+## SIL
+
+Silo / hopper / bin
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `material` | fluid |  | R |  | the solid handled: powder, granules, flakes… |
+| `bulk_density` | fluid | kg/m3 | R | yes |  |
+| `particle_size` | fluid | mm | D |  | d50, or the range |
+| `flowability` | fluid |  | D |  | free flowing \| cohesive \| bridging Options: free flowing, cohesive, bridging |
+| `combustible_dust` | hazard |  | R |  | no \| yes (Kst, MIE) Options: no, yes (Kst, MIE) |
+| `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
+| `food_contact` | hazard |  | R |  | yes \| no Options: yes, no |
+| `type` | process |  | R |  | silo \| hopper \| bin Options: silo, hopper, bin |
+| `volume_total` | process | m3 | R |  |  |
+| `volume_working` | process | m3 | R |  |  |
+| `discharge_aid` | process |  | D |  | none \| vibrator \| fluidization \| mechanical Options: none, vibrator, fluidization, mechanical |
+| `diameter` | geometry | mm | R |  |  |
+| `height` | geometry | mm | R |  | cylinder |
+| `cone_angle` | geometry | ° | D |  | from the vertical |
+| `shell_material` | construction |  | R |  | AISI 304 \| AISI 316L \| carbon steel \| aluminium Options: AISI 304, AISI 316L, carbon steel, aluminium |
+| `explosion_protection` | construction |  | D |  | none \| venting panel \| suppression \| containment Options: none, venting panel, suppression, containment |
+| `atex_zone` | construction |  | R |  | none \| zone 2 / 22 \| zone 1 / 21 \| zone 0 / 20 Options: none, zone 2 / 22, zone 1 / 21, zone 0 / 20 |
+
+## SLN
+
+Silencer
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `flow` | process | kg/h | R |  |  |
+| `noise_reduction` | process | dB(A) | R |  |  |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
 
 ## SMP
 
@@ -1264,6 +1890,18 @@ Strainer / in-line protection
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
 
+## SSH
+
+Safety shower / eye wash
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `type` | process |  | R |  | shower and eye wash \| shower \| eye wash Options: shower and eye wash, shower, eye wash |
+| `water_flow` | process | L/min | D |  |  |
+| `tempered_water` | process |  | D |  | no \| yes Options: no, yes |
+| `freeze_protection` | process |  | D |  | none \| trace heated \| drain-down Options: none, trace heated, drain-down |
+| `standard` | construction |  | D |  | EN 15154 \| ANSI Z358.1 Options: EN 15154, ANSI Z358.1 |
+
 ## ST
 
 Speed transmitter / switch (SIC = loop)
@@ -1299,6 +1937,30 @@ Steam trap
 | `strainer_integrated` | construction |  | D |  | yes \| no Options: yes, no |
 | `check_valve_integrated` | construction |  | D |  | yes \| no Options: yes, no |
 | `monitoring` | construction |  | D |  | none \| sight glass \| sensor Options: none, sight glass, sensor |
+| `insulation` | insulation |  | D |  | none \| heat conservation \| cold conservation \| personnel protection \| traced and insulated Options: none, heat conservation, cold conservation, personnel protection, traced and insulated |
+| `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
+| `insulation_thickness` | insulation | mm | D |  |  |
+| `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
+
+## TCV
+
+Self-acting temperature regulator
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `type` | process |  | R |  | 2-way \| 3-way mixing \| 3-way diverting Options: 2-way, 3-way mixing, 3-way diverting |
+| `flow` | process | kg/h | R | yes |  |
+| `set_temperature` | process | °C | R |  |  |
+| `setting_range` | process | °C | D |  |  |
+| `inlet_pressure` | process | bar(g) | R | yes |  |
+| `kvs` | sizing | m3/h | D |  |  |
+| `capillary_length` | construction | m | D |  |  |
+| `sensor_location` | construction |  | D |  | tag or line where the bulb measures |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
 | `insulation` | insulation |  | D |  | none \| heat conservation \| cold conservation \| personnel protection \| traced and insulated Options: none, heat conservation, cold conservation, personnel protection, traced and insulated |
 | `insulation_material` | insulation |  | D |  | mineral wool \| glass wool \| calcium silicate \| PIR/PUR foam \| foam glass \| elastomeric foam \| aerogel Options: mineral wool, glass wool, calcium silicate, PIR/PUR foam, foam glass, elastomeric foam, aerogel |
 | `insulation_thickness` | insulation | mm | D |  |  |
@@ -1340,6 +2002,7 @@ Tank / vessel / separator
 |---|---|---|---|---|---|
 | `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
 | `phase` | fluid |  | R |  | liquid \| gas \| vapour \| two-phase \| slurry \| powder Options: liquid, gas, vapour, two-phase, slurry, powder |
+| `vessel_type` | process |  | D |  | storage \| buffer \| process \| receiver \| deaerator Options: storage, buffer, process, receiver, deaerator |
 | `volume_total` | process | m3 | R |  |  |
 | `volume_working` | process | m3 | R |  |  |
 | `density` | process | kg/m3 | D | yes |  |
@@ -1374,6 +2037,21 @@ Tank / vessel / separator
 | `insulation_thickness` | insulation | mm | D |  |  |
 | `insulation_cladding` | insulation |  | D |  | cover material: aluminium sheet \| stainless steel sheet \| galvanized steel sheet \| PVC jacket \| none Options: aluminium sheet, stainless steel sheet, galvanized steel sheet, PVC jacket, none |
 
+## TOX
+
+Thermal oxidizer / incinerator
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `type` | process |  | R |  | direct fired \| regenerative (RTO) \| recuperative \| catalytic Options: direct fired, regenerative (RTO), recuperative, catalytic |
+| `gas_flow` | process | Nm3/h | R | yes |  |
+| `operating_temperature` | process | °C | R |  |  |
+| `residence_time` | process | s | D |  |  |
+| `destruction_efficiency` | process | % | D |  |  |
+| `fuel` | process |  | D |  | natural gas \| oil \| biogas Options: natural gas, oil, biogas |
+| `toxic` | hazard |  | R |  | no \| yes (which, limits) Options: no, yes (which, limits) |
+| `flammable` | hazard |  | R |  | no \| yes (flash point) Options: no, yes (flash point) |
+
 ## TT
 
 Temperature transmitter (TE sensor only shares this list)
@@ -1403,6 +2081,21 @@ Also used by: `TE`, `TS`.
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
 | `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
+
+## TUR
+
+Turbine
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `type` | process |  | R |  | steam \| gas \| expander Options: steam, gas, expander |
+| `power` | process | kW | R |  |  |
+| `speed` | process | rpm | D |  |  |
+| `inlet_pressure` | process | bar(g) | R |  |  |
+| `inlet_temperature` | process | °C | R |  |  |
+| `outlet_pressure` | process | bar(g) | R |  |  |
+| `flow` | process | kg/h | R | yes |  |
+| `noise_max` | requirements | dB(A) | D |  | at 1 m — anything that can make noise |
 
 ## TV
 
@@ -1458,6 +2151,33 @@ Also used by: `PV`, `LV`, `FV`.
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
 | `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
 
+## UVU
+
+UV unit
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `type` | process |  | R |  | low pressure \| medium pressure Options: low pressure, medium pressure |
+| `flow` | process | m3/h | R | yes |  |
+| `dose` | process |  | R |  | mJ/cm2 (UV dose) |
+| `transmittance` | process | % | D |  | UVT of the fluid |
+| `power` | electrical | kW | D |  |  |
+
+## VB
+
+Vacuum breaker
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `fluid` | fluid |  | R |  | product, water, steam, CIP solution… |
+| `protected_equipment` | process |  | R |  | tag of the tank or the line |
+| `set_vacuum` | process | mbar(g) | R |  | negative |
+| `air_flow` | process | Nm3/h | R |  |  |
+| `size` | construction | DN | R |  |  |
+| `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
+| `body_material` | construction |  | R |  |  |
+
 ## VSD
 
 Variable speed drive
@@ -1477,6 +2197,27 @@ Variable speed drive
 | `ambient_temperature` | requirements | °C | R | yes | ambient temperature at the installation point: min / max (design = max for derating) |
 | `mounting` | construction |  | R |  | in cabinet \| wall \| on motor Options: in cabinet, wall, on motor |
 | `protection_class` | construction |  | D |  | IP20 \| IP54 \| IP66 Options: IP20, IP54, IP66 |
+
+## VT
+
+Vibration transmitter / element / switch
+
+Also used by: `VE`, `VS`.
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `monitored_item` | measurement |  | R |  | tag of the machine |
+| `measured` | measurement |  | R |  | velocity \| acceleration \| displacement Options: velocity, acceleration, displacement |
+| `range_max` | measurement |  | R |  | with unit: mm/s, g, µm |
+| `frequency_range` | measurement | Hz | D |  |  |
+| `mounting` | measurement |  | D |  | stud \| magnet \| adhesive \| proximity probe Options: stud, magnet, adhesive, proximity probe |
+| `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
+| `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
+| `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
+| `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
+| `io_channel` | signal |  | D |  | the channel before the signal is connected in the control model, e.g. AI-03 |
 
 ## WT
 
@@ -1607,4 +2348,20 @@ Added to the keys of `ZT`.
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
 | `switch_function` | measurement |  | R |  | what the switch detects: open \| closed (the trip value is an alarm or a threshold) Options: open, closed |
+
+## VS (extra keys)
+
+Added to the keys of `VT`.
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `switch_function` | measurement |  | R |  | what the switch detects: high \| high-high \| low \| low-low (the trip value is an alarm or a threshold) Options: high, high-high, low, low-low |
+
+## BS (extra keys)
+
+Added to the keys of `BE`.
+
+| Key | Group | Unit | Level | Range | Help / options |
+|---|---|---|---|---|---|
+| `switch_function` | measurement |  | R |  | what the switch detects: flame on \| flame failure Options: flame on, flame failure |
 

@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "boiler": boiler (steam generator): horizontal shell with the furnace tube, the stack at the back.
+     Drawn from ISO 10628-2 (heat transfer, boilers and furnaces).
+     Units: px of the symbol (100 x 70, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="boiler" w="100" h="70" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="78" y="0" w="10" h="10"/><fillstroke/>
+    <path><move x="12" y="10"/><line x="88" y="10"/><arc rx="12" ry="25" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="88" y="60"/><line x="12" y="60"/><arc rx="12" ry="25" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="12" y="10"/><close/></path><fillstroke/>
+    <rect x="12" y="30" w="60" h="12"/><stroke/>
+    <path><move x="18" y="36"/><quad x1="30" y1="30" x2="40" y2="36"/><quad x1="30" y1="42" x2="18" y2="36"/></path><stroke/>
+  </foreground>
+</shape>

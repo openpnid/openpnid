@@ -19,6 +19,7 @@ import json
 from pathlib import Path
 
 from ..i18n import _, ct
+from ..balance_values import set_consumption_case, set_stream_case
 
 E = html.escape
 VALUE_SOURCES = ("calc", "BOD", "assumption")
@@ -224,12 +225,14 @@ class BalancePage:
 
     # ------------------------------------------------------------------ save
     def apply(self, form: dict) -> list[str]:
-        """Write the form of ONE case into the file data (other cases untouched). Returns errors."""
+        """Write the form of ONE case into the file data (other cases untouched). Returns errors. 0.15.134: the values go through
+        balance_values (the one door, also for the operations to come); here only what the form says — markers, row sources."""
         case = form.get("case", "")
         errors = []
         if case not in self.cases:
             return [_("unknown case '{case}'").format(case=case)]
-        streams = self.data.setdefault("streams", {})
+        self.data.setdefault("streams", {})
+        self.data.setdefault("consumptions", {})
         for s in self.streams:
             num = s["number"]
             src = form.get(f"src.{num}", "calc")
@@ -240,29 +243,16 @@ class BalancePage:
                 name = f"v.{num}.{p['code']}"
                 v, own = _num_src(form.get(name, ""))
                 if v is not None:
-                    vals[p["code"]] = _pack(v, _source_for(form, name, v, src, own if own in VALUE_SOURCES else None))
+                    vals[p["code"]] = (v, _source_for(form, name, v, src, own if own in VALUE_SOURCES else None))
             xsrc = form.get(f"xsrc.{num}", "calc")
             if xsrc not in VALUE_SOURCES:
                 xsrc = "calc"
             comp = {}
             for c in self.subs:
                 v, own = _num_src(form.get(f"x.{num}.{c}", ""))
-                if v is None:
-                    continue
-                if not isinstance(v, (int, float)) or not 0 <= v <= 1:
-                    errors.append(_("stream {number}: fraction of {substance} must be a number between 0 and 1").format(number=num, substance=c))
-                    continue
-                comp[c] = _pack(v, _source_for(form, f"x.{num}.{c}", v, xsrc, own if own in VALUE_SOURCES else None))
-            if comp:
-                vals["composition"] = comp
-            entry = streams.setdefault(num, {})
-            if vals:
-                entry[case] = vals
-            else:
-                entry.pop(case, None)
-            if not entry:
-                streams.pop(num, None)
-        cons = self.data.setdefault("consumptions", {})
+                if v is not None:
+                    comp[c] = (v, _source_for(form, f"x.{num}.{c}", v, xsrc, own if own in VALUE_SOURCES else None))
+            errors += set_stream_case(self.data, num, case, vals, comp)
         for e in self.equipment:
             eid = str(e["equipment_id"])
             src = form.get(f"usrc.{eid}", "calc")
@@ -271,17 +261,7 @@ class BalancePage:
             vals = {}
             for u in self.utilities:
                 v, own = _num_src(form.get(f"u.{eid}.{u['code']}", ""))
-                if v is None:
-                    continue
-                if not isinstance(v, (int, float)):
-                    errors.append(_("equipment #{id}: consumption of {utility} must be a number").format(id=eid, utility=u["code"]))
-                    continue
-                vals[u["code"]] = _pack(v, _source_for(form, f"u.{eid}.{u['code']}", v, src, own))
-            entry = cons.setdefault(eid, {})
-            if vals:
-                entry[case] = vals
-            else:
-                entry.pop(case, None)
-            if not entry:
-                cons.pop(eid, None)
+                if v is not None:
+                    vals[u["code"]] = (v, _source_for(form, f"u.{eid}.{u['code']}", v, src, own))
+            errors += set_consumption_case(self.data, eid, case, vals)
         return errors

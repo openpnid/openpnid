@@ -41,6 +41,7 @@
     python3 -m openpnid projects               known projects (registry ~/.config/openpnid/projects.json)
     python3 -m openpnid save-as FOLDER [--code C] [--name N]  copy of this project, own database and history (0.15.74)
     python3 -m openpnid dexpi [--plant]        DEXPI P&IDs, Proteus XML (0.12.1): 03_schematics/dexpi/<drawing number>.dexpi.xml
+    python3 -m openpnid dexpi --format 2.0     DEXPI 2.0.1 XML (0.15.135): 03_schematics/dexpi/<drawing number>.dexpi2.xml
     python3 -m openpnid rfq --tag T… [--no-pdf]  RFQ package per group (0.11.12): 05_procurement/rfq/<code>-RFQ-<tag>/
     python3 -m openpnid nozzles [--ods] [--tag T…] nozzle list (0.11.12): 04_lists/nozzle_list/<code>-NL-001.ods
     python3 -m openpnid tieins [--ods]             tie-in list (0.15.40): 04_lists/tie_ins/<code>-TI-001.ods
@@ -277,6 +278,7 @@ def main():
     rq.add_argument("--no-pdf", action="store_true", help=_("do not call LibreOffice for the PDF"))
     dx = sub.add_parser("dexpi", help=_("DEXPI P&IDs (Proteus XML 4.1, DEXPI 1.3) — one file per P&ID sheet in 03_schematics/dexpi; --plant: one file"))
     dx.add_argument("--plant", action="store_true", help=_("the whole plant in one file (no positions)"))
+    dx.add_argument("--format", choices=("1.3", "2.0"), default="1.3", help=_("1.3: Proteus XML 4.1 (<sheet>.dexpi.xml); 2.0: DEXPI 2.0.1 XML (<sheet>.dexpi2.xml)"))
     dx.add_argument("--import", dest="import_file", metavar="FILE", help=_("read a DEXPI file (1.3 Proteus or 2.0.1) and propose its objects for the model files"))
     dx.add_argument("--apply", action="store_true", help=_("with --import: write the proposal into the model files (as a new unit / equipment)"))
     dx.add_argument("--unit", help=_("with --import --apply: the unit (cell + unit, e.g. 30050) that receives the imported equipment"))
@@ -325,6 +327,10 @@ def main():
                     help=_("another host name the browser may use for the dashboard (a reverse proxy with HTTPS); repeatable, NAME or NAME:PORT"))
     wb.add_argument("--network-without-login", dest="network_without_login", action="store_true",
                     help=_("serve an address that is not loopback without --auth (a network you trust only)"))
+    up_ = sub.add_parser("update", help=_("check for a newer version of OpenPnID on GitHub; --apply updates, --back returns to the version of before"))
+    up_.add_argument("--apply", action="store_true", help=_("update to the newest release (git pull for a clone; the release archive, checked, for an unpacked folder)"))
+    up_.add_argument("--back", action="store_true", help=_("return to the version kept by the last update"))
+    up_.add_argument("--choice", choices=["ask", "at_start", "never"], help=_("what the dashboard does at every start on this computer (config.json update_check)"))
     pw = sub.add_parser("passwd", help=_("set the dashboard password of a user (team model code) for web --auth"))
     pw.add_argument("user", nargs="?", help=_("user code (as in the team model)"))
     pw.add_argument("--admin", action="store_true", help=_("may open, create and forget projects on the chooser"))
@@ -420,6 +426,36 @@ def main():
             print(f"{r['code']:<12} {r['schema'] or '-':<7} {r['path']}  {r['name']}{flag}" + (f"  ({r['project_code']})" if r["code"] != r["project_code"] else ""))
         return
 
+    if a.cmd == "update":                         # 0.15.127 (point 83): asked, never automatic
+        from . import updates as up
+        if a.choice:
+            up.set_choice(a.choice)
+            print(_("Updates on this computer: {choice}").format(choice=up.choice_label(a.choice)))
+            return
+        try:
+            if a.back:
+                r = up.go_back()
+                print(r["message"])
+                print(_("Start the dashboard again (openpnid web) to use it."))
+                return
+            res = up.check()
+            if not res["newer"]:
+                print(_("OpenPnID is up to date ({v}).").format(v=res["current"]) + " " + _("The latest release is {v}.").format(v=res["latest"]))
+                return
+            print(_("Version {v} is out").format(v=res["latest"]) + f" — {res['url']}")
+            if res["notes"]:
+                print(res["notes"])
+            if not a.apply:
+                print(_("Update with  openpnid update --apply"))
+                return
+            r = up.apply(res)
+            print(r["message"])
+            if r.get("output", "").strip():
+                print(r["output"].strip())
+            print(_("Start the dashboard again (openpnid web) to use it."))
+        except up.UpdateError as e:
+            sys.exit(_("ERROR: {message}").format(message=e))
+        return
     if a.cmd == "web":
         from .webui.server import serve
         try:
@@ -607,7 +643,11 @@ def main():
                 print("  " + _("warn: {msg}").format(msg=n))
     elif a.cmd == "dexpi" and not a.import_file:          # 0.12.1
         from . import dexpi
-        ex = dexpi.DexpiExporter(db)
+        if a.format == "2.0":                             # 0.15.135: DEXPI 2.0.1, beside the 1.3 files
+            from . import dexpi2_export as dexpi
+            ex = dexpi.Dexpi2Exporter(db)
+        else:
+            ex = dexpi.DexpiExporter(db)
         folder = db.root / db.config["paths"].get("dexpi", "03_schematics/dexpi")
         files = ex.write(folder, plant=a.plant)
         from xml.etree import ElementTree as ET
@@ -1017,6 +1057,9 @@ def main():
             print("  " + m_)
         if r.placed_near:                                                                # 0.15.30 (point 18)
             print("  " + _("{n} new object(s) placed where they belong: on their line, next to what carries them, out of the nozzle they are connected to").format(n=r.placed_near))
+        if r.inline_moved:                                                               # 0.15.120: drawn inside their line
+            print("  " + _("{n} in-line object(s) drawn on the sheet of their line, inside the line (their equipment is on another sheet; "
+                           "equipment and tag unchanged): {list}").format(n=len(r.inline_moved), list=", ".join(r.inline_moved)))
         if r.parked_tags:
             print("  " + _("warn: {message}").format(message=_("{n} object(s) in the parking of the sheet, their lines not drawn: move them where they belong, then Generate — {tags}")
                                                              .format(n=len(r.parked_tags), tags=", ".join(r.parked_tags))))
@@ -1186,7 +1229,7 @@ def main():
 
 
 def run():
-    """Entry point of the `openpnid` command (pyproject) and of `python3 -m openpnid` / `python3 -m p15chain`."""
+    """Entry point of the `openpnid` command (pyproject) and of `python3 -m openpnid`."""
     from .project import migrate_user_dirs
     for m in migrate_user_dirs():                                            # 0.12.0: p15chain user folders -> openpnid
         print(_("User folder copied for OpenPnID: {move}").format(move=m), file=sys.stderr)

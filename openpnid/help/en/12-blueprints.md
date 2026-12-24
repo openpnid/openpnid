@@ -125,6 +125,8 @@ The order matters and the import says it: `Next: add equipment rows with "typica
 
 Every attribute that came with the blueprint is `proposed`, with the source `blueprint`. **Check** gives one warning per item: `30020LS001: 1 proposed attribute(s) not validated: switch_function`. The status `confirmed` is set only by you, in the attribute table of the item ([Attribute status](help:concepts#attribute-status)).
 
+**AI:** an assistant reads the library (`blueprints`, `blueprint_show`), imports a blueprint (`blueprint_import`: as a typical, as an equipment, or into one — the attributes arrive *proposed*), makes a typical of a plain equipment (`typical_from_equipment`) and exports into the library (`blueprint_export`: the library is shared between projects, so its export waits for your approval on the page Requests).
+
 ## Compare and update
 
 A typical that came from a blueprint (or that has a blueprint of the same code in the library) has a **Compare with the library** button on the Blueprints page. The page it opens lists the differences, object by object: objects only in one side, fields (`class`, `name`, `behaviour`, `pv`, `outputs`…), attribute **values** (statuses are ignored: a confirmed value equal to the blueprint's is no difference), components and their attributes, ports, control rows and lines. The header shows the version and hash imported and the blueprint's current hash. On the command line: `openpnid blueprint diff TYPICAL [BLUEPRINT]`.

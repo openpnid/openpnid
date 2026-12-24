@@ -38,6 +38,10 @@ openpnid/
 ├── piping_order.py         # 0.15.23: the order along a line (inline + taps as one sequence, ↑ ↓)
 ├── port_rules.py           # 0.15.79: the process rules of the ports of a typical (nozzle_each, 0.15.86 header with a tee per instance): plan, sync, run_sync
 ├── role_catalog.py         # 0.15.89: the component catalog on three levels (standard, the user's library, the project): load, origins, write_level
+├── balance_values.py       # 0.15.134: the values of the recorded balance written into balance_model.json (one case of a stream / an equipment) — the page Balance and the operations to come
+├── reliability.py          # 0.15.142: reliability data PREPARED, not used (reliability.json: failure modes, defaults by class with their source — empty; overrides with source and reason; basic events of a structured logic)
+├── check_codes.json        # 0.16.5 (D11): the stable codes of the findings of the Check, area.what → template (gen/make_check_codes.py; ops.read.code_of)
+├── model_schemas.py        # 0.15.134: JSON Schema of the model files from webui/forms.json (docs/schemas, gen/make_model_schemas.py; not applied at the Load) and a small checker
 ├── design_rules.py         # point 71: the design rules of the review (design_rules.json, indexed by class) on three levels like the roles: load, fields by level, write_level
 ├── calc_formula.py         # 0.15.26: the formula of a CALC, spreadsheet notation: parser (no eval), evaluate, check
 ├── i18n.py                 # translations: _() program texts (UI language), for_lang() document language, ct() catalog texts
@@ -51,6 +55,7 @@ openpnid/
 ├── blueprint.py            # typicals <-> library blueprints (.p15bp), typicalize
 ├── dexpi.py                # 0.12.1: DEXPI export (Proteus XML 4.1.1, DEXPI 1.3), check(); dexpi_map.json = class mapping
 ├── dexpi_import.py         # 0.12.2: DEXPI import — read() proposal, apply() to the model files, connect_lines()
+├── dexpi2_export.py        # 0.15.135: DEXPI 2.0.1 export (Dexpi2Exporter on the items of dexpi.py), check(); dexpi2_import.py reads 2.0.1
 ├── odt_export.py           # 0.11.12: .odt writer (datasheets with letterhead), to_pdf() with LibreOffice
 ├── rfq.py                  # 0.11.12: RFQ package per group
 ├── pid/                    # P&ID: pid_drawio.py renderer, sheets.py sheets of the P&ID (formats, blocks, parts of the typicals), sheet.py frame and title block, extras.py legend / line list / layouts, drawn.py lines drawn by hand; autolayout.py (0.15.83) the layered layout from the topology, reposition.py Reposition of a sheet;
@@ -381,6 +386,12 @@ for something the caller got wrong: it returns `{ok, changes, data, …}` or `{o
   `--check` in the delivery checks).
 - `removal.py`, `connections.py`, `guided.py`, `duplicate.py`, `join.py` (0.15.15: a valve between two lines): what the operations do to the model dicts — the same modules
   the dashboard uses (they lived in `webui/` up to 0.13; `webui/<name>.py` still imports them).
+- `control.py` (0.15.134): `ctrl_upsert` — one row of the control model written by its key (keys and fields from `webui/forms.json`), the
+  way the operations of the control model will write; `duplicate.py` also has `same_as_ctrl_rows` and `move_item` (an object to
+  another equipment with its drivers and mounted objects; in another unit the Load gives them new tags, 0.15.140) — operations in `structure.py`
+  (0.16.2: `item_move`, `equipment_split`, `drives_set`); `piping_ops.py` (0.16.1: `line_set`, `line_values_set`, `nozzle_attrs_set`);
+  `balance_ops.py` (0.16.3: `stream_set`, `utility_add`, `substances_add`, `balance_set`, `consumption_set`); `blueprint_ops.py` (0.16.4:
+  `blueprints`, `blueprint_show`, `blueprint_import`, `blueprint_export`, `typical_from_equipment` — over blueprint.py, files copied first).
 - `requests.py`: what an AI asked and a person approves. `Actor.restricted` (an AI not yet approved) is what the limits test.
 - Rules: an operation is a whole action of the user, not a field; kind `destructive` for whatever removes; error codes are
   stable, sentences go through `_()`; nothing in `ops/` imports the HTTP server.
@@ -412,3 +423,65 @@ for something the caller got wrong: it returns `{ok, changes, data, …}` or `{o
   The operations `ops/setup.py` (`units_add`, `cases_add`, `states_add`, `piping_setup`, `users_add`) stay for the command
   line and an AI.
   `create_project()` writes `virgil.open = true`; `GET /` redirects to `/virgil` once.
+
+## Plugins (0.15.124)
+
+`openpnid/plugins.py` — the one door: entry point group `openpnid.plugins` (and `OPENPNID_PLUGINS=module:attr,…` for development and
+the tests). `discover()` loads each, checks its `MANIFEST` (`check_manifest`: name, `plugin_api` ≤ `PLUGIN_API` = 1, `core_min` /
+`core_max`, `rights` among `RIGHTS`, `policy` reserved, never `classes`, an offer needs its right) and keeps the reason of a refusal;
+nothing raises. Installed ≠ active: `config.json › plugins` of the user (`set_active`, Settings › Plugins, `openpnid plugins
+enable|disable`). `offered(what)` gives the object an active plugin offers for an extension point — `phase_policy.get()` and
+`parts_costing.get()` ask it after their own entry point groups. `Context(root, plugin)` = `read()` (read operations, right `read`) and
+`run()` (operations, right `propose`) as `plugin:<name>`; `ops.core.Actor.is_ai` is true for `plugin:` too, so every limit of an AI
+applies (the same checks). The Check: `ops.read.plugin_warnings`. Tests: `tests/test_plugins.py` with the fake ones of
+`tests/fake_plugins.py`. Step 2 (0.15.125): offers `operations` (`plugins.operations()` → `Op` named `<plugin>.<name>`, kind
+read only, the function gets the `Context`; `core.run` finds them by the dot, `describe_ops(with_plugins=True)` for `openpnid ops` and
+MCP, the guide stays the core's), `checks` (`check_findings` → warnings `[<plugin>] …` in `plugin_warnings`), `help` (`help_dirs`
+→ `webui.help.chapters`); 0.15.126: `review_rules` (`design_rules._plugin_rules`: ids `<plugin>.…`, level `plugin:<name>` between the
+standard and the library, never a core id); 0.15.129: `pages` (`plugins.pages()` / `render_page()`, routes `/plugin/<name>/<path>` in
+`webui/plugin_pages.py`, a link per plugin in `App.page`'s menu; a page reads, its failure shown in its place) and `exports` (rights
+`extend` + `data`: `run_export()` gives `fn(context, folder)` the folder `plugins/<name>/` of the project — `Context.folder` — refuses a
+name outside it, lists the files written or changed and writes an audit line; `POST /plugin/<name>/export`, `openpnid plugins export`).
+The corporate package is also found through `openpnid.plugins` (its own groups are still read first).
+The core never imports a plugin by name.
+
+## The menu File (0.15.131)
+
+`webui/file_menu.py`: `menu(code)` (a `<details>` at the left of the header of `App.page` and of the chooser: New project…, Open
+project…, Recent projects from the registry, Create a fork… → `/save-as`, Close project → `POST /close-project`), `panel()` and
+`listing()` (the folders drawn by OpenPnID — the browser's picker gives no path — hidden ones left out, `project.json` marked, roots =
+home and the drives of Windows), `new_folder()`. Global routes `/folders` (an administrator with `--auth`), `/folders/new`,
+`/close-project` (`prj.unmark_open`, the App forgotten). `save_as_form(..., parent=)` proposes `<parent>/<folder>_fork`. Operations
+`ops/projects.py`: `project_fork` (the engine of `project_copy.save_as`), `project_open` (read), `project_close`. Tests:
+`tests/test_file_menu.py`.
+
+## Proposal of a new class (0.15.130)
+
+`openpnid/class_proposal.py`: `SECTIONS` (the eight boxes and what each asks), `catalog()` (codes, instruments, family from
+`class_tree`, DEXPI class, the values of the attributes `…type`), `closest()` (same words / a type / family / DEXPI), `build()` (flat
+values → the file, `openpnid_class_proposal: 1`; attribute lines `key; unit; a/b; required; default=…; safety`, nozzle lines
+`role; dir; count; description`), `problems()` (errors stop, warnings go into the file), `write()` (`00_management/class_proposals/`,
+never over a file). Page `webui/class_proposal_page.py` (`/propose-class`, `/propose-class/file`), operations `ops/classes.py`
+(`class_closest` read, `class_propose` write — in `assistant.NOT_PROPOSED`: it touches nothing of the project). The draft for the
+maintainers: `gen/class_proposal.py FILE --code XXX` (the code is theirs). Issue template `.github/ISSUE_TEMPLATE/new_class.yml`.
+Tests: `tests/test_class_proposal.py`.
+
+## Updates (0.15.127)
+
+`openpnid/updates.py` — asked, never automatic. `choice()` / `set_choice()`: `config.json › update_check` = `ask` (default) |
+`at_start` | `never`. `State` (one per process, `STATE`): `start()` is called by `webui.server.serve()` — the question (`asking`),
+one check in a thread (`at_start`) or nothing. `check(fetch)` reads `RELEASES_API` (the latest release of `openpnid/openpnid`;
+`OPENPNID_UPDATE_URL` changes it) with `fetch_json` (User-Agent only). `install_kind()`: `clone` (git pull --ff-only), `folder`
+(the `.zip` asset of the release, SHA-256 from the asset `digest` or a `SHA256SUMS` asset, unpacked, version checked, copied over
+with `_copy_over`), `package` (refused with what to do). `apply()` / `go_back()` keep `<user data>/updates/previous.json` and the copy
+`previous-<version>/`; `pip install -e` only when `pyproject.toml` changed. `restart_process()`: `os.execv` of the same command, or
+exit code 3 when `OPENPNID_LAUNCHER=bat` (`start-windows.bat` loops on it). Dashboard: `webui/updates_page.py` (`banner()` on every
+page and on the chooser, page `/updates`, `restarting_page`), routes `/updates/answer|check|apply|back` in
+`Handler._post_updates` (Update and Back: an administrator with `--auth`), `Handler.restarter` replaceable in the tests. Projects:
+`backup_before_upgrade()` called by `ProjectDB.create()` before a migration of an existing database — SQLite backup + `project.json`
++ model files in `<user data>/backups/<code>/<date>_schema_<old>/`. Command `openpnid update [--apply | --back | --choice C]`.
+Tests: `tests/test_updates.py` (a GitHub of their own: no network).
+0.15.128: `note_version_seen()` (`config.json › seen_version`) → `State.updated_from`, the line *OpenPnID was updated from … to …*
+and *What is new since …* on `/updates` (`updates_page.notes_between`, from the changelog for the user: `CHANGELOG.md` of the public
+repository). In the development repository every entry of the technical changelog carries a block `User:` from which that file is
+written.

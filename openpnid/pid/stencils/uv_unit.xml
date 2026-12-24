@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "uv_unit": UV unit: the chamber with the lamp.
+     Drawn from ISO 10628-2 (apparatus).
+     Units: px of the symbol (50 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="uv_unit" w="50" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="50" h="24"/><fillstroke/>
+    <rect x="10" y="9" w="30" h="6"/><stroke/>
+    <path><move x="15" y="3"/><line x="15" y="7"/><move x="25" y="3"/><line x="25" y="7"/><move x="35" y="3"/><line x="35" y="7"/><move x="15" y="17"/><line x="15" y="21"/><move x="25" y="17"/><line x="25" y="21"/><move x="35" y="17"/><line x="35" y="21"/></path><stroke/>
+  </foreground>
+</shape>

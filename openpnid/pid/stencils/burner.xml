@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "burner": burner: the body with fuel and air, the flame ahead of it.
+     Drawn from ISO 10628-2 (heat transfer, boilers and furnaces).
+     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="burner" w="30" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="9" w="14" h="12"/><fillstroke/>
+    <path><move x="14" y="9"/><quad x1="24" y1="9" x2="30" y2="15"/><quad x1="24" y1="21" x2="14" y2="21"/></path><stroke/>
+    <path><move x="14" y="12"/><quad x1="20" y1="13" x2="23" y2="15"/><quad x1="20" y1="17" x2="14" y2="18"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,13 @@
+<!-- OpenPnID symbol "filter_baghouse": bag house (dust filter): the casing with the bags, the hopper of the dust below.
+     Drawn from ISO 10628-2 (filters).
+     Units: px of the symbol (50 x 70, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="filter_baghouse" w="50" h="70" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="50" y="0"/><line x="50" y="45"/><line x="30" y="65"/><line x="20" y="65"/><line x="0" y="45"/><close/></path><fillstroke/>
+    <path><move x="0" y="8"/><line x="50" y="8"/><move x="20" y="65"/><line x="20" y="70"/><move x="30" y="65"/><line x="30" y="70"/><move x="20" y="70"/><line x="30" y="70"/></path><stroke/>
+    <rect x="8" y="8" w="4" h="30"/><stroke/>
+    <rect x="18" y="8" w="4" h="30"/><stroke/>
+    <rect x="28" y="8" w="4" h="30"/><stroke/>
+    <rect x="38" y="8" w="4" h="30"/><stroke/>
+  </foreground>
+</shape>

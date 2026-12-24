@@ -1,0 +1,144 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openpnid.org/schemas/balance_model.schema.json",
+  "title": "OpenPnID — Balance model (balance_model.json)",
+  "description": "Made from the forms of the dashboard (webui/forms.json). Not applied at the Load: it describes the file; the Load validates it. Fields not listed are allowed (some are written by the Load).",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string"
+    },
+    "_meta": {
+      "type": "object",
+      "description": "version and history of the dashboard's saves"
+    },
+    "cases": {
+      "type": "array",
+      "description": "Operating cases",
+      "items": {
+        "type": "object",
+        "description": "Operating cases — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "e.g. DES"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name"
+        ]
+      }
+    },
+    "properties": {
+      "type": "array",
+      "description": "Project stream properties (additions / uom overrides of the base catalog)",
+      "items": {
+        "type": "object",
+        "description": "Project stream properties (additions / uom overrides of the base catalog) — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "lowercase, e.g. dry_matter; a base catalog code overrides its uom"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "uom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "one uom per property: every value of this property is in it"
+          },
+          "sort": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code"
+        ]
+      }
+    },
+    "substances": {
+      "type": "array",
+      "description": "Substances (components of the streams, mass fractions)",
+      "items": {
+        "type": "object",
+        "description": "Substances (components of the streams, mass fractions) — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "e.g. WATER, SOLIDS"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "sort": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code"
+        ]
+      }
+    },
+    "streams": {
+      "type": "object",
+      "description": "values of the PFD streams: {number: {CASE: {property: value | [value, source], composition: {substance: fraction | [fraction, source]}}}} — sources BOD, calc (default), assumption",
+      "additionalProperties": {
+        "type": "object"
+      }
+    },
+    "consumptions": {
+      "type": "object",
+      "description": "utility consumptions: {equipment id: {CASE: {UTILITY: value | [value, source]}}} — sources BOD, calc (default), assumption, vendor",
+      "additionalProperties": {
+        "type": "object"
+      }
+    }
+  },
+  "additionalProperties": true
+}

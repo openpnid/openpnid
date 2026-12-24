@@ -612,18 +612,15 @@ class Models:
             return [(str(e["id"]), f"#{e['id']} — {e.get('name', '')} ({e.get('unit', '')})")
                     for e in self.files["pfd"].data.get("equipment", []) if e.get("id") is not None]
         if src.startswith("tags"):          # tags[:flag] — tagged items from the DATABASE (load the PFD first) + TYPICAL.role entries
+            from ..ops.read import control_targets          # 0.15.134: the rule lives there (the operations use it too)
             flag = src.split(":", 1)[1] if ":" in src else None
-            flag = flag if flag in ("has_setpoint", "has_alarm", "has_threshold", "is_controller", "can_be_pv", "can_be_output", "can_be_interlocked") else None
-            roles = []
-            for r in self.db.rows("SELECT typical, role, class_code, behaviour, name FROM v_typical ORDER BY typical, sort"):
-                beh = r["behaviour"] or self.db.default_behaviour(r["class_code"])
-                if flag and not self.db.scalar(f"SELECT {flag} FROM behaviour WHERE code = ?", (beh,)):
-                    continue
-                roles.append((f"{r['typical']}.{r['role']}", _("{role} — {name} (every instance)").format(role=f"{r['typical']}.{r['role']}", name=r["name"])))
-            where = ("WHERE e.typical_code IS NULL" + (f" AND b.{flag} = 1" if flag else ""))   # instance objects: only through TYPICAL.role
-            tags = [(r["tag15p"], f"{r['tag15p']} — {r['name']} ({r['equipment']})")
-                    for r in self.db.rows(f"SELECT b.tag15p, b.name, b.equipment FROM v_behaviour b JOIN equipment e ON e.id = b.equipment_id {where} ORDER BY b.tag15p")]
-            return roles + tags
+            out = []
+            for r in control_targets(self.db, flag):
+                if r["typical"]:
+                    out.append((r["target"], _("{role} — {name} (every instance)").format(role=r["target"], name=r["name"])))
+                else:
+                    out.append((r["target"], f"{r['target']} — {r['name']} ({r['equipment']})"))
+            return out
         if src == "catalog:deliverables":
             from ..gantt_export import PDP_DIR
             t = json.loads((PDP_DIR / "pdp_template.json").read_text(encoding="utf-8"))

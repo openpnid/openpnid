@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "separator_gravity": gravity separator: horizontal drum with the inlet diverter and the weir.
+     Drawn from ISO 10628-2 (separators).
+     Units: px of the symbol (100 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="separator_gravity" w="100" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="12" y="5"/><line x="88" y="5"/><arc rx="12" ry="20" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="88" y="45"/><line x="12" y="45"/><arc rx="12" ry="20" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="12" y="5"/><close/></path><fillstroke/>
+    <path><move x="70" y="45"/><line x="70" y="24"/><move x="18" y="14"/><line x="18" y="32"/></path><stroke/>
+  </foreground>
+</shape>

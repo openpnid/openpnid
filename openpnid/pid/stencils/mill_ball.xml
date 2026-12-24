@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "mill_ball": ball mill: rotating drum with the grinding balls.
+     Drawn from ISO 10628-2 (machines).
+     Units: px of the symbol (70 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="mill_ball" w="70" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="10" y="0"/><line x="60" y="0"/><arc rx="10" ry="20" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="60" y="40"/><line x="10" y="40"/><arc rx="10" ry="20" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="10" y="0"/><close/></path><fillstroke/>
+    <ellipse x="18" y="22" w="8" h="8"/><stroke/>
+    <ellipse x="28" y="26" w="8" h="8"/><stroke/>
+    <ellipse x="38" y="22" w="8" h="8"/><stroke/>
+    <ellipse x="46" y="27" w="8" h="8"/><stroke/>
+  </foreground>
+</shape>

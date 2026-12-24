@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "separator_scrubber": scrubber: vertical vessel with the spray of the washing liquid above a packed bed.
+     Drawn from ISO 10628-2 (separators).
+     Units: px of the symbol (50 x 120, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="separator_scrubber" w="50" h="120" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="10"/><arc rx="25" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="50" y="10"/><line x="50" y="110"/><arc rx="25" ry="10" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="0" y="110"/><close/></path><fillstroke/>
+    <path><move x="8" y="25"/><line x="42" y="25"/><move x="0" y="45"/><line x="50" y="45"/><move x="0" y="80"/><line x="50" y="80"/><move x="0" y="45"/><line x="50" y="80"/><move x="50" y="45"/><line x="0" y="80"/></path><stroke/>
+    <path><move x="15" y="25"/><line x="12" y="32"/><line x="18" y="32"/><close/></path><fillstroke/>
+    <path><move x="25" y="25"/><line x="22" y="32"/><line x="28" y="32"/><close/></path><fillstroke/>
+    <path><move x="35" y="25"/><line x="32" y="32"/><line x="38" y="32"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

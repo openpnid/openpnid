@@ -64,6 +64,7 @@ class NewPlaces:
         self.prev_parked = set()        # cell ids put in the parking by the last Generate (attribute p15_parked): only those can be parked
         self.deferred = []              # objects waiting for their place (this _place call)
         self.park_cells = set()         # cell ids parked this time: their symbol gets p15_parked="1"
+        self.park_label = {}            # 0.15.120: cell id parked this time -> its label in parked_tags
         self.placed_near = 0            # objects born where they belong (A1-A3)
         self.lines_parked = 0           # line pieces not drawn: an end in the parking
         self.relaid = set()             # 0.15.37: cells of a page left all in the parking, laid out again as on a new page
@@ -419,10 +420,30 @@ class NewPlaces:
     def _park(self, page_id: str, sid: int, gid: str, label: str) -> None:
         self.parked.setdefault(page_id, set()).add(sid)
         self.park_cells.add(gid)
+        self.park_label[gid] = label
         if gid.startswith("t:"):
             self.typ_parked.add(gid)
         if label not in self.parked_tags:
             self.parked_tags.append(label)
+
+    def _unpark(self, page, sid: int) -> bool:
+        """0.15.120 (point 80.2): an object the program parked and then put in its place in the same Generate (a motor or a VSD moved
+        next to what it drives by _align_drives) is no longer in the parking — no p15_parked, not in the summary nor in the Check, its
+        links drawn; the frame of the parking goes when nothing else is parked on the page."""
+        cid, gid = self.page_objs.get(page.id, {}).get(sid, (None, None))
+        if gid is None or gid not in self.park_cells:
+            return False
+        self.park_cells.discard(gid)
+        self.typ_parked.discard(gid)
+        self.parked.get(page.id, set()).discard(sid)
+        label = self.park_label.pop(gid, None)
+        if label is not None and label in self.parked_tags and label not in self.park_label.values():
+            self.parked_tags.remove(label)
+        el = page.root.find(f"./object[@id='{cid}']")
+        if el is not None and "p15_parked" in el.attrib:
+            del el.attrib["p15_parked"]
+        self.placed_near += 1
+        return True
 
     def _check_parked(self, page_id: str, sid: int, gid: str, cid: str, rect: tuple, label: str) -> None:
         """An object that has its place: parked when it is in the parking area (left there), or its TYP object is."""
@@ -509,7 +530,7 @@ class NewPlaces:
         else:
             t = self.db.rows("SELECT l.id, l.number, lt.name FROM line_tap lt JOIN line l ON l.id = lt.line_id WHERE lt.sub_equipment_id = ? AND l.status = 'active'", (sid,))
             if t and (self.page_info.get(page_id) or ("sheet",))[0] != "typical":
-                rect = self.prev.get(f"p:{t[0]['number']:04d}:{t[0]['name']}")
+                rect = self._tap_prev(page_id, f"p:{t[0]['number']:04d}:{t[0]['name']}")
                 if rect is not None and self._in_parking(page_id, rect):     # 0.15.100: a tap drawn in the parking (before 0.15.100): placed again
                     rect = None
                 if rect is None:                           # 0.15.49: a new tap — on the route of the line where it sits, the object above it
@@ -613,7 +634,7 @@ class NewPlaces:
         place of the drawing that is not the parking."""
         if not tp.get("sid") or tp["sid"] not in self.parked.get(page_id, set()):
             return False
-        g = self.prev.get(f"p:{num4}:{tp.get('name')}")
+        g = self._tap_prev(page_id, f"p:{num4}:{tp.get('name')}")
         return g is None or self._in_parking(page_id, g)
 
     def _route_plan(self, cell, page_id: str, eid: str, gkey: str, scid: str, dcid: str, keys: tuple | None = None, instance: bool = False) -> bool:

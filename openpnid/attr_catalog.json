@@ -17,7 +17,10 @@
     "0.15.58 (point 55): 'default' on an attribute = the value a NEW object of the class is born with (form + item, item_add, blueprint import, sheet import); objects that exist are never filled by it (the Fix… of the review proposes it). XV.fail_position: FC (fail close).",
     "0.15.62 (point 59.1): 'default_when' on an attribute = [{words, value}]: the default of a new object whose variant (symbol, valve_type, actuator_type…) has one of the words. XV with a motor or an electric actuator (no spring return): FL (fail last).",
     "Point 71 (design rules): PU.relief_set_pressure — the set pressure of the relief that protects a positive displacement pump; whether the relief is integrated is the key that was there, relief_valve (integrated | external PSV | none). Added here: the .ods of gen/make_attr_catalog.py is to be realigned.",
-    "Point 71 (safety parameters): 'safety': true = a safety parameter by default (set pressure of a PSV, burst pressure of a rupture disc, relief set pressure of a positive displacement pump): shown in evidence and in the list of the safety parameters; a person marks a single value as a safety requirement with its reference (the mark lives on the value, in the model file)."
+    "Point 71 (safety parameters): 'safety': true = a safety parameter by default (set pressure of a PSV, burst pressure of a rupture disc, relief set pressure of a positive displacement pump): shown in evidence and in the list of the safety parameters; a person marks a single value as a safety requirement with its reference (the mark lives on the value, in the model file).",
+    "0.15.121 (group A of the new classes): COL, RX (the list of TK — agitation, jacket, all of it — plus the reaction), SIL, FDR, BLR, BRN, SEP, MIL, SCR, HOM, PVRV, FA, VB (set pressure / vacuum: safety keys), TCV, FCV, DT (DE), VT (VE, VS + switch_function), BE (BS + switch_function flame on | flame failure), PDI = the list of PI. Added here: the .ods of gen/make_attr_catalog.py is to be realigned.",
+    "0.15.122 (group A' — types and variants of the classes there are): HE air cooled, PU metering (stroke_control) / twin screw / vane / submersible / vertical turbine, EJ motive_fluid (ejector / eductor), DY freeze, MX kneader, CY cyclone_type (hydrocyclone), CNV chain, FLT filter press / dust (bag house), CAP spectacle blind, CV foot valve, FT/FE principle orifice / venturi / flow nozzle / variable area, AT dissolved oxygen / dew point / oxygen (gas), TK vessel_type (deaerator…), RX bioreactor / fermenter, PK package_type.",
+    "0.15.123 (group B; codes approved on 24/12, 0.15.138): FRM, TUR, GEN, ENG, FUR, TOX, FLR, PIG, ACL, UVU, OZG, CRN, SSH, SLN, FNL, DSI, DSH, BBS, MT, QT (QI), KT, RT."
   ],
   "status": "provisional",
   "common": [
@@ -336,9 +339,27 @@
             "peristaltic",
             "piston",
             "liquid ring",
-            "diaphragm"
+            "diaphragm",
+            "metering",
+            "twin screw",
+            "vane",
+            "submersible",
+            "vertical turbine"
           ],
-          "help": "centrifugal | lobe | gear | progressive cavity | peristaltic | piston | liquid ring | diaphragm"
+          "help": "centrifugal | lobe | gear | progressive cavity | peristaltic | piston | liquid ring | diaphragm | metering | twin screw | vane | submersible | vertical turbine"
+        },
+        {
+          "group": "process",
+          "key": "stroke_control",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "manual",
+            "electric (4-20 mA)",
+            "pneumatic"
+          ],
+          "help": "metering pump: how the stroke is set"
         },
         {
           "group": "construction",
@@ -1144,7 +1165,7 @@
       ]
     },
     "EJ": {
-      "title": "Steam ejector / vacuum jet",
+      "title": "Ejector / eductor",
       "attrs": [
         {
           "group": "process",
@@ -1153,6 +1174,20 @@
           "level": "R",
           "source": "design",
           "help": "vapour + inerts, air…"
+        },
+        {
+          "group": "process",
+          "key": "motive_fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "steam",
+            "liquid",
+            "air"
+          ],
+          "help": "steam | liquid | air",
+          "default": "steam"
         },
         {
           "group": "process",
@@ -1411,6 +1446,21 @@
             "powder"
           ],
           "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "vessel_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "storage",
+            "buffer",
+            "process",
+            "receiver",
+            "deaerator"
+          ],
+          "help": "storage | buffer | process | receiver | deaerator"
         },
         {
           "group": "process",
@@ -1815,6 +1865,18 @@
             "powder"
           ],
           "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "cyclone_type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "gas cyclone",
+            "hydrocyclone"
+          ],
+          "help": "gas cyclone | hydrocyclone"
         },
         {
           "group": "fluid",
@@ -2516,9 +2578,10 @@
             "in-line rotor-stator",
             "powder-liquid inductor",
             "ribbon",
-            "paddle"
+            "paddle",
+            "kneader"
           ],
-          "help": "static | in-line rotor-stator | powder-liquid inductor | ribbon | paddle"
+          "help": "static | in-line rotor-stator | powder-liquid inductor | ribbon | paddle | kneader"
         },
         {
           "group": "process",
@@ -2889,9 +2952,10 @@
             "tube in tube",
             "spiral",
             "scraped surface",
-            "plate & shell"
+            "plate & shell",
+            "air cooled"
           ],
-          "help": "shell & tube | plate gasketed | plate welded | tube in tube | spiral | scraped surface | plate & shell"
+          "help": "shell & tube | plate gasketed | plate welded | tube in tube | spiral | scraped surface | plate & shell | air cooled"
         },
         {
           "group": "construction",
@@ -4518,9 +4582,10 @@
             "paddle",
             "spray",
             "vacuum tray",
-            "flash"
+            "flash",
+            "freeze (lyophilizer)"
           ],
-          "help": "thin film | fluid bed | belt | drum | paddle | spray | vacuum tray | flash"
+          "help": "thin film | fluid bed | belt | drum | paddle | spray | vacuum tray | flash | freeze (lyophilizer)"
         },
         {
           "group": "construction",
@@ -4882,9 +4947,11 @@
             "self-cleaning backflush",
             "candle",
             "plate",
-            "membrane"
+            "membrane",
+            "filter press",
+            "dust (bag house)"
           ],
-          "help": "bag (usually two in parallel: one in use, one on the bypass to change the bag) | pressure leaf (a long horizontal vessel with leaves) | cartridge | basket (an in-line basket or Y strainer is the class SR) | self-cleaning backflush | candle | plate | membrane"
+          "help": "bag | pressure leaf | cartridge | basket | self-cleaning backflush | candle | plate | membrane | filter press | dust (bag house)"
         },
         {
           "group": "construction",
@@ -5694,9 +5761,10 @@
             "pneumatic",
             "vibrating",
             "roller",
-            "rotary valve"
+            "rotary valve",
+            "chain"
           ],
-          "help": "screw | belt | bucket | pneumatic | vibrating | roller | rotary valve"
+          "help": "screw | belt | bucket | pneumatic | vibrating | roller | rotary valve | chain"
         },
         {
           "group": "construction",
@@ -6682,6 +6750,20 @@
           "level": "R",
           "source": "design",
           "help": "what the package does, battery limits"
+        },
+        {
+          "group": "process",
+          "key": "package_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "CIP station",
+            "pasteurizer / UHT",
+            "dosing skid",
+            "other"
+          ],
+          "help": "CIP station | pasteurizer / UHT | dosing skid | other"
         },
         {
           "group": "scope",
@@ -9331,9 +9413,10 @@
             "wafer dual plate",
             "ball",
             "piston",
-            "diaphragm (hygienic)"
+            "diaphragm (hygienic)",
+            "foot valve"
           ],
-          "help": "swing | wafer dual plate | ball | piston | diaphragm (hygienic)"
+          "help": "swing | wafer dual plate | ball | piston | diaphragm (hygienic) | foot valve"
         },
         {
           "group": "construction",
@@ -9652,9 +9735,10 @@
           "options": [
             "cap",
             "plug",
-            "blind flange"
+            "blind flange",
+            "spectacle blind"
           ],
-          "help": "cap | plug | blind flange — also chooses the P&ID symbol"
+          "help": "cap | plug | blind flange | spectacle blind"
         },
         {
           "group": "construction",
@@ -11407,9 +11491,13 @@
             "ultrasonic",
             "oval gear",
             "turbine",
-            "rotameter (FI)"
+            "rotameter (FI)",
+            "orifice",
+            "venturi",
+            "flow nozzle",
+            "variable area"
           ],
-          "help": "Coriolis | electromagnetic | vortex | thermal mass | ultrasonic | oval gear | turbine | rotameter (FI)"
+          "help": "Coriolis | electromagnetic | vortex | thermal mass | ultrasonic | oval gear | turbine | rotameter (FI) | orifice | venturi | flow nozzle | variable area"
         },
         {
           "group": "fluid",
@@ -11852,9 +11940,12 @@
             "O2",
             "turbidity",
             "colour",
-            "density"
+            "density",
+            "dissolved oxygen",
+            "dew point",
+            "oxygen (gas)"
           ],
-          "help": "pH | conductivity | moisture (NIR) | O2 | turbidity | colour | density"
+          "help": "pH | conductivity | moisture (NIR) | O2 | turbidity | colour | density | dissolved oxygen | dew point | oxygen (gas)"
         },
         {
           "group": "measurement",
@@ -12580,6 +12671,4709 @@
         "weight_empty",
         "weight_operating"
       ]
+    },
+    "COL": {
+      "title": "Column",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "fluid",
+          "key": "phase",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "liquid",
+            "gas",
+            "vapour",
+            "two-phase",
+            "slurry",
+            "powder"
+          ],
+          "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "service",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "distillation",
+            "absorption",
+            "stripping",
+            "extraction",
+            "scrubbing"
+          ],
+          "help": "distillation | absorption | stripping | extraction | scrubbing"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "tray",
+            "packed",
+            "spray",
+            "fixed bed",
+            "fluidized bed"
+          ],
+          "help": "tray | packed | spray | fixed bed | fluidized bed"
+        },
+        {
+          "group": "process",
+          "key": "feed_flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design",
+          "help": "top; or vacuum mbar(a)",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design",
+          "help": "top / bottom",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "pressure_drop",
+          "uom": "mbar",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "reflux_ratio",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "theoretical_stages",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "geometry",
+          "key": "diameter",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "internal"
+        },
+        {
+          "group": "geometry",
+          "key": "height",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "tangent to tangent"
+        },
+        {
+          "group": "internals",
+          "key": "tray_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "sieve",
+            "valve",
+            "bubble cap",
+            "dual flow"
+          ],
+          "help": "sieve | valve | bubble cap | dual flow"
+        },
+        {
+          "group": "internals",
+          "key": "tray_count",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "internals",
+          "key": "packing_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "random",
+            "structured"
+          ],
+          "help": "random | structured"
+        },
+        {
+          "group": "internals",
+          "key": "packing_height",
+          "uom": "mm",
+          "level": "D",
+          "source": "design",
+          "help": "per bed"
+        },
+        {
+          "group": "internals",
+          "key": "packing_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "AISI 316L",
+            "PP",
+            "PVDF",
+            "ceramic"
+          ],
+          "help": "AISI 316L | PP | PVDF | ceramic"
+        },
+        {
+          "group": "construction",
+          "key": "shell_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 316L",
+            "AISI 304",
+            "duplex"
+          ],
+          "help": "AISI 316L | AISI 304 | duplex"
+        },
+        {
+          "group": "construction",
+          "key": "wall_thickness",
+          "uom": "mm",
+          "level": "V",
+          "source": "vendor"
+        },
+        {
+          "group": "hazard",
+          "key": "toxic",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which, limits)"
+          ],
+          "help": "no | yes (which, limits)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "caustic_corrosive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which: NaOH, acid, chlorides…)"
+          ],
+          "help": "no | yes (which: NaOH, acid, chlorides…)"
+        },
+        {
+          "group": "hazard",
+          "key": "flammable",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (flash point)"
+          ],
+          "help": "no | yes (flash point)"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "heat conservation",
+            "cold conservation",
+            "personnel protection",
+            "traced and insulated"
+          ],
+          "help": "none | heat conservation | cold conservation | personnel protection | traced and insulated"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "mineral wool",
+            "glass wool",
+            "calcium silicate",
+            "PIR/PUR foam",
+            "foam glass",
+            "elastomeric foam",
+            "aerogel"
+          ],
+          "help": "mineral wool | glass wool | calcium silicate | PIR/PUR foam | foam glass | elastomeric foam | aerogel"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_thickness",
+          "uom": "mm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_cladding",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "aluminium sheet",
+            "stainless steel sheet",
+            "galvanized steel sheet",
+            "PVC jacket",
+            "none"
+          ],
+          "help": "cover material: aluminium sheet | stainless steel sheet | galvanized steel sheet | PVC jacket | none"
+        }
+      ]
+    },
+    "RX": {
+      "title": "Reactor (as a tank: agitation and jacket)",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "fluid",
+          "key": "phase",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "liquid",
+            "gas",
+            "vapour",
+            "two-phase",
+            "slurry",
+            "powder"
+          ],
+          "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "volume_total",
+          "uom": "m3",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "volume_working",
+          "uom": "m3",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "density",
+          "uom": "kg/m3",
+          "level": "D",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "viscosity",
+          "uom": "mPa·s",
+          "level": "D",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design",
+          "help": "or vacuum mbar(a)",
+          "range": true
+        },
+        {
+          "group": "hazard",
+          "key": "toxic",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which, limits)"
+          ],
+          "help": "no | yes (which, limits)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "caustic_corrosive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which: NaOH, acid, chlorides…)"
+          ],
+          "help": "no | yes (which: NaOH, acid, chlorides…)"
+        },
+        {
+          "group": "hazard",
+          "key": "flammable",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (flash point)"
+          ],
+          "help": "no | yes (flash point)"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "geometry",
+          "key": "orientation",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "vertical",
+            "horizontal"
+          ],
+          "help": "vertical | horizontal"
+        },
+        {
+          "group": "geometry",
+          "key": "diameter",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "internal"
+        },
+        {
+          "group": "geometry",
+          "key": "height",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "tangent to tangent / length"
+        },
+        {
+          "group": "geometry",
+          "key": "head_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "torispherical",
+            "elliptical",
+            "conical",
+            "flat",
+            "dished"
+          ],
+          "help": "torispherical | elliptical | conical | flat | dished"
+        },
+        {
+          "group": "geometry",
+          "key": "bottom_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "conical (angle)",
+            "dished",
+            "flat sloped"
+          ],
+          "help": "conical (angle) | dished | flat sloped"
+        },
+        {
+          "group": "geometry",
+          "key": "support",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "legs",
+            "skirt",
+            "lugs",
+            "saddles"
+          ],
+          "help": "legs | skirt | lugs | saddles"
+        },
+        {
+          "group": "construction",
+          "key": "shell_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 316L",
+            "AISI 304",
+            "duplex"
+          ],
+          "help": "AISI 316L | AISI 304 | duplex"
+        },
+        {
+          "group": "construction",
+          "key": "wall_thickness",
+          "uom": "mm",
+          "level": "V",
+          "source": "vendor"
+        },
+        {
+          "group": "construction",
+          "key": "jacket",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "dimple",
+            "half pipe",
+            "full jacket",
+            "limpet coil"
+          ],
+          "help": "none | dimple | half pipe | full jacket | limpet coil"
+        },
+        {
+          "group": "construction",
+          "key": "jacket_fluid",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "steam",
+            "hot water",
+            "cooling water"
+          ],
+          "help": "steam | hot water | cooling water"
+        },
+        {
+          "group": "construction",
+          "key": "jacket_design_pressure",
+          "uom": "bar(g)",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "internals",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "baffles",
+            "demister",
+            "vortex breaker",
+            "spray ball",
+            "dip pipe",
+            "heating coil"
+          ],
+          "help": "baffles | demister | vortex breaker | spray ball | dip pipe | heating coil"
+        },
+        {
+          "group": "construction",
+          "key": "surface_finish_internal",
+          "uom": "Ra µm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "surface_finish_external",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "2B",
+            "brushed",
+            "bead blasted"
+          ],
+          "help": "2B | brushed | bead blasted"
+        },
+        {
+          "group": "construction",
+          "key": "manway",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "DN400",
+            "DN500",
+            "none"
+          ],
+          "help": "DN400 | DN500 | none"
+        },
+        {
+          "group": "construction",
+          "key": "sight_glass",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "construction",
+          "key": "design_code",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "PED cat.",
+            "AD2000",
+            "ASME VIII",
+            "good practice"
+          ],
+          "help": "PED cat. | AD2000 | ASME VIII | good practice"
+        },
+        {
+          "group": "construction",
+          "key": "relief_device",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "PSV",
+            "rupture disc",
+            "vacuum breaker",
+            "none"
+          ],
+          "help": "PSV | rupture disc | vacuum breaker | none"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "heat conservation",
+            "cold conservation",
+            "personnel protection",
+            "traced and insulated"
+          ],
+          "help": "none | heat conservation | cold conservation | personnel protection | traced and insulated"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "mineral wool",
+            "glass wool",
+            "calcium silicate",
+            "PIR/PUR foam",
+            "foam glass",
+            "elastomeric foam",
+            "aerogel"
+          ],
+          "help": "mineral wool | glass wool | calcium silicate | PIR/PUR foam | foam glass | elastomeric foam | aerogel"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_thickness",
+          "uom": "mm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_cladding",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "aluminium sheet",
+            "stainless steel sheet",
+            "galvanized steel sheet",
+            "PVC jacket",
+            "none"
+          ],
+          "help": "cover material: aluminium sheet | stainless steel sheet | galvanized steel sheet | PVC jacket | none"
+        },
+        {
+          "group": "reaction",
+          "key": "reactor_type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "batch",
+            "semi-batch",
+            "continuous",
+            "bioreactor / fermenter"
+          ],
+          "help": "batch | semi-batch | continuous | bioreactor / fermenter"
+        },
+        {
+          "group": "reaction",
+          "key": "exothermic",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (heat of reaction)"
+          ],
+          "help": "no | yes (heat of reaction)"
+        },
+        {
+          "group": "reaction",
+          "key": "heat_of_reaction",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "help": "heat to remove (exothermic) or to give (endothermic) at the peak"
+        },
+        {
+          "group": "reaction",
+          "key": "residence_time",
+          "uom": "min",
+          "level": "D",
+          "source": "design",
+          "help": "continuous; batch: the cycle time"
+        },
+        {
+          "group": "reaction",
+          "key": "batch_size",
+          "uom": "kg",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "lining",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "glass-lined",
+            "PTFE-lined",
+            "rubber-lined"
+          ],
+          "help": "none | glass-lined | PTFE-lined | rubber-lined"
+        }
+      ]
+    },
+    "SIL": {
+      "title": "Silo / hopper / bin",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "the solid handled: powder, granules, flakes…"
+        },
+        {
+          "group": "fluid",
+          "key": "bulk_density",
+          "uom": "kg/m3",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "fluid",
+          "key": "particle_size",
+          "uom": "mm",
+          "level": "D",
+          "source": "design",
+          "help": "d50, or the range"
+        },
+        {
+          "group": "fluid",
+          "key": "flowability",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "free flowing",
+            "cohesive",
+            "bridging"
+          ],
+          "help": "free flowing | cohesive | bridging"
+        },
+        {
+          "group": "hazard",
+          "key": "combustible_dust",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (Kst, MIE)"
+          ],
+          "help": "no | yes (Kst, MIE)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "silo",
+            "hopper",
+            "bin"
+          ],
+          "help": "silo | hopper | bin"
+        },
+        {
+          "group": "process",
+          "key": "volume_total",
+          "uom": "m3",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "volume_working",
+          "uom": "m3",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "discharge_aid",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "vibrator",
+            "fluidization",
+            "mechanical"
+          ],
+          "help": "none | vibrator | fluidization | mechanical"
+        },
+        {
+          "group": "geometry",
+          "key": "diameter",
+          "uom": "mm",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "geometry",
+          "key": "height",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "cylinder"
+        },
+        {
+          "group": "geometry",
+          "key": "cone_angle",
+          "uom": "°",
+          "level": "D",
+          "source": "design",
+          "help": "from the vertical"
+        },
+        {
+          "group": "construction",
+          "key": "shell_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 304",
+            "AISI 316L",
+            "carbon steel",
+            "aluminium"
+          ],
+          "help": "AISI 304 | AISI 316L | carbon steel | aluminium"
+        },
+        {
+          "group": "construction",
+          "key": "explosion_protection",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "venting panel",
+            "suppression",
+            "containment"
+          ],
+          "help": "none | venting panel | suppression | containment"
+        },
+        {
+          "group": "construction",
+          "key": "atex_zone",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "zone 2 / 22",
+            "zone 1 / 21",
+            "zone 0 / 20"
+          ],
+          "help": "none | zone 2 / 22 | zone 1 / 21 | zone 0 / 20"
+        }
+      ]
+    },
+    "FDR": {
+      "title": "Solids feeder",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "the solid handled: powder, granules, flakes…"
+        },
+        {
+          "group": "fluid",
+          "key": "bulk_density",
+          "uom": "kg/m3",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "fluid",
+          "key": "particle_size",
+          "uom": "mm",
+          "level": "D",
+          "source": "design",
+          "help": "d50, or the range"
+        },
+        {
+          "group": "fluid",
+          "key": "flowability",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "free flowing",
+            "cohesive",
+            "bridging"
+          ],
+          "help": "free flowing | cohesive | bridging"
+        },
+        {
+          "group": "hazard",
+          "key": "combustible_dust",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (Kst, MIE)"
+          ],
+          "help": "no | yes (Kst, MIE)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "screw volumetric",
+            "loss-in-weight",
+            "belt weigh",
+            "vibratory",
+            "rotary"
+          ],
+          "help": "screw volumetric | loss-in-weight | belt weigh | vibratory | rotary"
+        },
+        {
+          "group": "process",
+          "key": "capacity",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "accuracy",
+          "uom": "%",
+          "level": "D",
+          "source": "design",
+          "help": "of the set rate (gravimetric)"
+        },
+        {
+          "group": "process",
+          "key": "turndown",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "drive",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "help": "installed (the motor is an MO of its own)"
+        },
+        {
+          "group": "drive",
+          "key": "speed",
+          "uom": "rpm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 304",
+            "AISI 316L",
+            "carbon steel"
+          ],
+          "help": "AISI 304 | AISI 316L | carbon steel"
+        },
+        {
+          "group": "construction",
+          "key": "atex_zone",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "zone 2 / 22",
+            "zone 1 / 21",
+            "zone 0 / 20"
+          ],
+          "help": "none | zone 2 / 22 | zone 1 / 21 | zone 0 / 20"
+        }
+      ]
+    },
+    "BLR": {
+      "title": "Boiler / steam generator",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "fire-tube",
+            "water-tube",
+            "electric",
+            "waste heat"
+          ],
+          "help": "fire-tube | water-tube | electric | waste heat"
+        },
+        {
+          "group": "process",
+          "key": "steam_flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "steam_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "steam_temperature",
+          "uom": "°C",
+          "level": "D",
+          "source": "design",
+          "help": "saturated, or superheated"
+        },
+        {
+          "group": "process",
+          "key": "duty",
+          "uom": "kW",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "feedwater_temperature",
+          "uom": "°C",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "fuel",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "natural gas",
+            "oil",
+            "dual fuel",
+            "biogas",
+            "electric",
+            "flue gas (waste heat)"
+          ],
+          "help": "natural gas | oil | dual fuel | biogas | electric | flue gas (waste heat)"
+        },
+        {
+          "group": "process",
+          "key": "efficiency",
+          "uom": "%",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "blowdown",
+          "uom": "%",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "shell_material",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "design_code",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "EN 12953",
+            "EN 12952",
+            "ASME I"
+          ],
+          "help": "EN 12953 | EN 12952 | ASME I"
+        },
+        {
+          "group": "requirements",
+          "key": "flue_gas_emissions",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "NOx, CO limits"
+        },
+        {
+          "group": "requirements",
+          "key": "noise_max",
+          "uom": "dB(A)",
+          "level": "D",
+          "source": "design",
+          "help": "at 1 m — anything that can make noise"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "heat conservation",
+            "cold conservation",
+            "personnel protection",
+            "traced and insulated"
+          ],
+          "help": "none | heat conservation | cold conservation | personnel protection | traced and insulated"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "mineral wool",
+            "glass wool",
+            "calcium silicate",
+            "PIR/PUR foam",
+            "foam glass",
+            "elastomeric foam",
+            "aerogel"
+          ],
+          "help": "mineral wool | glass wool | calcium silicate | PIR/PUR foam | foam glass | elastomeric foam | aerogel"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_thickness",
+          "uom": "mm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_cladding",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "aluminium sheet",
+            "stainless steel sheet",
+            "galvanized steel sheet",
+            "PVC jacket",
+            "none"
+          ],
+          "help": "cover material: aluminium sheet | stainless steel sheet | galvanized steel sheet | PVC jacket | none"
+        }
+      ]
+    },
+    "BRN": {
+      "title": "Burner",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "fuel",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "natural gas",
+            "oil",
+            "dual fuel",
+            "biogas"
+          ],
+          "help": "natural gas | oil | dual fuel | biogas"
+        },
+        {
+          "group": "process",
+          "key": "firing_rate",
+          "uom": "kW",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "turndown",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "regulation",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "on/off",
+            "two-stage",
+            "modulating"
+          ],
+          "help": "on/off | two-stage | modulating"
+        },
+        {
+          "group": "process",
+          "key": "fuel_pressure",
+          "uom": "mbar",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "requirements",
+          "key": "nox_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "EN 676 class"
+        },
+        {
+          "group": "construction",
+          "key": "flame_detection",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "UV",
+            "ionisation",
+            "IR"
+          ],
+          "help": "UV | ionisation | IR"
+        },
+        {
+          "group": "requirements",
+          "key": "noise_max",
+          "uom": "dB(A)",
+          "level": "D",
+          "source": "design",
+          "help": "at 1 m — anything that can make noise"
+        }
+      ]
+    },
+    "SEP": {
+      "title": "Separator",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "fluid",
+          "key": "phase",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "liquid",
+            "gas",
+            "vapour",
+            "two-phase",
+            "slurry",
+            "powder"
+          ],
+          "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "gravity 2-phase",
+            "gravity 3-phase",
+            "coalescer",
+            "oil-water",
+            "scrubber",
+            "knock-out",
+            "demister",
+            "electrostatic",
+            "flotation",
+            "clarifier",
+            "thickener"
+          ],
+          "help": "gravity 2-phase | gravity 3-phase | coalescer | oil-water | scrubber | knock-out | demister | electrostatic | flotation | clarifier | thickener"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "residence_time",
+          "uom": "min",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "separation_efficiency",
+          "uom": "%",
+          "level": "D",
+          "source": "design",
+          "help": "or the cut size"
+        },
+        {
+          "group": "geometry",
+          "key": "orientation",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "horizontal",
+            "vertical"
+          ],
+          "help": "horizontal | vertical"
+        },
+        {
+          "group": "geometry",
+          "key": "diameter",
+          "uom": "mm",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "geometry",
+          "key": "length",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "tangent to tangent, or the basin"
+        },
+        {
+          "group": "construction",
+          "key": "shell_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 316L",
+            "AISI 304",
+            "carbon steel",
+            "concrete",
+            "GRP"
+          ],
+          "help": "AISI 316L | AISI 304 | carbon steel | concrete | GRP"
+        },
+        {
+          "group": "hazard",
+          "key": "toxic",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which, limits)"
+          ],
+          "help": "no | yes (which, limits)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "caustic_corrosive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which: NaOH, acid, chlorides…)"
+          ],
+          "help": "no | yes (which: NaOH, acid, chlorides…)"
+        },
+        {
+          "group": "hazard",
+          "key": "flammable",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (flash point)"
+          ],
+          "help": "no | yes (flash point)"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "heat conservation",
+            "cold conservation",
+            "personnel protection",
+            "traced and insulated"
+          ],
+          "help": "none | heat conservation | cold conservation | personnel protection | traced and insulated"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "mineral wool",
+            "glass wool",
+            "calcium silicate",
+            "PIR/PUR foam",
+            "foam glass",
+            "elastomeric foam",
+            "aerogel"
+          ],
+          "help": "mineral wool | glass wool | calcium silicate | PIR/PUR foam | foam glass | elastomeric foam | aerogel"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_thickness",
+          "uom": "mm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_cladding",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "aluminium sheet",
+            "stainless steel sheet",
+            "galvanized steel sheet",
+            "PVC jacket",
+            "none"
+          ],
+          "help": "cover material: aluminium sheet | stainless steel sheet | galvanized steel sheet | PVC jacket | none"
+        }
+      ]
+    },
+    "MIL": {
+      "title": "Mill / crusher",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "the solid handled: powder, granules, flakes…"
+        },
+        {
+          "group": "fluid",
+          "key": "bulk_density",
+          "uom": "kg/m3",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "fluid",
+          "key": "particle_size",
+          "uom": "mm",
+          "level": "D",
+          "source": "design",
+          "help": "d50, or the range"
+        },
+        {
+          "group": "fluid",
+          "key": "flowability",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "free flowing",
+            "cohesive",
+            "bridging"
+          ],
+          "help": "free flowing | cohesive | bridging"
+        },
+        {
+          "group": "hazard",
+          "key": "combustible_dust",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (Kst, MIE)"
+          ],
+          "help": "no | yes (Kst, MIE)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "hammer",
+            "pin",
+            "ball",
+            "jet",
+            "roller",
+            "jaw crusher",
+            "colloid mill"
+          ],
+          "help": "hammer | pin | ball | jet | roller | jaw crusher | colloid mill"
+        },
+        {
+          "group": "process",
+          "key": "capacity",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "feed_size",
+          "uom": "mm",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "product_size",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "d90, or the screen"
+        },
+        {
+          "group": "drive",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "help": "installed (the motor is an MO of its own)"
+        },
+        {
+          "group": "drive",
+          "key": "speed",
+          "uom": "rpm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "wetted_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 304",
+            "AISI 316L",
+            "hardened steel",
+            "ceramic"
+          ],
+          "help": "AISI 304 | AISI 316L | hardened steel | ceramic"
+        },
+        {
+          "group": "construction",
+          "key": "atex_zone",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "zone 2 / 22",
+            "zone 1 / 21",
+            "zone 0 / 20"
+          ],
+          "help": "none | zone 2 / 22 | zone 1 / 21 | zone 0 / 20"
+        },
+        {
+          "group": "requirements",
+          "key": "noise_max",
+          "uom": "dB(A)",
+          "level": "D",
+          "source": "design",
+          "help": "at 1 m — anything that can make noise"
+        }
+      ]
+    },
+    "SCR": {
+      "title": "Screen / sieve",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "the solid handled: powder, granules, flakes…"
+        },
+        {
+          "group": "fluid",
+          "key": "bulk_density",
+          "uom": "kg/m3",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "fluid",
+          "key": "particle_size",
+          "uom": "mm",
+          "level": "D",
+          "source": "design",
+          "help": "d50, or the range"
+        },
+        {
+          "group": "fluid",
+          "key": "flowability",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "free flowing",
+            "cohesive",
+            "bridging"
+          ],
+          "help": "free flowing | cohesive | bridging"
+        },
+        {
+          "group": "hazard",
+          "key": "combustible_dust",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (Kst, MIE)"
+          ],
+          "help": "no | yes (Kst, MIE)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "vibrating",
+            "rotary drum",
+            "centrifugal sifter",
+            "bar screen",
+            "static"
+          ],
+          "help": "vibrating | rotary drum | centrifugal sifter | bar screen | static"
+        },
+        {
+          "group": "process",
+          "key": "capacity",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "mesh",
+          "uom": "mm",
+          "level": "R",
+          "source": "design",
+          "help": "opening of each deck"
+        },
+        {
+          "group": "process",
+          "key": "decks",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "drive",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "help": "installed (the motor is an MO of its own)"
+        },
+        {
+          "group": "drive",
+          "key": "speed",
+          "uom": "rpm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "screen_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "AISI 304",
+            "AISI 316L",
+            "nylon",
+            "polyurethane"
+          ],
+          "help": "AISI 304 | AISI 316L | nylon | polyurethane"
+        },
+        {
+          "group": "construction",
+          "key": "atex_zone",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "zone 2 / 22",
+            "zone 1 / 21",
+            "zone 0 / 20"
+          ],
+          "help": "none | zone 2 / 22 | zone 1 / 21 | zone 0 / 20"
+        }
+      ]
+    },
+    "HOM": {
+      "title": "Homogenizer",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "fluid",
+          "key": "phase",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "liquid",
+            "gas",
+            "vapour",
+            "two-phase",
+            "slurry",
+            "powder"
+          ],
+          "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "capacity",
+          "uom": "L/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "homogenizing_pressure",
+          "uom": "bar",
+          "level": "R",
+          "source": "design",
+          "help": "first stage / second stage"
+        },
+        {
+          "group": "process",
+          "key": "stages",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "one stage",
+            "two stage"
+          ],
+          "help": "one stage | two stage"
+        },
+        {
+          "group": "process",
+          "key": "viscosity",
+          "uom": "mPa·s",
+          "level": "D",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "drive",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "help": "installed (the motor is an MO of its own)"
+        },
+        {
+          "group": "drive",
+          "key": "speed",
+          "uom": "rpm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "aseptic",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "construction",
+          "key": "wetted_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 316L",
+            "duplex",
+            "ceramic"
+          ],
+          "help": "AISI 316L | duplex | ceramic"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        },
+        {
+          "group": "requirements",
+          "key": "noise_max",
+          "uom": "dB(A)",
+          "level": "D",
+          "source": "design",
+          "help": "at 1 m — anything that can make noise"
+        }
+      ]
+    },
+    "PVRV": {
+      "title": "Pressure / vacuum relief valve (breather)",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "protected_equipment",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "tag of the tank"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "pressure",
+            "vacuum",
+            "pressure-vacuum"
+          ],
+          "help": "pressure | vacuum | pressure-vacuum"
+        },
+        {
+          "group": "process",
+          "key": "set_pressure",
+          "uom": "mbar(g)",
+          "level": "R",
+          "source": "design",
+          "safety": true
+        },
+        {
+          "group": "process",
+          "key": "set_vacuum",
+          "uom": "mbar(g)",
+          "level": "R",
+          "source": "design",
+          "help": "negative",
+          "safety": true
+        },
+        {
+          "group": "process",
+          "key": "relief_flow_out",
+          "uom": "Nm3/h",
+          "level": "R",
+          "source": "design",
+          "help": "out-breathing (filling, thermal)"
+        },
+        {
+          "group": "process",
+          "key": "relief_flow_in",
+          "uom": "Nm3/h",
+          "level": "R",
+          "source": "design",
+          "help": "in-breathing (emptying, thermal)"
+        },
+        {
+          "group": "construction",
+          "key": "flame_arrester_integrated",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "hazard",
+          "key": "toxic",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which, limits)"
+          ],
+          "help": "no | yes (which, limits)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "caustic_corrosive",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which: NaOH, acid, chlorides…)"
+          ],
+          "help": "no | yes (which: NaOH, acid, chlorides…)"
+        },
+        {
+          "group": "hazard",
+          "key": "flammable",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (flash point)"
+          ],
+          "help": "no | yes (flash point)"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
+        }
+      ]
+    },
+    "FA": {
+      "title": "Flame arrester",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "in-line deflagration",
+            "in-line detonation",
+            "end-of-line"
+          ],
+          "help": "in-line deflagration | in-line detonation | end-of-line"
+        },
+        {
+          "group": "process",
+          "key": "gas_group",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "IIA",
+            "IIB3",
+            "IIB",
+            "IIC"
+          ],
+          "help": "IIA | IIB3 | IIB | IIC"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "Nm3/h",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "pressure_drop",
+          "uom": "mbar",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "operating_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "standard",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "ISO 16852",
+            "EN 12874"
+          ],
+          "help": "ISO 16852 | EN 12874"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        }
+      ]
+    },
+    "VB": {
+      "title": "Vacuum breaker",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "protected_equipment",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "tag of the tank or the line"
+        },
+        {
+          "group": "process",
+          "key": "set_vacuum",
+          "uom": "mbar(g)",
+          "level": "R",
+          "source": "design",
+          "help": "negative",
+          "safety": true
+        },
+        {
+          "group": "process",
+          "key": "air_flow",
+          "uom": "Nm3/h",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        }
+      ]
+    },
+    "TCV": {
+      "title": "Self-acting temperature regulator",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "fluid",
+          "key": "phase",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "liquid",
+            "gas",
+            "vapour",
+            "two-phase",
+            "slurry",
+            "powder"
+          ],
+          "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "2-way",
+            "3-way mixing",
+            "3-way diverting"
+          ],
+          "help": "2-way | 3-way mixing | 3-way diverting"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "set_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "setting_range",
+          "uom": "°C",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "inlet_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "sizing",
+          "key": "kvs",
+          "uom": "m3/h",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "capillary_length",
+          "uom": "m",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "sensor_location",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "tag or line where the bulb measures"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "heat conservation",
+            "cold conservation",
+            "personnel protection",
+            "traced and insulated"
+          ],
+          "help": "none | heat conservation | cold conservation | personnel protection | traced and insulated"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "mineral wool",
+            "glass wool",
+            "calcium silicate",
+            "PIR/PUR foam",
+            "foam glass",
+            "elastomeric foam",
+            "aerogel"
+          ],
+          "help": "mineral wool | glass wool | calcium silicate | PIR/PUR foam | foam glass | elastomeric foam | aerogel"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_thickness",
+          "uom": "mm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_cladding",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "aluminium sheet",
+            "stainless steel sheet",
+            "galvanized steel sheet",
+            "PVC jacket",
+            "none"
+          ],
+          "help": "cover material: aluminium sheet | stainless steel sheet | galvanized steel sheet | PVC jacket | none"
+        }
+      ]
+    },
+    "FCV": {
+      "title": "Self-acting flow regulator",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "fluid",
+          "key": "phase",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "liquid",
+            "gas",
+            "vapour",
+            "two-phase",
+            "slurry",
+            "powder"
+          ],
+          "help": "liquid | gas | vapour | two-phase | slurry | powder"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "set_flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "inlet_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "differential_pressure",
+          "uom": "bar",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "sizing",
+          "key": "kvs",
+          "uom": "m3/h",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "heat conservation",
+            "cold conservation",
+            "personnel protection",
+            "traced and insulated"
+          ],
+          "help": "none | heat conservation | cold conservation | personnel protection | traced and insulated"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "mineral wool",
+            "glass wool",
+            "calcium silicate",
+            "PIR/PUR foam",
+            "foam glass",
+            "elastomeric foam",
+            "aerogel"
+          ],
+          "help": "mineral wool | glass wool | calcium silicate | PIR/PUR foam | foam glass | elastomeric foam | aerogel"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_thickness",
+          "uom": "mm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "insulation",
+          "key": "insulation_cladding",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "aluminium sheet",
+            "stainless steel sheet",
+            "galvanized steel sheet",
+            "PVC jacket",
+            "none"
+          ],
+          "help": "cover material: aluminium sheet | stainless steel sheet | galvanized steel sheet | PVC jacket | none"
+        }
+      ]
+    },
+    "DT": {
+      "title": "Density transmitter / element",
+      "attrs": [
+        {
+          "group": "measurement",
+          "key": "principle",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "Coriolis",
+            "vibrating fork",
+            "radiometric",
+            "U-tube"
+          ],
+          "help": "Coriolis | vibrating fork | radiometric | U-tube"
+        },
+        {
+          "group": "measurement",
+          "key": "range_min",
+          "uom": "kg/m3",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "measurement",
+          "key": "range_max",
+          "uom": "kg/m3",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "measurement",
+          "key": "accuracy",
+          "uom": "kg/m3",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "installation",
+          "key": "wetted_material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "AISI 316L",
+            "Hastelloy",
+            "PTFE"
+          ],
+          "help": "AISI 316L | Hastelloy | PTFE"
+        },
+        {
+          "group": "installation",
+          "key": "hygienic",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "EHEDG",
+            "3-A",
+            "no"
+          ],
+          "help": "EHEDG | 3-A | no"
+        },
+        {
+          "group": "installation",
+          "key": "process_temperature_max",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "signal",
+          "key": "output_signal",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "4-20 mA",
+            "4-20 mA HART",
+            "IO-Link",
+            "PROFINET",
+            "switch contact"
+          ],
+          "help": "4-20 mA | 4-20 mA HART | IO-Link | PROFINET | switch contact"
+        },
+        {
+          "group": "signal",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP65",
+            "IP67",
+            "IP69K"
+          ],
+          "help": "IP65 | IP67 | IP69K"
+        },
+        {
+          "group": "signal",
+          "key": "atex_marking",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "Ex ia IIC T4 Ga",
+            "Ex ec"
+          ],
+          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+        },
+        {
+          "group": "signal",
+          "key": "control_panel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01"
+        },
+        {
+          "group": "signal",
+          "key": "junction_box",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the field junction box its cable goes through, e.g. JB-03"
+        },
+        {
+          "group": "signal",
+          "key": "io_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "analog input",
+            "analog output",
+            "digital input",
+            "digital output"
+          ],
+          "help": "analog input | analog output | digital input | digital output — only when the I/O list must say it before the signal is connected"
+        },
+        {
+          "group": "signal",
+          "key": "io_channel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the channel before the signal is connected in the control model, e.g. AI-03"
+        }
+      ]
+    },
+    "VT": {
+      "title": "Vibration transmitter / element / switch",
+      "attrs": [
+        {
+          "group": "measurement",
+          "key": "monitored_item",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "tag of the machine"
+        },
+        {
+          "group": "measurement",
+          "key": "measured",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "velocity",
+            "acceleration",
+            "displacement"
+          ],
+          "help": "velocity | acceleration | displacement"
+        },
+        {
+          "group": "measurement",
+          "key": "range_max",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "with unit: mm/s, g, µm"
+        },
+        {
+          "group": "measurement",
+          "key": "frequency_range",
+          "uom": "Hz",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "measurement",
+          "key": "mounting",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "stud",
+            "magnet",
+            "adhesive",
+            "proximity probe"
+          ],
+          "help": "stud | magnet | adhesive | proximity probe"
+        },
+        {
+          "group": "signal",
+          "key": "output_signal",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "4-20 mA",
+            "4-20 mA HART",
+            "IO-Link",
+            "PROFINET",
+            "switch contact"
+          ],
+          "help": "4-20 mA | 4-20 mA HART | IO-Link | PROFINET | switch contact"
+        },
+        {
+          "group": "signal",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP65",
+            "IP67",
+            "IP69K"
+          ],
+          "help": "IP65 | IP67 | IP69K"
+        },
+        {
+          "group": "signal",
+          "key": "atex_marking",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "Ex ia IIC T4 Ga",
+            "Ex ec"
+          ],
+          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+        },
+        {
+          "group": "signal",
+          "key": "control_panel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01"
+        },
+        {
+          "group": "signal",
+          "key": "junction_box",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the field junction box its cable goes through, e.g. JB-03"
+        },
+        {
+          "group": "signal",
+          "key": "io_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "analog input",
+            "analog output",
+            "digital input",
+            "digital output"
+          ],
+          "help": "analog input | analog output | digital input | digital output — only when the I/O list must say it before the signal is connected"
+        },
+        {
+          "group": "signal",
+          "key": "io_channel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the channel before the signal is connected in the control model, e.g. AI-03"
+        }
+      ]
+    },
+    "BE": {
+      "title": "Flame element / flame switch",
+      "attrs": [
+        {
+          "group": "measurement",
+          "key": "monitored_item",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "tag of the burner"
+        },
+        {
+          "group": "measurement",
+          "key": "principle",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "UV",
+            "ionisation",
+            "IR"
+          ],
+          "help": "UV | ionisation | IR"
+        },
+        {
+          "group": "measurement",
+          "key": "self_checking",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "signal",
+          "key": "output_signal",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "4-20 mA",
+            "4-20 mA HART",
+            "IO-Link",
+            "PROFINET",
+            "switch contact"
+          ],
+          "help": "4-20 mA | 4-20 mA HART | IO-Link | PROFINET | switch contact"
+        },
+        {
+          "group": "signal",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP65",
+            "IP67",
+            "IP69K"
+          ],
+          "help": "IP65 | IP67 | IP69K"
+        },
+        {
+          "group": "signal",
+          "key": "atex_marking",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "Ex ia IIC T4 Ga",
+            "Ex ec"
+          ],
+          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+        },
+        {
+          "group": "signal",
+          "key": "control_panel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01"
+        },
+        {
+          "group": "signal",
+          "key": "junction_box",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the field junction box its cable goes through, e.g. JB-03"
+        },
+        {
+          "group": "signal",
+          "key": "io_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "analog input",
+            "analog output",
+            "digital input",
+            "digital output"
+          ],
+          "help": "analog input | analog output | digital input | digital output — only when the I/O list must say it before the signal is connected"
+        },
+        {
+          "group": "signal",
+          "key": "io_channel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the channel before the signal is connected in the control model, e.g. AI-03"
+        }
+      ]
+    },
+    "FRM": {
+      "title": "Forming machine",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "the solid or the melt handled"
+        },
+        {
+          "group": "fluid",
+          "key": "bulk_density",
+          "uom": "kg/m3",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "extruder",
+            "pelletizer",
+            "granulator",
+            "tablet press",
+            "briquetting press"
+          ],
+          "help": "extruder | pelletizer | granulator | tablet press | briquetting press"
+        },
+        {
+          "group": "process",
+          "key": "capacity",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "product_size",
+          "uom": "mm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "operating_temperature",
+          "uom": "°C",
+          "level": "D",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "drive",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "help": "installed (the motor is an MO of its own)"
+        },
+        {
+          "group": "construction",
+          "key": "wetted_material",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "requirements",
+          "key": "noise_max",
+          "uom": "dB(A)",
+          "level": "D",
+          "source": "design",
+          "help": "at 1 m — anything that can make noise"
+        }
+      ]
+    },
+    "TUR": {
+      "title": "Turbine",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "steam",
+            "gas",
+            "expander"
+          ],
+          "help": "steam | gas | expander"
+        },
+        {
+          "group": "process",
+          "key": "power",
+          "uom": "kW",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "speed",
+          "uom": "rpm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "inlet_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "inlet_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "outlet_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "requirements",
+          "key": "noise_max",
+          "uom": "dB(A)",
+          "level": "D",
+          "source": "design",
+          "help": "at 1 m — anything that can make noise"
+        }
+      ]
+    },
+    "GEN": {
+      "title": "Electric generator",
+      "attrs": [
+        {
+          "group": "electrical",
+          "key": "power_rated",
+          "uom": "kVA",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "electrical",
+          "key": "voltage",
+          "uom": "V",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "electrical",
+          "key": "frequency",
+          "uom": "Hz",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "50",
+            "60"
+          ],
+          "help": "50 | 60"
+        },
+        {
+          "group": "electrical",
+          "key": "speed",
+          "uom": "rpm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "electrical",
+          "key": "power_factor",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP23",
+            "IP44",
+            "IP55"
+          ],
+          "help": "IP23 | IP44 | IP55"
+        }
+      ]
+    },
+    "ENG": {
+      "title": "Combustion engine",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "fuel",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "natural gas",
+            "diesel",
+            "biogas",
+            "dual fuel"
+          ],
+          "help": "natural gas | diesel | biogas | dual fuel"
+        },
+        {
+          "group": "process",
+          "key": "power",
+          "uom": "kW",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "speed",
+          "uom": "rpm",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "heat_recovery",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "help": "jacket water and exhaust"
+        },
+        {
+          "group": "requirements",
+          "key": "flue_gas_emissions",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "NOx, CO limits"
+        },
+        {
+          "group": "requirements",
+          "key": "noise_max",
+          "uom": "dB(A)",
+          "level": "D",
+          "source": "design",
+          "help": "at 1 m — anything that can make noise"
+        }
+      ]
+    },
+    "FUR": {
+      "title": "Furnace / fired heater",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "box",
+            "cylindrical",
+            "cabin"
+          ],
+          "help": "box | cylindrical | cabin"
+        },
+        {
+          "group": "process",
+          "key": "duty",
+          "uom": "kW",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "inlet_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "outlet_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "fuel",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "natural gas",
+            "oil",
+            "dual fuel",
+            "biogas"
+          ],
+          "help": "natural gas | oil | dual fuel | biogas"
+        },
+        {
+          "group": "process",
+          "key": "efficiency",
+          "uom": "%",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "coil_material",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        }
+      ]
+    },
+    "TOX": {
+      "title": "Thermal oxidizer / incinerator",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "direct fired",
+            "regenerative (RTO)",
+            "recuperative",
+            "catalytic"
+          ],
+          "help": "direct fired | regenerative (RTO) | recuperative | catalytic"
+        },
+        {
+          "group": "process",
+          "key": "gas_flow",
+          "uom": "Nm3/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "operating_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "residence_time",
+          "uom": "s",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "destruction_efficiency",
+          "uom": "%",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "fuel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "natural gas",
+            "oil",
+            "biogas"
+          ],
+          "help": "natural gas | oil | biogas"
+        },
+        {
+          "group": "hazard",
+          "key": "toxic",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which, limits)"
+          ],
+          "help": "no | yes (which, limits)"
+        },
+        {
+          "group": "hazard",
+          "key": "flammable",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (flash point)"
+          ],
+          "help": "no | yes (flash point)"
+        }
+      ]
+    },
+    "FLR": {
+      "title": "Flare",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "elevated",
+            "ground",
+            "enclosed"
+          ],
+          "help": "elevated | ground | enclosed"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "help": "maximum relief load"
+        },
+        {
+          "group": "process",
+          "key": "smokeless",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "steam assisted",
+            "air assisted"
+          ],
+          "help": "no | steam assisted | air assisted"
+        },
+        {
+          "group": "geometry",
+          "key": "height",
+          "uom": "m",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "pilot_gas",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "hazard",
+          "key": "toxic",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which, limits)"
+          ],
+          "help": "no | yes (which, limits)"
+        },
+        {
+          "group": "hazard",
+          "key": "flammable",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (flash point)"
+          ],
+          "help": "no | yes (flash point)"
+        }
+      ]
+    },
+    "PIG": {
+      "title": "Pig launcher / receiver",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "launcher",
+            "receiver",
+            "launcher / receiver"
+          ],
+          "help": "launcher | receiver | launcher / receiver"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "closure",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "quick opening",
+            "bolted"
+          ],
+          "help": "quick opening | bolted"
+        },
+        {
+          "group": "process",
+          "key": "operating_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design"
+        }
+      ]
+    },
+    "ACL": {
+      "title": "Autoclave / sterilizer",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "steam",
+            "water spray",
+            "water immersion",
+            "air-steam"
+          ],
+          "help": "steam | water spray | water immersion | air-steam"
+        },
+        {
+          "group": "process",
+          "key": "volume_total",
+          "uom": "m3",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "sterilization_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "operating_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "cycle_time",
+          "uom": "min",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "shell_material",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "AISI 316L",
+            "AISI 304"
+          ],
+          "help": "AISI 316L | AISI 304"
+        },
+        {
+          "group": "construction",
+          "key": "door",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "hinged",
+            "sliding",
+            "double door"
+          ],
+          "help": "hinged | sliding | double door"
+        }
+      ]
+    },
+    "UVU": {
+      "title": "UV unit",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "low pressure",
+            "medium pressure"
+          ],
+          "help": "low pressure | medium pressure"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "m3/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "dose",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "mJ/cm2 (UV dose)"
+        },
+        {
+          "group": "process",
+          "key": "transmittance",
+          "uom": "%",
+          "level": "D",
+          "source": "design",
+          "help": "UVT of the fluid"
+        },
+        {
+          "group": "electrical",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design"
+        }
+      ]
+    },
+    "OZG": {
+      "title": "Ozone generator",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "feed_gas",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "air",
+            "oxygen"
+          ],
+          "help": "air | oxygen"
+        },
+        {
+          "group": "process",
+          "key": "ozone_production",
+          "uom": "g/h",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "concentration",
+          "uom": "%",
+          "level": "D",
+          "source": "design",
+          "help": "by weight"
+        },
+        {
+          "group": "electrical",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "cooling",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "water",
+            "air"
+          ],
+          "help": "water | air"
+        }
+      ]
+    },
+    "CRN": {
+      "title": "Crane / hoist",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "overhead crane",
+            "jib crane",
+            "monorail hoist",
+            "chain hoist"
+          ],
+          "help": "overhead crane | jib crane | monorail hoist | chain hoist"
+        },
+        {
+          "group": "process",
+          "key": "capacity",
+          "uom": "t",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "lift_height",
+          "uom": "m",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "span",
+          "uom": "m",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "electrical",
+          "key": "power",
+          "uom": "kW",
+          "level": "D",
+          "source": "design"
+        }
+      ]
+    },
+    "SSH": {
+      "title": "Safety shower / eye wash",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "type",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "shower and eye wash",
+            "shower",
+            "eye wash"
+          ],
+          "help": "shower and eye wash | shower | eye wash"
+        },
+        {
+          "group": "process",
+          "key": "water_flow",
+          "uom": "L/min",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "tempered_water",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "process",
+          "key": "freeze_protection",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "trace heated",
+            "drain-down"
+          ],
+          "help": "none | trace heated | drain-down"
+        },
+        {
+          "group": "construction",
+          "key": "standard",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "EN 15154",
+            "ANSI Z358.1"
+          ],
+          "help": "EN 15154 | ANSI Z358.1"
+        }
+      ]
+    },
+    "SLN": {
+      "title": "Silencer",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "noise_reduction",
+          "uom": "dB(A)",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        }
+      ]
+    },
+    "FNL": {
+      "title": "Tundish / drain funnel",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "service",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "what drains into it"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        }
+      ]
+    },
+    "DSI": {
+      "title": "Direct steam injector",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "fluid",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "product, water, steam, CIP solution…"
+        },
+        {
+          "group": "process",
+          "key": "flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "steam_flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "steam_pressure",
+          "uom": "bar(g)",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "outlet_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        }
+      ]
+    },
+    "DSH": {
+      "title": "Desuperheater",
+      "attrs": [
+        {
+          "group": "process",
+          "key": "steam_flow",
+          "uom": "kg/h",
+          "level": "R",
+          "source": "design",
+          "range": true
+        },
+        {
+          "group": "process",
+          "key": "inlet_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "outlet_temperature",
+          "uom": "°C",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "water_flow",
+          "uom": "kg/h",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "water_pressure",
+          "uom": "bar(g)",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "size",
+          "uom": "DN",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "construction",
+          "key": "rating",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "PN10",
+            "PN16",
+            "PN40",
+            "class 150"
+          ],
+          "help": "PN10 | PN16 | PN40 | class 150"
+        },
+        {
+          "group": "construction",
+          "key": "body_material",
+          "uom": "",
+          "level": "R",
+          "source": "design"
+        }
+      ]
+    },
+    "BBS": {
+      "title": "Big bag discharge station",
+      "attrs": [
+        {
+          "group": "fluid",
+          "key": "material",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "the solid or the melt handled"
+        },
+        {
+          "group": "fluid",
+          "key": "bulk_density",
+          "uom": "kg/m3",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "bag_size",
+          "uom": "kg",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "discharge_rate",
+          "uom": "kg/h",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "process",
+          "key": "discharge_aid",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "none",
+            "massage paddles",
+            "vibrator"
+          ],
+          "help": "none | massage paddles | vibrator"
+        },
+        {
+          "group": "process",
+          "key": "dust_extraction",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "construction",
+          "key": "frame_material",
+          "uom": "",
+          "level": "D",
+          "source": "design"
+        }
+      ]
+    },
+    "MT": {
+      "title": "Moisture transmitter",
+      "attrs": [
+        {
+          "group": "measurement",
+          "key": "principle",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "NIR",
+            "microwave",
+            "capacitive",
+            "dew point"
+          ],
+          "help": "NIR | microwave | capacitive | dew point"
+        },
+        {
+          "group": "measurement",
+          "key": "range_min",
+          "uom": "%",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "measurement",
+          "key": "range_max",
+          "uom": "%",
+          "level": "R",
+          "source": "design"
+        },
+        {
+          "group": "measurement",
+          "key": "accuracy",
+          "uom": "%",
+          "level": "D",
+          "source": "design"
+        },
+        {
+          "group": "signal",
+          "key": "output_signal",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "4-20 mA",
+            "4-20 mA HART",
+            "IO-Link",
+            "PROFINET",
+            "switch contact"
+          ],
+          "help": "4-20 mA | 4-20 mA HART | IO-Link | PROFINET | switch contact"
+        },
+        {
+          "group": "signal",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP65",
+            "IP67",
+            "IP69K"
+          ],
+          "help": "IP65 | IP67 | IP69K"
+        },
+        {
+          "group": "signal",
+          "key": "atex_marking",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "Ex ia IIC T4 Ga",
+            "Ex ec"
+          ],
+          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+        },
+        {
+          "group": "signal",
+          "key": "control_panel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01"
+        },
+        {
+          "group": "signal",
+          "key": "junction_box",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the field junction box its cable goes through, e.g. JB-03"
+        },
+        {
+          "group": "signal",
+          "key": "io_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "analog input",
+            "analog output",
+            "digital input",
+            "digital output"
+          ],
+          "help": "analog input | analog output | digital input | digital output — only when the I/O list must say it before the signal is connected"
+        },
+        {
+          "group": "signal",
+          "key": "io_channel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the channel before the signal is connected in the control model, e.g. AI-03"
+        }
+      ]
+    },
+    "QT": {
+      "title": "Quantity transmitter / indicator",
+      "attrs": [
+        {
+          "group": "measurement",
+          "key": "measured",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "what is counted or totalled"
+        },
+        {
+          "group": "measurement",
+          "key": "unit",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "pieces, batches, kg…"
+        },
+        {
+          "group": "signal",
+          "key": "output_signal",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "4-20 mA",
+            "4-20 mA HART",
+            "IO-Link",
+            "PROFINET",
+            "switch contact"
+          ],
+          "help": "4-20 mA | 4-20 mA HART | IO-Link | PROFINET | switch contact"
+        },
+        {
+          "group": "signal",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP65",
+            "IP67",
+            "IP69K"
+          ],
+          "help": "IP65 | IP67 | IP69K"
+        },
+        {
+          "group": "signal",
+          "key": "atex_marking",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "Ex ia IIC T4 Ga",
+            "Ex ec"
+          ],
+          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+        },
+        {
+          "group": "signal",
+          "key": "control_panel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01"
+        },
+        {
+          "group": "signal",
+          "key": "junction_box",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the field junction box its cable goes through, e.g. JB-03"
+        },
+        {
+          "group": "signal",
+          "key": "io_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "analog input",
+            "analog output",
+            "digital input",
+            "digital output"
+          ],
+          "help": "analog input | analog output | digital input | digital output — only when the I/O list must say it before the signal is connected"
+        },
+        {
+          "group": "signal",
+          "key": "io_channel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the channel before the signal is connected in the control model, e.g. AI-03"
+        }
+      ]
+    },
+    "KT": {
+      "title": "Time transmitter",
+      "attrs": [
+        {
+          "group": "measurement",
+          "key": "function",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "timer",
+            "clock",
+            "elapsed time"
+          ],
+          "help": "timer | clock | elapsed time"
+        },
+        {
+          "group": "signal",
+          "key": "output_signal",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "4-20 mA",
+            "4-20 mA HART",
+            "IO-Link",
+            "PROFINET",
+            "switch contact"
+          ],
+          "help": "4-20 mA | 4-20 mA HART | IO-Link | PROFINET | switch contact"
+        },
+        {
+          "group": "signal",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP65",
+            "IP67",
+            "IP69K"
+          ],
+          "help": "IP65 | IP67 | IP69K"
+        },
+        {
+          "group": "signal",
+          "key": "atex_marking",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "Ex ia IIC T4 Ga",
+            "Ex ec"
+          ],
+          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+        },
+        {
+          "group": "signal",
+          "key": "control_panel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01"
+        },
+        {
+          "group": "signal",
+          "key": "junction_box",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the field junction box its cable goes through, e.g. JB-03"
+        },
+        {
+          "group": "signal",
+          "key": "io_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "analog input",
+            "analog output",
+            "digital input",
+            "digital output"
+          ],
+          "help": "analog input | analog output | digital input | digital output — only when the I/O list must say it before the signal is connected"
+        },
+        {
+          "group": "signal",
+          "key": "io_channel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the channel before the signal is connected in the control model, e.g. AI-03"
+        }
+      ]
+    },
+    "RT": {
+      "title": "Radiation transmitter",
+      "attrs": [
+        {
+          "group": "measurement",
+          "key": "radiation",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "gamma",
+            "neutron",
+            "X-ray"
+          ],
+          "help": "gamma | neutron | X-ray"
+        },
+        {
+          "group": "measurement",
+          "key": "range_max",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "help": "with unit"
+        },
+        {
+          "group": "signal",
+          "key": "output_signal",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "4-20 mA",
+            "4-20 mA HART",
+            "IO-Link",
+            "PROFINET",
+            "switch contact"
+          ],
+          "help": "4-20 mA | 4-20 mA HART | IO-Link | PROFINET | switch contact"
+        },
+        {
+          "group": "signal",
+          "key": "protection_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "IP65",
+            "IP67",
+            "IP69K"
+          ],
+          "help": "IP65 | IP67 | IP69K"
+        },
+        {
+          "group": "signal",
+          "key": "atex_marking",
+          "uom": "",
+          "level": "R",
+          "source": "design",
+          "options": [
+            "none",
+            "Ex ia IIC T4 Ga",
+            "Ex ec"
+          ],
+          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+        },
+        {
+          "group": "signal",
+          "key": "control_panel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01"
+        },
+        {
+          "group": "signal",
+          "key": "junction_box",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the field junction box its cable goes through, e.g. JB-03"
+        },
+        {
+          "group": "signal",
+          "key": "io_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "analog input",
+            "analog output",
+            "digital input",
+            "digital output"
+          ],
+          "help": "analog input | analog output | digital input | digital output — only when the I/O list must say it before the signal is connected"
+        },
+        {
+          "group": "signal",
+          "key": "io_channel",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "the channel before the signal is connected in the control model, e.g. AI-03"
+        }
+      ]
     }
   },
   "alias": {
@@ -12598,7 +17392,13 @@
     "PDS": "PT",
     "LS": "LT",
     "FS": "FT",
-    "ZS": "ZT"
+    "ZS": "ZT",
+    "DE": "DT",
+    "VE": "VT",
+    "VS": "VT",
+    "BS": "BE",
+    "PDI": "PI",
+    "QI": "QT"
   },
   "extra": {
     "_doc": "0.10.8: keys added to a class on top of its alias base (switch -> transmitter), first in the form",
@@ -12694,6 +17494,36 @@
           "closed"
         ],
         "help": "what the switch detects: open | closed (the trip value is an alarm or a threshold)"
+      }
+    ],
+    "VS": [
+      {
+        "group": "measurement",
+        "key": "switch_function",
+        "uom": "",
+        "level": "R",
+        "source": "design",
+        "options": [
+          "high",
+          "high-high",
+          "low",
+          "low-low"
+        ],
+        "help": "what the switch detects: high | high-high | low | low-low (the trip value is an alarm or a threshold)"
+      }
+    ],
+    "BS": [
+      {
+        "group": "measurement",
+        "key": "switch_function",
+        "uom": "",
+        "level": "R",
+        "source": "design",
+        "options": [
+          "flame on",
+          "flame failure"
+        ],
+        "help": "what the switch detects: flame on | flame failure"
       }
     ]
   },

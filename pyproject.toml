@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openpnid"
-version = "0.15.116"
+version = "0.16.10"
 description = "Intelligent P&IDs, lists and datasheets from plain model files (BFD, PFD, balance, control, piping)"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -33,7 +33,7 @@ Changelog = "https://github.com/openpnid/openpnid/blob/main/CHANGELOG.md"
 openpnid = "openpnid.__main__:run"
 
 [tool.setuptools]
-packages = ["openpnid", "openpnid.ops", "openpnid.webui", "openpnid.pid", "p15chain"]
+packages = ["openpnid", "openpnid.ops", "openpnid.webui", "openpnid.pid"]
 
 [tool.setuptools.package-data]
 openpnid = ["*.json", "*.csv", "*.sql", "migrations/*.sql", "help/*.md", "help/*.json", "help/*/*.md", "i18n/*.pot", "i18n/*.md",

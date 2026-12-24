@@ -12,7 +12,7 @@ from .. import i18n
 from .. import project as prj
 from ..i18n import _
 
-COMMANDS = ("ops", "do", "status", "describe", "review", "requests", "approve", "reject", "mcp", "ai-guide", "parts")
+COMMANDS = ("ops", "do", "status", "describe", "review", "requests", "approve", "reject", "mcp", "ai-guide", "parts", "plugins")
 
 
 PARTS_ACTIONS = {"catalogs": "parts_catalogs", "tree": "parts_tree", "search": "parts_search", "show": "part_show", "suppliers": "parts_suppliers",
@@ -25,12 +25,13 @@ PARTS_ACTIONS = {"catalogs": "parts_catalogs", "tree": "parts_tree", "search": "
 def add_parsers(sub) -> None:
     o = sub.add_parser("ops", help=_("the operations of the project (what the dashboard, a script or an AI can ask), with their parameters"))
     o.add_argument("--json", action="store_true", help=_("as data"))
-    d = sub.add_parser("do", help=_("run one operation — openpnid do item_add equipment=3 class=PU name='Feed pump'; the result is JSON"))
+    d = sub.add_parser("do", help=_("run one operation — openpnid do item_add equipment=1 class=PU name='Feed pump'; the result is JSON"))
     d.add_argument("operation")
     d.add_argument("params", nargs="*", help=_("key=value (a value that is JSON is read as JSON)"))
     d.add_argument("--json", dest="json_params", help=_("the parameters as one JSON object"))
     d.add_argument("--preview", action="store_true", help=_("say what would happen, change nothing"))
-    d.add_argument("--actor", help=_("who asks: a user code, or ai:<name> for an AI (default: OPENPNID_ACTOR, else the current user)"))
+    d.add_argument("--actor", help=_("who asks: a user code, or ai:<name> for an AI (default: OPENPNID_ACTOR, else the current user; an operation that "
+                                           "removes something, asked without a terminal, needs one of the two)"))
     sub.add_parser("status", help=_("where the project stands, as JSON (counts, what is missing, requests waiting)"))
     ds = sub.add_parser("describe", help=_("everything about one tagged item, as JSON"))
     ds.add_argument("tag")
@@ -53,7 +54,14 @@ def add_parsers(sub) -> None:
     pa.add_argument("params", nargs="*", help=_("key=value (a value that is JSON is read as JSON)"))
     pa.add_argument("--json", dest="json_params", help=_("the parameters as one JSON object"))
     pa.add_argument("--preview", action="store_true", help=_("say what would happen, change nothing"))
-    pa.add_argument("--actor", help=_("who asks: a user code, or ai:<name> for an AI"))
+    pa.add_argument("--actor", help=_("who asks: a user code, or ai:<name> for an AI (default: OPENPNID_ACTOR, else the current user)"))
+    pl = sub.add_parser("plugins", help=_("the plugins installed: openpnid plugins (the list), openpnid plugins enable NAME (shows the rights it asks for, "
+                                          "then activates it on this computer), openpnid plugins disable NAME"))
+    pl.add_argument("action", nargs="?", default="list", choices=("list", "enable", "disable", "export"))
+    pl.add_argument("name", nargs="?")
+    pl.add_argument("export", nargs="?", help=_("with export: the export of the plugin to run (its files go to plugins/NAME/ of the project)"))
+    pl.add_argument("--json", action="store_true", help=_("as data"))
+    pl.add_argument("--yes", action="store_true", help=_("enable without asking (the rights are printed all the same)"))
     ag = sub.add_parser("ai-guide", help=_("the guide to give to an AI so that it can use this OpenPnID (generated from the operations)"))
     ag.add_argument("--out", help=_("write it to this file"))
 
@@ -103,6 +111,84 @@ def _params(a) -> dict:
     return out
 
 
+def undeclared_actor(name: str, actor: str | None, preview: bool) -> dict | None:
+    """0.15.120 (point 80.1, a test with a local model): an operation that removes something, asked by a program (no terminal of a
+    person: an AI, a script, a pipe) that did not say who it is, is refused — else an AI on a terminal without --actor counts as the
+    person and deletes without approval. A person on a terminal, --actor, OPENPNID_ACTOR and --preview are as before."""
+    from . import core
+    if actor or prj.env("ACTOR") or preview:
+        return None
+    o = core.REGISTRY.get(name)
+    if o is None or o.kind != "destructive":
+        return None
+    try:
+        person = sys.stdin.isatty() and sys.stdout.isatty()
+    except (ValueError, AttributeError):
+        person = False
+    if person:
+        return None
+    msg = _("{op} removes something and was not asked from the terminal of a person: say who asks. An AI: --actor ai:<its name>, or "
+            "OPENPNID_ACTOR=ai:<its name> in its terminal (a person then approves the removal on the page Requests). A script of yours: "
+            "--actor <your user code>. Nothing was changed.").format(op=name)
+    return {"ok": False, "op": name, "kind": o.kind, "preview": False, "error": {"code": "actor_missing", "message": msg}}
+
+
+def _plugins_command(a) -> int:
+    from .. import plugins
+    if a.action == "list":
+        rows = [p.as_dict() for p in plugins.discover()]
+        if a.json:
+            _english()
+            _print({"plugin_api": plugins.PLUGIN_API, "plugins": rows})
+            return 0
+        if not rows:
+            print(_("No plugins installed (a plugin is a Python package with the entry point openpnid.plugins)."))
+        for r in rows:
+            state = _("active") if r["active"] else (_("NOT USABLE") if not r["ok"] else _("installed, not active"))
+            print("{name} {version} — {state}".format(name=r["name"], version=r["version"], state=state))      # i18n: skip
+            if r["rights"]:
+                print("    " + _("rights: {rights}").format(rights=", ".join(r["rights"])))
+            if r["error"]:
+                print("    " + r["error"])
+        return 0
+    if not a.name:
+        raise ValueError(_("openpnid plugins {action} NAME").format(action=a.action))
+    if a.action == "export":                             # 0.15.129: an export of an active plugin, in plugins/NAME/ of the project
+        rows = plugins.exports().get(a.name) or []
+        if not a.export:
+            if not rows:
+                print(_("The plugin {name} offers no exports (or it is not active on this computer).").format(name=a.name))
+            for r in rows:
+                print("{name:<20} {title}".format(name=r["name"], title=r["title"]))      # i18n: skip
+            return 0
+        root = prj.find_root(a.root)
+        r = plugins.run_export(root, a.name, a.export, prj.current_user())
+        print(_("Export {export} of the plugin {name}: {n} file(s) in {folder}").format(export=a.export, name=a.name, n=len(r["files"]), folder=r["folder"]))
+        for f in r["files"]:
+            print("  " + f)
+        return 0
+    if a.action == "disable":
+        plugins.set_active(a.name, False)
+        print(_("Plugin {name} switched off on this computer.").format(name=a.name))
+        return 0
+    p = plugins.find(a.name)
+    if p is None or not p.ok:
+        plugins.set_active(a.name, True)                 # raises with the reason
+    print(_("Plugin {name} {version} asks for these rights:").format(name=p.name, version=p.manifest.get("version", "")))
+    for line in plugins.rights_text(p) or [_("none")]:
+        print("  - " + line)
+    if not a.yes:
+        if not (sys.stdin.isatty() and sys.stdout.isatty()):
+            raise ValueError(_("enabling a plugin asks a person for confirmation: run it on a terminal, or add --yes"))
+        word = _("yes")
+        if input(_("Type '{word}' to activate it on this computer: ").format(word=word)).strip().lower() != word:
+            print(_("Not activated."))
+            return 1
+    plugins.set_active(a.name, True)
+    print(_("Plugin {name} active on this computer. Restart the dashboard to use it there.").format(name=a.name))
+    return 0
+
+
 def handle(a) -> int | None:
     """Runs the command when it is one of these. Returns the exit code, or None when the command is not ours."""
     if a.cmd not in COMMANDS:
@@ -110,7 +196,7 @@ def handle(a) -> int | None:
     from . import core
     from . import requests as rq
     if a.cmd == "ops":
-        rows = core.describe_ops()
+        rows = core.describe_ops(with_plugins=True)
         if a.json:
             _english()
             _print(rows)
@@ -120,6 +206,8 @@ def handle(a) -> int | None:
             print("{name:<16} {kind:<12} {pars}".format(name=r["name"], kind=r["kind"], pars=pars))      # i18n: skip
             print("    " + r["summary"])
         return 0
+    if a.cmd == "plugins":                               # 0.15.124 (point 81): no project needed
+        return _plugins_command(a)
     if a.cmd == "ai-guide":
         from .guide import guide_text
         _english()
@@ -145,9 +233,9 @@ def handle(a) -> int | None:
                 _print({"ok": False, "error": {"code": "unknown_action", "message": _("parts: unknown action '{action}' — one of: {list}")
                                                .format(action=a.action, list=", ".join(PARTS_ACTIONS))}})
                 return 1
-            res = core.run(root, name, _params(a), actor=a.actor, preview=a.preview)
+            res = undeclared_actor(name, a.actor, a.preview) or core.run(root, name, _params(a), actor=a.actor, preview=a.preview)
         elif a.cmd == "do":
-            res = core.run(root, a.operation, _params(a), actor=a.actor, preview=a.preview)
+            res = undeclared_actor(a.operation, a.actor, a.preview) or core.run(root, a.operation, _params(a), actor=a.actor, preview=a.preview)
         elif a.cmd == "status":
             res = core.run(root, "status")
         else:

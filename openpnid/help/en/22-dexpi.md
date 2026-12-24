@@ -1,10 +1,10 @@
 ---
 title: DEXPI
-summary: Exchange intelligent P&IDs with other tools: export the project as DEXPI (Proteus XML), one file per P&ID sheet, and import a DEXPI file from another tool — DEXPI 1.3 Proteus or DEXPI 2.0.1 — as a proposal for the model files.
+summary: Exchange intelligent P&IDs with other tools: export the project as DEXPI (Proteus XML, or DEXPI 2.0.1), one file per P&ID sheet, and import a DEXPI file from another tool — DEXPI 1.3 Proteus or DEXPI 2.0.1 — as a proposal for the model files.
 group: Producing
 ---
 
-**DEXPI** is the standard way P&ID tools exchange *intelligent* P&IDs — not a picture, but the equipment with its nozzles, the pipes from nozzle to nozzle with their valves, the instruments and their signals. Most engineering tools read and write it in the **Proteus XML** form (Comos, SmartPlant P&ID, AVEVA, P&ID Toolbox, pyDEXPI…). OpenPnID writes DEXPI 1.3 in Proteus Schema 4.1.1, and reads it back; it also **reads DEXPI 2.0.1**, the XML of the new DEXPI model (`<Model>` with the classes of `data.dexpi.org/models/2.0.1`), as written for example by AI-PID-Generator — so a P&ID drawn by such a tool can become an OpenPnID project. It does not write DEXPI 2.0 yet.
+**DEXPI** is the standard way P&ID tools exchange *intelligent* P&IDs — not a picture, but the equipment with its nozzles, the pipes from nozzle to nozzle with their valves, the instruments and their signals. Most engineering tools read and write it in the **Proteus XML** form (Comos, SmartPlant P&ID, AVEVA, P&ID Toolbox, pyDEXPI…). OpenPnID writes DEXPI 1.3 in Proteus Schema 4.1.1, and reads it back; it also **reads DEXPI 2.0.1**, the XML of the new DEXPI model (`<Model>` with the classes of `data.dexpi.org/models/2.0.1`), as written for example by AI-PID-Generator — so a P&ID drawn by such a tool can become an OpenPnID project — and **writes DEXPI 2.0.1** too, beside the Proteus files ([below](#write-dexpi-2-0-1)).
 
 ::: quick
 **Send a P&ID to another tool**
@@ -30,6 +30,21 @@ group: Producing
 Everything DEXPI has no attribute for — class code, name, service, every attribute with its unit, the same-as master, the typical role, the PLC channels of the signals, the line's fluid and design data — goes into a second attribute set, `OpenPnIDAttributes`. Other tools ignore it; the OpenPnID import reads it back, so an export imported into another OpenPnID project keeps its classes and data.
 
 `openpnid dexpi` checks every file it writes: unique ids, every reference resolves, connection points consistent; a problem is printed and the command ends with an error. There is no XSD of Proteus 4.1 in the program; to read the files with an independent DEXPI library, install pyDEXPI (`pip install pydexpi`) and load them with its `ProteusSerializer`.
+
+## Write DEXPI 2.0.1
+
+The **DEXPI** page › **Export DEXPI 2.0** (one file per sheet) or **DEXPI 2.0, whole plant**; on the command line `openpnid dexpi --format 2.0` (with `--plant` for one file). The files go in the same folder as the Proteus ones, ending in `.dexpi2.xml` (`15P-DRY-PID-001.dexpi2.xml`, `15P-DRY-PLANT.dexpi2.xml`): the two formats live side by side.
+
+| OpenPnID | DEXPI 2.0.1 |
+|---|---|
+| A tagged item that is not in-line and not an instrument | a `TaggedPlantItem` of the class of `dexpi_map.json` (`Plant/ProcessEquipment.CentrifugalPump`…), `TagName` = the tag, `EquipmentDescription` = the name; its nozzles as `ProcessNozzle` (`SubTagName` = `N1`…) |
+| A line | a `PipingNetworkSystem` (`LineNumber` = the 4-digit number, `FluidCode` = the service, `NominalDiameterRepresentation` = `DN50`, `PipingClassCode`) with one segment: its in-line objects as `Items` (`PipingComponentNumber` = the tag) and the `Pipe`s from end to end in flow order |
+| A tee, a reducer | an `Item` of the first line that reaches it; the other lines end on its nodes |
+| A battery limit, an end on another sheet | a `FlowInPipeOffPageConnector` / `FlowOutPipeOffPageConnector` whose `PipeConnectorDescription` names the other end |
+| An actuated valve (XV, FV, TV, PV, LV) | its body (`GlobeValve`, `BallValve`… from `valve_type`) with an `ActuatingSystem`: `ActuatingSystemNumber` = the tag, `FailAction` from `fail_position` |
+| An instrument, a loop | a `ProcessInstrumentationFunction` (category, functions, number = the tag; a `ProcessSignalGeneratingFunction` for transmitters and elements; an `ActuatingFunction` for each valve a controller moves) and an `InstrumentationLoopFunction` with the measurement and the controller |
+
+Not written in DEXPI 2.0.1: the positions and the graphics, the signal lines, the interlocks, the taps of a line and what is mounted on them, the OpenPnID data with no DEXPI property (attributes with units, roles, same-as — the Proteus export carries them). `openpnid dexpi --format 2.0` checks every file (unique ids, every reference resolves, every pipe has its two ends); there is no XSD of DEXPI 2.0.1 in the program. A file written so is read back by the import of this page with the same equipment, valves, instruments and lines.
 
 ## Import a DEXPI file
 

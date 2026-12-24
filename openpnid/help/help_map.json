@@ -1,5 +1,13 @@
 [
   [
+    "/folders",
+    "team-projects#the-menu-file"
+  ],
+  [
+    "/propose-class(/.*)?",
+    "tags-and-classes#propose-a-new-class"
+  ],
+  [
     "/parts(/.*)?",
     "parts"
   ],

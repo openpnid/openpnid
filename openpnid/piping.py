@@ -48,7 +48,7 @@ LIBRARY_FILE = PKG_DIR / "pipe_classes.json"
 STYLES_FILE = PKG_DIR / "line_styles.json"
 LINE_PROPS = ("mass_flow", "vol_flow", "temperature", "pressure", "density", "viscosity", "phase")
 FLOW_PROPS = ("mass_flow", "vol_flow")
-VALUE_STATUS = ("suggested", "manual", "confirmed")
+VALUE_STATUS = ("suggested", "manual", "confirmed", "proposed")        # 0.16.1 (D4): proposed = written by an AI
 RANKS = ("main", "secondary")
 TAP_NAME_RE = re.compile(r"^T([1-9]\d{0,3})$")                 # 0.13.0: taps of a line T1, T2… (the nozzles of the objects are N1, N2…)
 TAP_REF_RE = re.compile(r"^L(\d{1,6}):(T\d+)$")              # 0.13.0: a tap seen from outside: L0012:T1
@@ -941,6 +941,47 @@ class PipingLoader:
             self.c.execute("UPDATE line SET network = ? WHERE id = ?", (low[find(lid)], lid))
 
 
+def set_line_values(rec: dict, old_values: dict | None, written: dict, status: str = "manual", confirm_proposed: bool = False) -> None:
+    """0.15.134 (prerequisite S1 of the AI operations): the values of a line written by a person (the form of the line, later the
+    operation line_values_set) — `written` = {(case, property): text}. A value written is 'manual'; an empty text takes the value
+    away (the next suggest writes the suggested one again); a value equal to the one there keeps its status (a suggested value
+    stays suggested). The unit of a value written is the one of the value it replaces. Writes rec['values'] (or takes it away
+    when nothing is left)."""
+    values = json.loads(json.dumps(old_values or {}))
+    if confirm_proposed:                              # 0.16.1 (D4): a person confirms what an AI proposed — it becomes manual
+        for props in values.values():
+            for k, v in (props or {}).items():
+                if isinstance(v, list) and len(v) > 2 and v[2] == "proposed":
+                    v[2] = "manual"
+    for (case, prop), raw in written.items():
+        raw = (raw or "").strip() if isinstance(raw, str) else raw
+        cur = (values.get(case) or {}).get(prop)
+        cur_val = cur[0] if isinstance(cur, (list, tuple)) else cur
+        if raw in ("", None):
+            if cur is not None:
+                del values[case][prop]
+            continue
+        val = raw
+        if isinstance(raw, str):
+            try:
+                val = float(raw)
+                if val.is_integer():
+                    val = int(val)
+            except ValueError:
+                val = raw
+        if cur is not None and str(cur_val) == str(val) and status in ("manual", "proposed"):
+            continue                                      # unchanged: keeps its status (suggested stays suggested)
+        uom = cur[1] if isinstance(cur, (list, tuple)) and len(cur) > 1 else ""
+        values.setdefault(case, {})[prop] = [val, uom, status, ""]        # 0.16.1: an AI writes proposed (D4)
+    for case in list(values):
+        if not values[case]:
+            del values[case]
+    if values:
+        rec["values"] = values
+    else:
+        rec.pop("values", None)
+
+
 def _isnum(v) -> bool:
     try:
         float(v)
@@ -1011,9 +1052,15 @@ def check_utility_sources(db: ProjectDB, lines: list[dict]) -> list[str]:
         if not ul:
             continue
         has_terminal = any(db.scalar("SELECT 1 FROM line l JOIN terminal t ON t.id IN (l.from_terminal_id, l.to_terminal_id) WHERE l.id = ? AND t.kind = 'utility'", (l["line_id"],)) for l in ls)
-        if not has_terminal:
+        # 0.15.141 (D7 = b): a utility made inside the plant — a utility line on a nozzle of a producer (equipment_catalog ›
+        # utility_producer_classes: compressor or ejector for vacuum, boiler, heat pump, cooling tower) leads back to its source
+        producers = set(db.catalog.get("utility_producer_classes", []))
+        made_here = producers and any(db.scalar("SELECT 1 FROM line l JOIN sub_equipment se ON se.id IN (l.from_sub_equipment_id, l.to_sub_equipment_id) "
+                                                f"WHERE l.id = ? AND se.class_code IN ({','.join('?' * len(producers))})", (l["line_id"], *sorted(producers)))
+                                      for l in ul)
+        if not has_terminal and not made_here:
             issues.append("warn: " + _("utility line(s) {numbers} ({services}, network {net}) do not lead back to a utility terminal — connect the header "
-                                       "(a BFD terminal of kind utility, e.g. BL-STEAM) or the source of that utility")
+                                       "(a BFD terminal of kind utility, e.g. BL-STEAM) or the object that makes that utility (compressor, ejector, boiler, heat pump, cooling tower)")
                           .format(numbers=", ".join(l["number4"] for l in ul[:6]) + (" …" if len(ul) > 6 else ""), services=", ".join(sorted({l["service"] for l in ul})),
                                   net=", ".join(sorted(members))))
     return issues
@@ -1123,6 +1170,12 @@ def check(db: ProjectDB) -> list[str]:
     lines = [dict(r) for r in db.rows("SELECT * FROM v_line WHERE status = 'active' ORDER BY number")]
     issues += check_utility_sources(db, lines)
     issues += check_ports(db)                                 # 0.15.39: the ports of the typicals (only warnings: no port is required)
+    prop = db.rows("SELECT l.number, oc.code AS case_code, v.property FROM line_value v JOIN line l ON l.id = v.line_id "      # 0.16.1 (D4)
+                   "JOIN operating_case oc ON oc.id = v.case_id WHERE l.status = 'active' AND v.status = 'proposed' ORDER BY l.number, oc.sort, v.property")
+    if prop:
+        sample = ", ".join(f"{r['number']:04d}/{r['case_code']} {r['property']}" for r in prop[:5]) + (" …" if len(prop) > 5 else "")
+        issues.append("warn: " + _("{n} line value(s) proposed by an AI, not confirmed yet: {sample} — read them and confirm them in the form of the line")
+                      .format(n=len(prop), sample=sample))
     if not lines:
         return issues
     # ends: deleted objects, missing nozzles, nozzle used twice, from == to

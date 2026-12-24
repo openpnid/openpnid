@@ -65,6 +65,10 @@ class SeededErrors(unittest.TestCase):
         new = sorted(found - said)
         self.assertFalse(new, "seeded errors found now (update tests/seeded_errors/expected.json and the CHANGELOG): " + ", ".join(new))
 
+    def test_every_finding_has_its_code(self):
+        """0.16.5 (D11): every finding of the Check of this project carries its stable code."""
+        self.assertEqual([], [i["message"] for i in self.check if not i.get("code")])
+
     def test_the_list_holds_together(self):
         ids = [e["id"] for e in self.expected]
         self.assertEqual(len(ids), len(set(ids)))

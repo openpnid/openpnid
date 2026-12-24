@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "autoclave": autoclave / sterilizer: horizontal vessel with its quick-opening door.
+     Drawn from ISO 10628-2 (apparatus).
+     Units: px of the symbol (90 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="autoclave" w="90" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="4" y="5"/><line x="78" y="5"/><arc rx="12" ry="20" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="78" y="45"/><line x="4" y="45"/><close/></path><fillstroke/>
+    <rect x="0" y="2" w="4" h="46"/><fillstroke/>
+    <path><move x="4" y="25"/><line x="10" y="25"/></path><stroke/>
+  </foreground>
+</shape>

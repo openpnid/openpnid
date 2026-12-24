@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "screen_bar": bar screen: the inclined bars in the channel, the rake above.
+     Drawn from ISO 10628-2 (separators).
+     Units: px of the symbol (40 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="screen_bar" w="40" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="0" y="40"/><line x="40" y="40"/><line x="40" y="0"/></path><stroke/>
+    <path><move x="8" y="38"/><line x="24" y="4"/><move x="14" y="38"/><line x="30" y="4"/><move x="20" y="38"/><line x="36" y="4"/><move x="24" y="4"/><line x="36" y="4"/></path><stroke/>
+  </foreground>
+</shape>

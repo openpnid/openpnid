@@ -28,7 +28,7 @@ In draw.io move and resize, but do not rename, delete or add blocks and lines: t
 | Colours | process stream green, utility stream grey, optional items dashed orange | same |
 | Not drawn | any symbol, any value table | same: symbols belong to the P&ID, values to the [stream list](help:lists) |
 
-Both add a small title block with project, drawing title, document number and revision. Every cell carries the attributes `p15_type` and `p15_ref` (draw.io: select it, *Edit > Edit Data*) that link it to the database record. The cell ids are `u-<cell><unit>` (`u-30010`: cell and unit, like the tags): 30010, …`), `e-<equipment id>`, `t-<terminal code>`, `s-<stream number>` and `title-block`; they are how the next update finds your layout, so never change them.
+Both add a small title block with the company of the project's title block (tab Settings › *Sheets and title block*; none yet in a project made with `openpnid new`), project, drawing title, document number and revision. Every cell carries the attributes `p15_type` and `p15_ref` (draw.io: select it, *Edit > Edit Data*) that link it to the database record. The cell ids are `u-<cell><unit>` (`u-30010`: cell and unit, like the tags): 30010, …`), `e-<equipment id>`, `t-<terminal code>`, `s-<stream number>` and `title-block`; they are how the next update finds your layout, so never change them.
 
 ## Making the first drawing
 

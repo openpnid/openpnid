@@ -15,6 +15,7 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 | Code | Description | Default behaviour |
 |---|---|---|
 | `PU` | Pump (any type; motor is a separate MO) | active |
+| `HOM` | Homogenizer (high-pressure piston pump with the homogenizing valve) | active |
 
 ### compressors and fans
 
@@ -27,7 +28,7 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 
 | Code | Description | Default behaviour |
 |---|---|---|
-| `EJ` | Steam ejector | passive |
+| `EJ` | Ejector / eductor (steam, liquid or air as motive fluid) | passive |
 
 ### agitators and mixers
 
@@ -42,11 +43,62 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 |---|---|---|
 | `CNV` | Conveyor | active |
 
+### feeders
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `FDR` | Solids feeder (screw, loss-in-weight, belt, vibratory, rotary valve) | active |
+
+### size reduction
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `MIL` | Mill / crusher | active |
+
+### forming machines
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `FRM` | Forming machine (extruder, pelletizer, granulator, tablet press, briquetting press) | active |
+
+### turbines and engines
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `TUR` | Turbine (steam, gas) | active |
+| `ENG` | Combustion engine | active |
+
 ## vessels
+
+### tanks
 
 | Code | Description | Default behaviour |
 |---|---|---|
 | `TK` | Tank / vessel | passive |
+
+### reactors
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `RX` | Reactor (vessel with agitation and jacket, as a tank) | passive |
+
+### columns
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `COL` | Column (distillation, absorption, stripping, extraction, scrubbing) | passive |
+
+### silos and hoppers
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `SIL` | Silo / hopper / bin (solids) | passive |
+
+### autoclaves
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `ACL` | Autoclave / sterilizer | active |
 
 ## separation
 
@@ -68,6 +120,18 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 | Code | Description | Default behaviour |
 |---|---|---|
 | `CF` | Centrifuge | active |
+
+### separators
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `SEP` | Separator (gravity, coalescer, scrubber, knock-out, electrostatic, clarifier…) | passive |
+
+### screens
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `SCR` | Screen / sieve | active |
 
 ## heat transfer
 
@@ -108,6 +172,27 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 |---|---|---|
 | `HP` | Heat pump (chiller or heat recovery) | active |
 
+### boilers and burners
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `BLR` | Boiler / steam generator | passive |
+| `BRN` | Burner (mounted on a boiler or a furnace) | active |
+
+### furnaces and oxidizers
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `FUR` | Furnace / fired heater | passive |
+| `TOX` | Thermal oxidizer / incinerator | passive |
+
+### steam injection and desuperheating
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `DSI` | Direct steam injector | passive |
+| `DSH` | Desuperheater | passive |
+
 ## valves
 
 ### manual and check valves
@@ -138,12 +223,17 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 |---|---|---|
 | `PSV` | Pressure safety valve | passive |
 | `PSE` | Rupture disc | passive |
+| `PVRV` | Pressure / vacuum relief valve (breather) | passive |
+| `FA` | Flame arrester | passive |
+| `VB` | Vacuum breaker | passive |
 
 ### regulators and restrictions
 
 | Code | Description | Default behaviour |
 |---|---|---|
 | `PCV` | Self-acting pressure regulator | passive |
+| `TCV` | Self-acting temperature regulator | passive |
+| `FCV` | Self-acting flow regulator | passive |
 | `RO` | Restriction orifice | passive |
 
 ### steam traps and sampling
@@ -174,6 +264,7 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 | `PDT` | Differential pressure transmitter | probe |
 | `PS` | Pressure switch | switch |
 | `PDS` | Differential pressure switch | switch |
+| `PDI` | Differential pressure indicator (local: read in the field, no signal) | passive |
 
 ### level
 
@@ -200,6 +291,9 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 |---|---|---|
 | `AE` | Analysis element | probe |
 | `AT` | Analysis transmitter | probe |
+| `DT` | Density transmitter | probe |
+| `DE` | Density element | probe |
+| `MT` | Moisture transmitter | probe |
 
 ### weight and speed
 
@@ -221,6 +315,30 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 |---|---|---|
 | `HS` | Hand switch | passive |
 
+### machine monitoring
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `VT` | Vibration transmitter | probe |
+| `VE` | Vibration element | probe |
+| `VS` | Vibration switch | switch |
+
+### combustion
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `BE` | Flame element (flame detector) | probe |
+| `BS` | Flame switch | switch |
+
+### quantity, time and radiation
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `QT` | Quantity transmitter (counts, totals) | probe |
+| `QI` | Quantity indicator (local counter, no signal) | passive |
+| `KT` | Time transmitter (timer, clock) | probe |
+| `RT` | Radiation transmitter | probe |
+
 ## control
 
 | Code | Description | Default behaviour |
@@ -234,6 +352,7 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 |---|---|---|
 | `MO` | Motor | drive |
 | `VSD` | Variable speed drive | drive |
+| `GEN` | Electric generator | passive |
 
 ## packages and filling
 
@@ -242,6 +361,7 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 | `PK` | Package unit / skid | passive |
 | `DF` | Drum / can filling station | active |
 | `SCL` | Weighing scale | passive |
+| `BBS` | Big bag discharge station | active |
 
 ## piping fittings
 
@@ -252,4 +372,34 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 | `CAP` | Cap / plug / blind flange (closes a nozzle or a tap; functional, no RFQ) | fitting |
 | `FX` | Flexible connection (hose, vibration damper, expansion bellows) | passive |
 | `SG` | Sight glass (in-line flow indicator) | passive |
+| `SLN` | Silencer | passive |
+| `FNL` | Tundish / drain funnel | passive |
+| `PIG` | Pig launcher / receiver | passive |
+
+## utilities and safety
+
+### flares
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `FLR` | Flare | passive |
+
+### water treatment
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `UVU` | UV unit (disinfection, oxidation) | active |
+| `OZG` | Ozone generator | active |
+
+### safety equipment
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `SSH` | Safety shower / eye wash | passive |
+
+### lifting
+
+| Code | Description | Default behaviour |
+|---|---|---|
+| `CRN` | Crane / hoist | active |
 

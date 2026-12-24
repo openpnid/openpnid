@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "crusher_jaw": jaw crusher: the hopper with the fixed and the moving jaw.
+     Drawn from ISO 10628-2 (machines).
+     Units: px of the symbol (50 x 50, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="crusher_jaw" w="50" h="50" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="50" y="0"/><line x="32" y="50"/><line x="18" y="50"/><close/></path><fillstroke/>
+    <path><move x="10" y="6"/><line x="21" y="44"/><move x="40" y="6"/><line x="29" y="44"/></path><stroke/>
+  </foreground>
+</shape>

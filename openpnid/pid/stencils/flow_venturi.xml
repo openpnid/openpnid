@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "flow_venturi": Venturi tube: converging, throat, diverging.
+     Drawn from ISO 14617-6 and ISA 5.1 (flow elements).
+     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flow_venturi" w="30" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="30"/><fillstroke/>
+    <path><move x="3" y="7"/><line x="12" y="12"/><line x="18" y="12"/><line x="27" y="7"/></path><stroke/>
+    <path><move x="3" y="23"/><line x="12" y="18"/><line x="18" y="18"/><line x="27" y="23"/></path><stroke/>
+  </foreground>
+</shape>

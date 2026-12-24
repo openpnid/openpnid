@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "screen": screen / sieve: the casing with the inclined screening deck.
+     Drawn from ISO 10628-2 (separators).
+     Units: px of the symbol (70 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="screen" w="70" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="70" h="30"/><fillstroke/>
+    <path><move x="0" y="6"/><line x="70" y="22"/><move x="10" y="8.29"/><line x="9" y="12.29"/><move x="20" y="10.57"/><line x="19" y="14.57"/><move x="30" y="12.86"/><line x="29" y="16.86"/><move x="40" y="15.14"/><line x="39" y="19.14"/><move x="50" y="17.43"/><line x="49" y="21.43"/><move x="60" y="19.71"/><line x="59" y="23.71"/></path><stroke/>
+  </foreground>
+</shape>

@@ -15,15 +15,108 @@ TAG_IN_TEXT = re.compile(r"\b\d{5}[A-Z]{2,4}\d{3}\b")
 LINE_IN_TEXT = re.compile(r"\bline (\d{4})\b")
 
 
+_CODE_MATCHERS: list | None = None
+
+
+def code_of(message: str) -> str:
+    """0.16.5 (decision D11): the stable code of a finding of the Check ('area.what', openpnid/check_codes.json, kept by
+    gen/make_check_codes.py) — the template whose text (in the language of the program) the message begins with, the longest
+    first; '' for a message no template knows (a plugin's, an older one)."""
+    global _CODE_MATCHERS
+    if _CODE_MATCHERS is None:
+        f = PKG_DIR / "check_codes.json"
+        table = json.loads(f.read_text(encoding="utf-8")).get("codes", {}) if f.exists() else {}
+        rows = []
+        for code, template in table.items():
+            text = _(template)
+            parts = re.split(r"\{[^{}]*\}", text)
+            if len("".join(parts).strip()) < 6:
+                continue                                  # too little fixed text to tell it from others
+            rx = "(?:.+?)".join(re.escape(x) for x in parts)
+            rows.append((len("".join(parts)), code, re.compile(rx, re.S)))
+        _CODE_MATCHERS = [(c, rx) for _n, c, rx in sorted(rows, key=lambda r: -r[0])]
+    msg = message[5:].strip() if message.startswith("warn:") else message
+    for code, rx in _CODE_MATCHERS:
+        if rx.match(msg):
+            return code
+    return ""
+
+
 def issues(db) -> list[dict]:
-    """The Check as data: [{severity: error | warning, message, areas: [phase ids] (0.14.8), tags: [...], lines: [...]}]."""
-    out = []
+    """The Check as data: [{severity: error | warning, message, code, areas: [phase ids] (0.14.8), tags: [...], lines: [...]}].
+    0.15.134: `code` is the stable name of the finding; 0.16.5: given by code_of() from openpnid/check_codes.json."""
+    out = [{"severity": "warning", "message": m, "code": getattr(m, "code", "") or "", "areas": [], "tags": [], "lines": []}
+           for m in unloaded_models(db) + plugin_warnings(db)]
     for text in db.check():
         warn = text.startswith("warn:")
         msg = text[5:].strip() if warn else text
-        out.append({"severity": "warning" if warn else "error", "message": msg, "areas": list(getattr(text, "areas", ()) or ()),
+        out.append({"severity": "warning" if warn else "error", "message": msg, "code": getattr(text, "code", "") or code_of(msg),
+                    "areas": list(getattr(text, "areas", ()) or ()),
                     "tags": sorted(set(TAG_IN_TEXT.findall(msg))), "lines": sorted(set(LINE_IN_TEXT.findall(msg)))})
     return out
+
+
+# 0.15.134 (prerequisite S2 of the AI operations): the flags of a behaviour that say which rows of the control model a tag can have
+CONTROL_FLAGS = ("has_setpoint", "has_alarm", "has_threshold", "is_controller", "can_be_pv", "can_be_output", "can_be_interlocked")
+ANY_STATE = "*"       # the state of an alarm or a threshold that holds in every state (its row of a state then overrides it)
+
+
+def control_targets(db, flag: str | None = None) -> list[dict]:
+    """What a row of the control model can name, from the DATABASE (the PFD loaded): first TYPICAL.role of every typical (a row
+    written so holds for every instance), then the tags of the objects outside the typicals (an object of an instance is reached
+    only through TYPICAL.role). With `flag` (one of CONTROL_FLAGS) only those whose behaviour has it; an unknown flag = no filter.
+    [{target, name, equipment, typical: bool}] — the dashboard builds its lists from this, the operations of the control model
+    check what they are given against it."""
+    flag = flag if flag in CONTROL_FLAGS else None
+    out = []
+    for r in db.rows("SELECT typical, role, class_code, behaviour, name FROM v_typical ORDER BY typical, sort"):
+        beh = r["behaviour"] or db.default_behaviour(r["class_code"])
+        if flag and not db.scalar(f"SELECT {flag} FROM behaviour WHERE code = ?", (beh,)):
+            continue
+        out.append({"target": f"{r['typical']}.{r['role']}", "name": r["name"] or "", "equipment": "", "typical": True})
+    where = "WHERE e.typical_code IS NULL" + (f" AND b.{flag} = 1" if flag else "")
+    for r in db.rows(f"SELECT b.tag15p, b.name, b.equipment FROM v_behaviour b JOIN equipment e ON e.id = b.equipment_id {where} ORDER BY b.tag15p"):
+        out.append({"target": r["tag15p"], "name": r["name"] or "", "equipment": r["equipment"] or "", "typical": False})
+    return out
+
+
+MODEL_LEVELS = (("bfd", "BFD"), ("pfd", "PFD"), ("bal", "BAL"), ("ctrl", "CTRL"), ("piping", "PIPING"), ("team", "TEAM"))
+
+
+def unloaded_models(db) -> list[str]:
+    """0.15.120 (point 80.3, a test with a local model): the Check reads the database, not the files — a model file never loaded, or
+    changed since its last Load, is said first, so that an empty database does not answer 'OK — no issues'."""
+    out = []
+    for key, level in MODEL_LEVELS:
+        try:
+            path = db.model_path(key)
+            if not path.exists():
+                continue
+            name = level if key in ("bfd", "pfd") else key
+            if db.loaded_sha(level) in (None, "new"):              # 'new': the hash of a file that was not there
+                out.append(_("the {model} model was never loaded: the Check sees only the database — Load it first ({file})")
+                           .format(model=name, file=path.relative_to(db.root).as_posix()))
+            elif db.changed_since_load(level, path):
+                out.append(_("the {model} model changed since its last Load: the Check sees the database, not the file — Load it first ({file})")
+                           .format(model=name, file=path.relative_to(db.root).as_posix()))
+        except (OSError, ValueError, KeyError):
+            continue
+    return out
+
+
+def plugin_warnings(db) -> list[str]:
+    """0.15.124 (point 81): a plugin activated on this computer that cannot be used, and a plugin the project names (project.json ›
+    plugins) that is not active here — its data are kept, its functions are missing."""
+    try:
+        from .. import plugins
+        out = [_("plugin {name}: activated on this computer but not used — {error}").format(name=p.name, error=p.error) for p in plugins.broken_active()]
+        active = {p.name for p in plugins.active_plugins()}
+        for name in (db.config.get("plugins") or []) if isinstance(db.config.get("plugins"), list) else []:
+            if str(name) not in active:
+                out.append(_("the project uses the plugin {name}, not active on this computer: its data are kept, what it does is missing").format(name=name))
+        return out + plugins.check_findings(getattr(db, "root", None))          # 0.15.125: what the active plugins check, named after them
+    except Exception:                  # noqa: BLE001 — the Check never fails because of a plugin
+        return []
 
 
 def store_issues(db, found: list) -> None:

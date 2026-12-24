@@ -198,6 +198,8 @@ class Relayout:
     def _relayout_line(self, page_id: str, l: dict) -> None:
         taps_after = {}
         for t in l.get("taps", []):
+            if not self._tap_here(page_id, l, t, bool(l["typical"])):      # 0.16.8: drawn on the other page of the line
+                continue
             taps_after.setdefault(t["after"], []).append("tap:" + t["name"])
         new = list(taps_after.get(None, []))
         for sid in l["inline"]:

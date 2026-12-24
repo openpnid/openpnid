@@ -137,6 +137,27 @@ class ApplyDexpi2(unittest.TestCase):
         self.assertIn(f"{tags['DY-001']}:N1", [ln["to"] for ln in piping["lines"]])
         lines = self.cli("lines")
         self.assertEqual(len([x for x in lines.splitlines() if re.match(r"^\d{4}\s", x)]), 6)
+        # 0.15.135: written back as DEXPI 2.0.1 and read again — the same plant
+        out = self.cli("dexpi", "--format", "2.0", "--plant")
+        self.assertIn("15P-DRY-PLANT.dexpi2.xml", out)
+        self.assertNotIn("structural problem", out)
+        f = self.root / "03_schematics" / "dexpi" / "15P-DRY-PLANT.dexpi2.xml"
+        from openpnid import dexpi2_export as dx2
+        from xml.etree import ElementTree as ET
+        self.assertEqual([], dx2.check(ET.parse(f).getroot()))
+        back = di.read(f, CATALOG)
+        self.assertEqual(back.dexpi_version, "2.0.1")
+        self.assertEqual({e["tag"]: e["class"] for e in back.equipment}, {tags["TK-001"]: "TK", tags["P-001"]: "PU", tags["DY-001"]: "DY"})
+        by_cls = {i["class"]: i for i in back.inline}
+        self.assertEqual(sorted(by_cls), ["CV", "FV", "HV", "RED", "TEE"])
+        self.assertEqual((by_cls["FV"]["tag"], by_cls["FV"]["attrs"]["fail_position"][0], by_cls["FV"]["attrs"]["valve_type"][0]),
+                         (tags["FV-101"], "FC (fail close)", "globe"))
+        self.assertEqual(by_cls["HV"]["attrs"]["valve_type"][0], "ball")
+        self.assertEqual(len(back.lines), 6)
+        pump_out = next(ln for ln in back.lines if ln["from"][0].endswith(f"{tags['P-001']}-discharge"))
+        self.assertEqual((len(pump_out["comps"]), pump_out["dn"], pump_out["pipe_class"]), (2, 40, "A1"))
+        self.assertEqual(sorted(t["direction"] for t in back.terminals), ["in", "out"])
+        self.assertEqual(sorted(i["tag"] for i in back.instruments), sorted(s["tag"] for s in subs if s["class"] in CATALOG["instrument_codes"]))
 
 
 if __name__ == "__main__":

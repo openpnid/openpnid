@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "flow_nozzle": flow nozzle: the converging nozzle in the pipe.
+     Drawn from ISO 14617-6 and ISA 5.1 (flow elements).
+     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flow_nozzle" w="30" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="0" w="30" h="30"/><fillstroke/>
+    <path><move x="3" y="7"/><quad x1="12" y1="7" x2="16" y2="12"/><line x="16" y="7"/></path><stroke/>
+    <path><move x="3" y="23"/><quad x1="12" y1="23" x2="16" y2="18"/><line x="16" y="23"/></path><stroke/>
+  </foreground>
+</shape>

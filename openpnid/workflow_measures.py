@@ -13,6 +13,8 @@ The catalog names a measure; a project reuses them, it does not write new ones (
 
 from __future__ import annotations
 
+import json
+
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -390,8 +392,20 @@ def sheets_assigned(ctx):
 
 
 def output_pid(ctx):
-    return _output(ctx, "pid", {"text": _("Generate the P&ID"), "post": "/run/pid"},
-                   {"text": _("The P&ID is older than the models: generate it again"), "post": "/run/pid"})
+    r = _output(ctx, "pid", {"text": _("Generate the P&ID"), "post": "/run/pid"},
+                {"text": _("The P&ID is older than the models: generate it again"), "post": "/run/pid"})
+    if not r.known or not r.done:
+        return r
+    try:                                       # 0.15.132 (GAP-08): objects left in the parking are not drawn where they belong
+        parked = json.loads(ctx.db.scalar("SELECT value FROM meta WHERE key = 'pid_parked'") or "[]")
+    except Exception:                          # noqa: BLE001 — no meta of the parking: nothing to count
+        parked = []
+    if not parked:
+        return r
+    total = max(ctx.n("SELECT COUNT(*) FROM sub_equipment WHERE status = 'active'"), len(parked))
+    return Result(total - len(parked), total, sample=list(parked[:8]), stale=r.stale,
+                  next={"text": _("{n} object(s) in the parking of the P&ID: move them where they belong in draw.io, then Generate").format(n=len(parked)),
+                        "link": "/drawings"})
 
 
 def review_clean(ctx):

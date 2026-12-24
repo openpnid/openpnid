@@ -14,7 +14,7 @@ equipment, lines, instruments, control. What comes out is clean, consistent data
 DEXPI — ready for the 3D plant design tools and for the EPC contractors that take the project on. It does not replace
 them; it gives them better data to start from.
 
-> **Status: first public release — preview (0.15.116).** The chain from the plant model to the drawings, the lists, the
+> **Status: second public release — preview (0.16.10).** The chain from the plant model to the drawings, the lists, the
 > datasheets and the control model works today; it is not perfect yet, and until 1.0 the files can still change (each change
 > comes with its migration). Tested automatically on Linux, Windows and macOS. What it does not do yet:
 > [Known limits](#known-limits). Follow the project at [openpnid.org](https://openpnid.org).
@@ -63,7 +63,7 @@ BOD ─▶ BFD (units, battery limits, streams) ─▶ PFD (equipment, tagged it
   a guide (*Virgil*) that sets up a new project step by step and then says what to do next, a status page with alerts,
   progress and what is missing, the settings of the project in one place; several projects and users, optional login for a
   dashboard shared on a small server.
-- **DEXPI in and out** — the project as DEXPI P&IDs (Proteus XML), one file per sheet, and DEXPI files from other
+- **DEXPI in and out** — the project as DEXPI P&IDs (Proteus XML, or DEXPI 2.0.1), one file per sheet, and DEXPI files from other
   tools read back as a proposal for the model: DEXPI 1.3 (Proteus) and DEXPI 2.0.1 (as written, for example, by
   AI-PID-Generator).
 - **Use it for what you need** — a project says its goal: the complete chain, *lists only*, *lists and RFQ* (no drawing at
@@ -99,7 +99,7 @@ Python 3.11 or newer, nothing else from PyPI.
 *OpenPnID* shortcut on the Desktop (help, chapter *Installation*).
 
 ```
-pip install .                    # from a clone of this repository: gives the command `openpnid`
+pip install -e .                 # from a clone of this repository: gives the command `openpnid` (-e: Update can update it)
 openpnid new ~/projects/my_skid --code ACME-01 --name "My skid"
 cd ~/projects/my_skid && openpnid init && openpnid web
 ```
@@ -122,17 +122,18 @@ empty project to a P&ID, the lists and an interlock in about an hour. Developers
 ## Known limits
 
 OpenPnID is a preview. The dashboard is made for one person on the local computer; on a network use `--auth` behind HTTPS, on a
-network you trust (every user who can log in sees every project of that dashboard). An AI assistant cannot yet change the
-control model (states of the equipment, setpoints, alarms, thresholds, loops, interlocks), the data of the lines (DN, pipe
-class, conditions), streams, utilities and the balance, nor move an item to another equipment: it asks you to do these in the
-dashboard. Without draw.io desktop no PDF or SVG is exported. The full list is in the help, chapter *Known limits*;
+network you trust (every user who can log in sees every project of that dashboard). An AI assistant works on every step of the
+model through the operations, but what it writes stays proposed: confirming, approving a removal, the decisions of the review
+and the safety parameters stay with a person. Without draw.io desktop no PDF or SVG is exported. The program reaches nothing on the internet, unless you say yes to the
+update check the dashboard asks at every start (it reads the list of releases on GitHub, nothing of your projects is sent; Update
+only when you press it). The full list is in the help, chapter *Known limits*;
 how to report a security problem is in [SECURITY.md](SECURITY.md).
 
 ## Roadmap
 
 | Stage | Scope |
 |---|---|
-| Today (0.15) | The chain from block flow to RFQ: plant model, BFD/PFD/P&ID in draw.io, lists (motor list too), datasheets, control model, piping, connectivity of nozzles, signals and power, instruments mounted on nozzles and on taps of the lines, guided connection from a nozzle or by role, blueprints, dashboard; DEXPI export (1.3) and import (1.3 and 2.0.1); operations for an AI assistant (MCP), review of the P&ID against design rules on three levels (standard, your library, the project) with the decisions of the engineer — several rules adapted from AI-PID-Generator; safety parameters marked with their reference; roles of the nozzles on three levels; sheets A4–A0, settings, status page, guided setup; the workflow (map, matrix, completed phases and documents); **use it in pieces** — the goal of a project; items imported from a spreadsheet; the assistant strip and the views inside the chat (experimental); an installer for Windows; nothing loaded from the internet |
+| Today (0.16) | The chain from block flow to RFQ: plant model, BFD/PFD/P&ID in draw.io, lists (motor list too), datasheets, control model, piping, connectivity of nozzles, signals and power, instruments mounted on nozzles and on taps of the lines, guided connection from a nozzle or by role, blueprints, dashboard; DEXPI export and import (1.3 and 2.0.1); operations for an AI assistant (MCP) on every step of the model — control (interlocks with a structured logic), lines, balance, moves, blueprints — with stable codes for refusals and findings, review of the P&ID against design rules on three levels (standard, your library, the project) with the decisions of the engineer — several rules adapted from AI-PID-Generator; safety parameters marked with their reference; roles of the nozzles on three levels; sheets A4–A0, settings, status page, guided setup; the workflow (map, matrix, completed phases and documents); **use it in pieces** — the goal of a project; items imported from a spreadsheet; the assistant strip and the views inside the chat (experimental); an installer for Windows; updates asked at every start and applied only on request; nothing loaded from the internet, unless you say yes to the update check |
 | Next | Feedback from the first users, DEXPI fixes, the dashboard on the operations; Gantt, blueprints of a whole unit, translations |
 | 1.0 | A second full client project delivered with OpenPnID |
 | After 1.0 | 3D: nozzle coordinates and equipment geometry, FreeCAD macros for placement and pipe routing; pressure drops from 3D lengths |

@@ -113,6 +113,37 @@ class NewProjectByAnAI(unittest.TestCase):
         self.assertNotIn("](help:", text)                                   # links written as the name of the chapter
         self.assertNotIn("is not made yet", text)
 
+    def test_the_guide_says_the_hierarchy_is_fixed(self):
+        """0.15.118 (point 79.1): the rule of the fixed hierarchy is in the guide and in the instructions of the MCP server."""
+        from openpnid.ops.guide import guide_text
+        from openpnid.ops.mcp import INSTRUCTIONS
+        text = guide_text()
+        self.assertIn("**The hierarchy is fixed. Do not touch it.**", text)
+        self.assertIn("cell → unit → equipment → item", text)
+        for words in ("Never add, remove, rename, merge, skip or reorder a level", "never invent a default cell, unit or equipment",
+                      "the database schema or the tag format", "A skid, a supply package or a construction lot is not a level"):
+            self.assertIn(words, text)
+        self.assertLess(text.index("The hierarchy is fixed"), text.index("## 3. What you cannot do"))
+        self.assertIn("hierarchy cell > unit > equipment > item is fixed", INSTRUCTIONS)
+
+    def test_the_guide_says_finished_means_complete(self):
+        """0.15.120 (point 80.5, a test with a local model: a closed loop with no feed nor product, reported as done with the
+        Check alone): the rule of the complete plant, word for word, in point 6 of section 4, and a sentence in the help."""
+        import re
+        from openpnid.ops.guide import guide_text
+        rule = ("Before you say that a plant, or a part of it, is finished, check that it is complete: every material that comes in and "
+                "every product, by-product and waste that goes out has its battery limit; every utility side is connected; the purpose the "
+                "user gave is really served by what is drawn. Then run `review` and report its findings together with those of `check`. "
+                "No errors in the Check means the data are consistent, not that the plant is complete.")
+        text = re.sub(r"\s+", " ", guide_text())
+        self.assertIn(rule, text)
+        sec4 = text[text.index("## 4. How to work"):text.index("## 5. The operations")]
+        self.assertIn("6. **Finish with** `check`", sec4)
+        self.assertLess(sec4.index("6. **Finish with**"), sec4.index(rule[:40]))
+        self.assertLess(sec4.index(rule[:40]), sec4.index("7. **Say what you assumed"))
+        help_ai = (REPO / "openpnid/help/en/23-ai.md").read_text(encoding="utf-8")
+        self.assertIn("No errors in the Check means the data are consistent, not that the plant is complete.", help_ai)
+
     def test_through_an_inline_object(self):
         """0.15.103: tank:N2 -> valve, then valve -> pump:N1 (as the description of connect says) — the open line waits for its
         other end instead of taking the operation back."""
@@ -135,7 +166,9 @@ class NewProjectByAnAI(unittest.TestCase):
         self.assertIn("15P-DRY-PFD-001", r["changes"][0])
         pfd = json.loads((self.root / "03_schematics/pfd/pfd_model.json").read_text(encoding="utf-8"))
         self.assertEqual([d["code"] for d in pfd["diagrams"]], ["15P-DRY-PFD-001"])
-        self.assertTrue((self.root / "03_schematics/pfd/15P-DRY-PFD-001.drawio").exists())
+        drawing = (self.root / "03_schematics/pfd/15P-DRY-PFD-001.drawio").read_text(encoding="utf-8")
+        self.assertIn("title-block", drawing)
+        self.assertNotIn("15P solutions", drawing)          # 0.15.120 (point 80.4): a new project's title block is neutral
 
 
 if __name__ == "__main__":

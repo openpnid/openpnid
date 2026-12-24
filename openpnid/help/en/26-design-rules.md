@@ -64,7 +64,7 @@ A pump whose `pump_type` is not filled in is left out of the pump rules that dep
 - **back to the level below**: take back what the project or the library wrote for a rule;
 - **Add a rule** to the project or the library: id, class, type, severity, title, why, and the other fields of its type as JSON (`{"expect": ["PDT", "PDS"]}`); **Preview** first.
 
-Under each observation the page shows its reason, its exceptions (*not when:*) and, in small, the standards and where the rule comes from — and so do the tab Status › Review and *Design rules that apply here*. Choose a class at the top to see only its rules. The form of an object (tab PFD, an item) has **Design rules that apply here**: the rules of its class with the state of each one for that object — met, open, to confirm, not verifiable, decided.
+Under each observation the page shows its reason, its exceptions (*not when:*) and, in small, the standards and where the rule comes from — and so do the tab Status › Review and *Design rules that apply here*. Choose a class at the top to see only its rules. The form of an object (tab PFD, an item) has **Design rules that apply here**: the rules of its class with the state of each one for that object — met, open, to confirm, not verifiable, decided. A rule met has no finding to fill its text, so the box writes it with the rule's own words (`no vent / drain nozzle`, `no fail_position`), and `…` where only a finding could say it (a value, a tag).
 
 The operation is `design_rule_set` (`level`, `id`, `class`, `fields`, `enabled`, `reset`; preview first). What an AI writes in the **library** — shared by your projects — waits for a person (page Requests); in the project it is an ordinary change.
 

@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "thermal_oxidizer": thermal oxidizer / incinerator: the burner and the combustion chamber.
+     Drawn from ISO 10628-2 (apparatus).
+     Units: px of the symbol (70 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="thermal_oxidizer" w="70" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="8" y="0" w="62" h="30"/><fillstroke/>
+    <rect x="0" y="11" w="8" h="8"/><fillstroke/>
+    <path><move x="8" y="11"/><quad x1="20" y1="11" x2="26" y2="15"/><quad x1="20" y1="19" x2="8" y2="19"/></path><stroke/>
+  </foreground>
+</shape>

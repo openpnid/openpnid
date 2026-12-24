@@ -1,0 +1,12 @@
+<!-- OpenPnID symbol "air_cooler": air-cooled heat exchanger (fin-fan): the tube bundle below, the plenum and the fan above.
+     Drawn from ISO 10628-2 (heat exchangers).
+     Units: px of the symbol (80 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="air_cooler" w="80" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="0" y="24" w="80" h="16"/><fillstroke/>
+    <path><move x="6" y="24"/><line x="6" y="40"/><move x="74" y="24"/><line x="74" y="40"/></path><stroke/>
+    <path><move x="16" y="24"/><line x="26" y="10"/><line x="54" y="10"/><line x="64" y="24"/></path><stroke/>
+    <path><move x="40" y="10"/><line x="40" y="5"/><move x="26" y="5"/><line x="54" y="5"/></path><stroke/>
+    <ellipse x="37" y="2" w="6" h="6"/><fillstroke/>
+  </foreground>
+</shape>

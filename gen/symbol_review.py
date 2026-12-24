@@ -1,7 +1,8 @@
 """Symbol review sheet (0.13.19): where the nozzles of each class START on its symbol.
 
     python3 gen/symbol_review.py make  <file.drawio>     every symbol (and variant) enlarged, with ALL the nozzles of the catalog
-                                                         (R required, D default, O optional) where the program puts them today
+                                                         (R required, D default, O optional) where the program puts them today;
+                                                         --only COL,RX,SEP.scrubber: only those classes and variants
     python3 gen/symbol_review.py read  <file.drawio>     print what was moved, the levels changed and the notes
     python3 gen/symbol_review.py apply <file.drawio>     write the positions into openpnid/pid/symbols.json ('roles' per symbol)
                                                          and the levels into openpnid/component_catalog.json
@@ -76,8 +77,10 @@ def _comps(cat: dict, cls: str, variant: str) -> list:
     return comps
 
 
-def make(path: Path) -> int:
+def make(path: Path, only: list | None = None) -> int:
     sym, todo = cells()
+    if only:                                               # 0.15.121: only these classes (CLASS) or variants (CLASS.variant)
+        todo = [t for t in todo if t[0] in only or f"{t[0]}.{t[1]}" in only]
     mxfile = ET.Element("mxfile", host="openpnid", type="device")
     per = COLS * ROWS
     for p in range(0, len(todo), per):
@@ -340,12 +343,17 @@ def make_own(path: Path) -> int:
 
 
 def main(argv: list) -> int:
+    only = None
+    if "--only" in argv:                                   # 0.15.121: make <file> --only COL,RX,SEP.scrubber
+        k = argv.index("--only")
+        only = [x.strip() for x in (argv[k + 1] if k + 1 < len(argv) else "").split(",") if x.strip()]
+        argv = argv[:k] + argv[k + 2:]
     if len(argv) != 3 or argv[1] not in ("make", "read", "apply", "own"):
         print(__doc__)
         return 2
     path = Path(argv[2])
     if argv[1] == "make":
-        return make(path)
+        return make(path, only)
     if argv[1] == "own":
         return make_own(path)
     if argv[1] == "apply":

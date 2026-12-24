@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "flare": flare: the stack with the flame at its tip.
+     Drawn from ISO 10628-2 (apparatus).
+     Units: px of the symbol (20 x 90, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flare" w="20" h="90" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="6" y="12" w="8" h="78"/><fillstroke/>
+    <path><move x="6" y="12"/><quad x1="2" y1="4" x2="10" y2="0"/><quad x1="8" y1="6" x2="12" y2="4"/><quad x1="18" y1="6" x2="14" y2="12"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,9 @@
+<!-- OpenPnID symbol "flame_arrester": flame arrester: the housing with the arresting element (hatched).
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (30 x 20, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="flame_arrester" w="30" h="20" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="6" y="2" w="18" h="16"/><fillstroke/>
+    <path><move x="0" y="10"/><line x="6" y="10"/><move x="24" y="10"/><line x="30" y="10"/><move x="6" y="8"/><line x="12" y="2"/><move x="6" y="14"/><line x="18" y="2"/><move x="6" y="18"/><line x="22" y="2"/><move x="10" y="18"/><line x="24" y="4"/><move x="16" y="18"/><line x="24" y="10"/><move x="22" y="18"/><line x="24" y="16"/></path><stroke/>
+  </foreground>
+</shape>

@@ -1,0 +1,8 @@
+<!-- OpenPnID symbol "funnel": tundish / drain funnel: the open funnel to the drain.
+     Drawn from ISO 14617-6 (piping).
+     Units: px of the symbol (24 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="funnel" w="24" h="30" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="0" y="0"/><line x="24" y="0"/><line x="15" y="14"/><line x="15" y="30"/><line x="9" y="30"/><line x="9" y="14"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

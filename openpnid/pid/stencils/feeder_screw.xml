@@ -1,0 +1,11 @@
+<!-- OpenPnID symbol "feeder_screw": screw feeder: inlet hopper on the trough of the screw, outlet at the end below.
+     Drawn from ISO 10628-2 (machines).
+     Units: px of the symbol (70 x 40, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="feeder_screw" w="70" h="40" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="8" y="0"/><line x="42" y="0"/><line x="32" y="16"/><line x="18" y="16"/><close/></path><fillstroke/>
+    <rect x="0" y="16" w="70" h="16"/><fillstroke/>
+    <path><move x="4" y="24"/><line x="9" y="18"/><line x="14" y="30"/><line x="19" y="18"/><line x="24" y="30"/><line x="29" y="18"/><line x="34" y="30"/><line x="39" y="18"/><line x="44" y="30"/><line x="49" y="18"/><line x="54" y="30"/><line x="59" y="18"/><line x="64" y="24"/></path><stroke/>
+    <path><move x="56" y="32"/><line x="56" y="40"/><move x="66" y="32"/><line x="66" y="40"/><move x="56" y="40"/><line x="66" y="40"/></path><stroke/>
+  </foreground>
+</shape>

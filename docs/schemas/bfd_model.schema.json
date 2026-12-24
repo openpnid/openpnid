@@ -1,0 +1,247 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openpnid.org/schemas/bfd_model.schema.json",
+  "title": "OpenPnID — BFD model (bfd_model.json)",
+  "description": "Made from the forms of the dashboard (webui/forms.json). Not applied at the Load: it describes the file; the Load validates it. Fields not listed are allowed (some are written by the Load).",
+  "type": "object",
+  "properties": {
+    "level": {
+      "type": "string"
+    },
+    "_meta": {
+      "type": "object",
+      "description": "version and history of the dashboard's saves"
+    },
+    "cells": {
+      "type": "array",
+      "description": "Cells",
+      "items": {
+        "type": "object",
+        "description": "Cells — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "2 digits, e.g. 30"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name"
+        ]
+      }
+    },
+    "units": {
+      "type": "array",
+      "description": "Units",
+      "items": {
+        "type": "object",
+        "description": "Units — key: cell + code",
+        "properties": {
+          "cell": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of section:cells"
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "3 digits, e.g. 020"
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "optional": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          },
+          "in_bfd": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ],
+            "description": "off = not a process block (e.g. control panel)",
+            "default": true
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "cell",
+          "code",
+          "name"
+        ]
+      }
+    },
+    "terminals": {
+      "type": "array",
+      "description": "Battery limits",
+      "items": {
+        "type": "object",
+        "description": "Battery limits — key: code",
+        "properties": {
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "BL-..."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "process",
+              "utility",
+              "control",
+              "electrical",
+              null
+            ],
+            "description": "process / utility = a battery limit of the fluids; control = a PLC / DCS whose channels the signals connect to (PLC-01:AI03); electrical = an MCC / switchboard whose feeders the power connects to (MCC-01:F12) — 0.11.11"
+          },
+          "direction": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "in",
+              "out",
+              "bidir",
+              null
+            ],
+            "description": "in / out for the fluids; bidir for a PLC or an MCC"
+          },
+          "utility": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "utility terminal (0.11.10): the utility it carries (PFD model › utilities) — the header; the check follows the utility lines back to it; one of section:utilities"
+          },
+          "service": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "piping service of the lines from / to this terminal (LS steam, SC condensate, CWS / CWR cooling water…), proposed by Connections; one of services"
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "code",
+          "name",
+          "kind",
+          "direction"
+        ]
+      }
+    },
+    "streams": {
+      "type": "array",
+      "description": "BFD streams",
+      "items": {
+        "type": "object",
+        "description": "BFD streams — key: number",
+        "properties": {
+          "number": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "kind": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "process",
+              "utility",
+              null
+            ]
+          },
+          "fluid": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "from": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of endpoints:BFD"
+          },
+          "to": {
+            "type": [
+              "string",
+              "integer",
+              "null"
+            ],
+            "description": "one of endpoints:BFD"
+          },
+          "optional": {
+            "type": [
+              "boolean",
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "additionalProperties": true,
+        "required": [
+          "number",
+          "name",
+          "kind",
+          "from",
+          "to"
+        ]
+      }
+    }
+  },
+  "additionalProperties": true
+}

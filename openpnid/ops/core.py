@@ -50,7 +50,8 @@ class Actor:
 
     @property
     def is_ai(self) -> bool:
-        return self.name.lower().startswith("ai:")
+        """An AI — or a plugin (0.15.124, rule P1): plugin:<name> has the limits of an AI, the same checks, not new ones."""
+        return self.name.lower().startswith(("ai:", "plugin:"))
 
     @property
     def restricted(self) -> bool:
@@ -91,10 +92,15 @@ def op(name: str, kind: str, summary: str, params: dict | None = None, required:
     return deco
 
 
-def describe_ops() -> list[dict]:
-    """The registry as data: what the command line, the MCP server and the guide for an AI are generated from."""
+def describe_ops(with_plugins: bool = False) -> list[dict]:
+    """The registry as data: what the command line, the MCP server and the guide for an AI are generated from. with_plugins
+    (0.15.125): also the operations of the active plugins (the command line and the MCP server; the guide stays the core's)."""
     out = []
-    for o in REGISTRY.values():
+    extra = {}
+    if with_plugins:
+        from .. import plugins
+        extra = plugins.operations()
+    for o in list(REGISTRY.values()) + list(extra.values()):
         out.append({"name": o.name, "kind": o.kind, "group": o.group, "summary": o.summary,
                     "input_schema": {"type": "object", "properties": o.params, "required": list(o.required), "additionalProperties": False}})
     return out
@@ -319,6 +325,9 @@ def _run(root, name: str, params: dict | None = None, actor: str | None = None, 
     act = Actor(actor or default_actor(), approved_by, in_app)
     base = {"op": name, "preview": bool(preview), "actor": act.label}
     o = REGISTRY.get(name)
+    if o is None and "." in name:                        # 0.15.125: an operation of an active plugin, '<plugin>.<name>'
+        from .. import plugins
+        o = plugins.operation(name)
     if o is None:
         return {"ok": False, **base, "error": {"code": "unknown_operation", "message": _("unknown operation '{name}' — openpnid ops lists them").format(name=name)}}
     base["kind"] = o.kind

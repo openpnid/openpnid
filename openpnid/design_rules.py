@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 from pathlib import Path
 
 from .i18n import _
@@ -123,6 +124,31 @@ def apply_level(rules: dict, data: dict, level: str, problems: list) -> None:
             rules[rid].setdefault("fields", {})["enabled"] = level
 
 
+def _plugin_rules(rules: dict, problems: list) -> None:
+    """0.15.126 (point 81, step 2): rules an active plugin offers (review_rules: a level as in design_rules.json, {classes: {…}}).
+    Every id starts with the name of the plugin and a dot; a plugin only adds — it never changes, switches off or replaces a rule of
+    OpenPnID or of another level (disable / enable of its data are ignored). Your library and your project can then switch them off."""
+    try:
+        from . import plugins
+        for p in plugins.active_plugins():
+            data = plugins.rules_of(p)
+            if not isinstance(data, dict):
+                continue
+            mine = {}
+            for key, body in (data.get("classes") or {}).items():
+                if not isinstance(body, dict):
+                    continue
+                for rid, spec in body.items():
+                    if not str(rid).startswith(p.name + ".") or rid in rules:
+                        problems.append(_("plugin {name}: rule {id} left out — the rules of a plugin are named '{name}.…' and only add").format(name=p.name, id=rid))
+                        continue
+                    mine.setdefault(key, {})[rid] = spec
+            if mine:
+                apply_level(rules, {"classes": mine}, f"plugin:{p.name}", problems)
+    except Exception as exc:             # noqa: BLE001 — the review never fails because of a plugin
+        problems.append(_("the rules of a plugin could not be read: {error}").format(error=f"{type(exc).__name__}: {exc}"))
+
+
 def load(root=None, config: dict | None = None, with_problems: bool = False, replace: dict | None = None):
     """The rules of the three levels (and of the old project file), merged. A broken file of a level is left out and said in the problems;
     a broken old project file raises RulesError (as the review always did). replace {level: data}: that level as given (a preview)."""
@@ -134,6 +160,7 @@ def load(root=None, config: dict | None = None, with_problems: bool = False, rep
         rec.update(id=rid, origin="standard", **{"class": list(spec.get("class") or classes)})
         rules[rid] = rec
     problems: list = []
+    _plugin_rules(rules, problems)                       # 0.15.126: the rules of the active plugins, between the standard and your levels
     for level, path in level_files(root, config).items():
         try:
             data = (replace or {}).get(level) if level in (replace or {}) else _read(path)
@@ -180,6 +207,44 @@ def refs(rule: dict) -> str:
     elif rule.get("confidence") == "low":
         out.append(_("to be confirmed against your own standard"))
     return " · ".join(out)
+
+
+_SLOT = re.compile(r"\{(\w+)\}")
+
+
+def readable(rule: dict, text: str | None = None) -> str:
+    """0.15.118: the text of a rule with no finding to fill it ('no {role} nozzle' is filled by the review with the role it misses):
+    the slots the rule itself can answer take its own words (roles, attributes, classes, the checks, the side), the others a neutral
+    word or '…'; a bracket left with nothing in it goes. For the box Design rules that apply here on the form of an object, where a rule
+    met has no finding to give its words."""
+    text = str(text if text is not None else (rule.get("asks") or rule.get("title") or ""))
+
+    def words(key):
+        v = rule.get(key)
+        if isinstance(v, list):
+            return " / ".join(str(x) for x in v if x)
+        return str(v or "")
+
+    def slot(m):
+        name = m.group(1)
+        if name == "role":
+            return words("roles") or "…"
+        if name == "attr":
+            return words("attrs") or words("attr") or "…"
+        if name == "found":
+            return words("classes") or words("expect") or "…"
+        if name == "finding":
+            return words("check") or "…"
+        if name == "where":
+            return words("side") or "…"
+        if name == "closing":
+            return _("the first closing valve")
+        if name == "device":
+            return _("the relief device")
+        return "…"
+    out = _SLOT.sub(slot, text)
+    out = re.sub(r"\s*\((?:[\s…:,;→/-]|\.\.\.)*\)", "", out)      # '(… → …: …)' says nothing
+    return out
 
 
 def for_class(rules: list[dict], cls: str) -> list[dict]:

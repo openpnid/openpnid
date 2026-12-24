@@ -20,8 +20,11 @@ INSTRUCTIONS = (
     "of changes open a session (session_begin) and close it with session_end, telling the user what changed. Ask a preview first when "
     "you are not sure what an operation does. Class codes, attribute keys and options come from the catalog (classes, class_info): "
     "never invent one. Tags are given by the database and never chosen or changed. Your attribute values are 'proposed': a person "
-    "confirms them. What removes something waits for the approval of a person: say so, and what the request does. "
-    "The review gives observations for the user: present them, do not act on them unasked."
+    "confirms them; so are the control rows, line values and nozzle attributes you write, and the logic of an interlock is "
+    "written as structured groups. Balance values without a document keep the source 'assumption'. What removes something waits for the approval of a person: say so, and what the request does. "
+    "The review gives observations for the user: present them, do not act on them unasked. "
+    "The hierarchy cell > unit > equipment > item is fixed: fill it, never add, remove or change a level, never change the structure "
+    "of the model files or the tag format; if the plant does not seem to fit, tell the user (the guide, section 2)."
 )
 APPS_INSTRUCTIONS = (
     " This chat shows the views of OpenPnID: call a change with preview true first — the user sees it as a card with Accept and Reject "
@@ -32,7 +35,7 @@ APPS_INSTRUCTIONS = (
 def tools(apps: bool = False) -> list[dict]:
     """The operations as tools; apps (0.15.93): the client shows MCP Apps — the links to the views and the tools of the views."""
     out = []
-    for o in core.describe_ops():
+    for o in core.describe_ops(with_plugins=True):
         schema = json.loads(json.dumps(o["input_schema"]))
         if o["kind"] != "read":
             schema["properties"]["preview"] = {"type": "boolean", "description": "true: say what would happen and change nothing"}

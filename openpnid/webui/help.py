@@ -86,7 +86,8 @@ def chapters(lang: str | None = None) -> list[dict]:
     lang = lang or ui_lang()
     out = []
     from .. import parts_costing                    # 0.15.69: the chapters of OpenPnID Corporate, when it is installed
-    extra = [f for d in parts_costing.help_dirs() for f in sorted(d.glob("*.md"))]
+    from .. import plugins                          # 0.15.125: and the chapters of the active plugins
+    extra = [f for d in parts_costing.help_dirs() + plugins.help_dirs() for f in sorted(d.glob("*.md"))]
     for f in sorted((HELP_DIR / DEFAULT).glob("*.md")) + extra:
         m = re.match(r"(\d+)-(.+)\.md$", f.name)
         if not m:

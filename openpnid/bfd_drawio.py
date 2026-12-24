@@ -231,8 +231,13 @@ class BFDRenderer:
         _d = self._d
         l_project, l_drawing, l_docno, l_rev = (html.escape(_d("Project")), html.escape(_d("Drawing")),
                                                html.escape(_d("Doc. no.")), html.escape(_d("Rev.")))
+        from .settings import title_block                           # 0.15.120 (point 80.4): the company of the project's title block
+        tb = title_block(getattr(self.db, "config", None) or {})
+        company = " ".join(x for x in (str(tb.get("company") or "").strip(), str(tb.get("company_2") or "").strip()) if x)
+        band = (f"<tr><td colspan='2' style='background:{c['green']};color:#fff;font-size:13px'><b>{html.escape(company)}</b></td></tr>"
+                if company else "")                                      # a neutral project with no company yet: no band
         label = (f"<table cellpadding='4' style='border-collapse:collapse;font-size:10px;width:100%' border='1'>"
-                 f"<tr><td colspan='2' style='background:{c['green']};color:#fff;font-size:13px'><b>15P solutions</b></td></tr>"
+                 f"{band}"
                  f"<tr><td>{l_project}</td><td><b>{html.escape(p['code'])} — {html.escape(p['name'])}</b></td></tr>"
                  f"<tr><td>{l_drawing}</td><td><b>{html.escape(self.d['title'])}</b></td></tr>"
                  f"<tr><td>{l_docno}</td><td>{html.escape(self.d['code'])}</td></tr>"

@@ -230,5 +230,106 @@ class WorkedExample(unittest.TestCase):
                       self.p.cli("verify").stdout)
 
 
+    # 0.15.134 (prerequisite S5 of the AI operations): the examples of the guide for the AI and of the help are run on this project
+    CALL_IS_WRONG = {"unknown_operation", "unknown_parameter", "missing_parameter", "wrong_type", "unknown_tag", "unknown_equipment",
+                     "unknown_unit", "unknown_class", "unknown_attribute", "bad_option", "unknown_role", "unknown_line"}
+
+    def test_the_examples_of_the_guide_and_the_help_run(self):
+        """Every `openpnid do …` with real values written in the guide for the AI, the help and TOUR_AI.md is run here with --preview
+        as an AI: it answers ok, or a refusal that says something of the project (the line is there already…), never one that
+        says the example is written wrong (an operation, a parameter, a tag, an attribute that does not exist)."""
+        import json
+        import shlex
+        sources = [REPO / "docs" / "AI_GUIDE.md", REPO / "TOUR_AI.md"] + sorted((REPO / "openpnid" / "help" / "en").glob("*.md"))
+        found = {}
+        for f in sources:
+            for m in re.finditer(r"openpnid do ([a-z_]+(?:[^`\n|;]*))", f.read_text(encoding="utf-8")):
+                text = m[1].strip().replace("ai:<your name>", "ai:test")
+                if "…" in text or "<" in text or "[" in text:
+                    continue                      # a pattern, not an example
+                found.setdefault(text, f.name)
+        self.assertGreaterEqual(len(found), 4, found)
+        for text, where in sorted(found.items()):
+            args = [a for a in shlex.split(text) if a != "--preview"]
+            if "--actor" in args:
+                i = args.index("--actor")
+                del args[i:i + 2]
+            r = self.p.cli("do", *args, "--preview", "--actor", "ai:test", ok=False)
+            try:
+                res = json.loads(r.stdout)
+            except ValueError:
+                self.fail(f"{where}: openpnid do {text} → {r.stdout[-300:]} {r.stderr[-300:]}")
+            code = (res.get("error") or {}).get("code")
+            self.assertNotIn(code, self.CALL_IS_WRONG, f"{where}: openpnid do {text} → {res.get('error')}")
+
+
+    def test_what_a_row_of_the_control_model_can_name(self):
+        """0.15.134 (prerequisite S2): ops.read.control_targets — the lists of the control forms, by flag of the behaviour."""
+        from openpnid.db import ProjectDB
+        from openpnid.ops.read import control_targets
+        db = ProjectDB(self.p.root)
+        try:
+            every = [r["target"] for r in control_targets(db)]
+            setpoint = [r["target"] for r in control_targets(db, "has_setpoint")]
+            alarm = [r["target"] for r in control_targets(db, "has_alarm")]
+            self.assertEqual(every, [r["target"] for r in control_targets(db, "no_such_flag")])
+        finally:
+            db.con.close()
+        self.assertIn("30010PU001", every)
+        self.assertIn("30010TT001", every)
+        self.assertLess(set(setpoint), set(every))
+        self.assertIn("30010TIC001", setpoint)
+        self.assertNotIn("30010TT001", setpoint)
+        self.assertIn("30010TT001", alarm)
+
+    def test_dexpi_2_export(self):
+        """0.15.135: the tutorial written as DEXPI 2.0.1 (whole plant) and read again by the DEXPI import."""
+        import json
+        from xml.etree import ElementTree as ET
+        from openpnid import dexpi2_export as dx2
+        from openpnid import dexpi_import as di
+        out = self.p.cli("dexpi", "--format", "2.0", "--plant").stdout
+        self.assertNotIn("structural problem", out)
+        f = self.p.root / "03_schematics" / "dexpi" / "15P-DRY-PLANT.dexpi2.xml"
+        self.assertEqual([], dx2.check(ET.parse(f).getroot()))
+        cat = json.loads((REPO / "openpnid" / "equipment_catalog.json").read_text(encoding="utf-8"))
+        back = di.read(f, cat)
+        self.assertEqual({"30010TK001": "TK", "30010PU001": "PU", "30020EV001": "EV"}, {e["tag"]: e["class"] for e in back.equipment if e["tag"] != "30010MO001"})
+        self.assertEqual({"30010XV001": "XV", "30010TV001": "TV"}, {i["tag"]: i["class"] for i in back.inline if i["class"] in ("XV", "TV")})
+        self.assertTrue({"30010TT001", "30010TIC001", "30010LS001"} <= {i["tag"] for i in back.instruments})
+        self.assertIn("loop 30010TIC001: 30010TT001, 30010TIC001 → 30010TV001", " ".join(back.notes))
+        self.assertEqual(8, len(back.lines))
+
+
+    def test_the_model_files_fit_their_schemas(self):
+        """0.15.134 (prerequisite S7): the files of the tutorial, written by the dashboard, fit docs/schemas (made from the forms)."""
+        import json
+        from openpnid.db import ProjectDB
+        from openpnid.model_schemas import FILES, schemas, validate
+        db = ProjectDB(self.p.root)
+        try:
+            paths = {key: db.model_path(key) for key in FILES}
+        finally:
+            db.con.close()
+        sch = schemas()
+        seen = 0
+        for key, path in paths.items():
+            if not path.exists():
+                continue
+            seen += 1
+            self.assertEqual([], validate(json.loads(path.read_text(encoding="utf-8")), sch[FILES[key]]), path.name)
+        self.assertGreaterEqual(seen, 5)
+
+
+    def test_every_finding_has_its_code(self):
+        """0.16.5 (D11): the findings of the Check carry a stable code 'area.what' (openpnid/check_codes.json)."""
+        from openpnid import ops
+        chk = ops.run(self.p.root, "check", {}, actor="engineer")
+        found = chk["data"]["issues"]
+        self.assertTrue(found)
+        self.assertEqual([], [i["message"] for i in found if not i["code"]])
+        self.assertTrue(all(i["code"].split(".")[0] and i["code"] == i["code"].lower() for i in found))
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -156,7 +156,7 @@ def rules_here(db, root, tag: str, cls: str) -> str:
             from .status_tab import state_label
             state = "; ".join(f"{f['message']} ({state_label(f.get('state', 'open'))})" for f in mine)
         rows.append(f"<tr><td><code>{E(r['id'])}</code>{(' <i>' + E(_('draft')) + '</i>') if r.get('draft') else ''}</td>"
-                    f"<td>{E(r.get('asks') or r.get('title'))}<div class='k'>{E(r.get('why') or '')}</div>{_small(r)}</td><td>{E(state)}</td></tr>")
+                    f"<td>{E(drc.readable(r))}<div class='k'>{E(r.get('why') or '')}</div>{_small(r)}</td><td>{E(state)}</td></tr>")
     n = sum(1 for f in found if f.get("state") != "decided")
     head = _("Design rules that apply here ({n}) — open for this object: {open}").format(n=len(rules), open=n)
     return (f"<details class='rules-here'><summary>{E(head)}</summary><table class='nodt'><tbody>{''.join(rows)}</tbody></table>"

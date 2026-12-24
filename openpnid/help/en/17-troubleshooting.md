@@ -17,7 +17,7 @@ Most problems show up in one of three places: the answer of **Check** (the model
 
 ## What Check prints
 
-`openpnid check` (the **Check** button) tests the database, which means the model files **as you last loaded them**. It ends with one of three answers:
+`openpnid check` (the **Check** button) tests the database, which means the model files **as you last loaded them**; a model file never loaded, or changed since its last Load, is its first warning ([Changed since the last load](help:troubleshooting#changed-since-the-last-load)). It ends with one of three answers:
 
 | Last line | Meaning | Exit code |
 |---|---|---|
@@ -52,7 +52,8 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `warn: {tag}: switch without switch_function (what it detects: …)` | a switch (LS, PS, TS, FS…) that does not say what it detects | Set `switch_function`, see [Switches](help:switches) |
 | `{tag}: switch_function '{function}' not allowed for {class} (…)` | a value that does not exist for that class | Use one of the values listed in the message |
 | `warn: {tag}: alarm {type} on a switch with switch_function '{function}' (expected {want})` | an alarm of another type than the switch detects | Align the alarm type with the function |
-| `{tag}: unit differs from its equipment group's unit` | an item whose unit is not that of its equipment | Move the item or the equipment so that both agree |
+| `{tag}: unit differs from its equipment group's unit` | an item whose unit is not that of its equipment — a database loaded before the move to another unit gave a new tag | Load the PFD model again (with prune): the item gets a tag of its unit and the old one is retired ([Tags](help:tags-and-classes#retired-tags-and-renames-of-items)) |
+| `{name}: now in unit {unit} but the tag in the file is {tag} — a new object with a new tag of unit {unit}; {tag} is retired at the Load with prune …` | the item, or its equipment, was moved to another unit: the tag carries the unit | Nothing to undo if the move is what you wanted; write the new tag in the control and piping models where they name {tag} (Check lists them). To keep the old tag, move it back before the next Load with prune |
 | `{tag}: active tagged item inside a deleted equipment` | an active item in a retired equipment | Retire the item too, or bring the equipment back |
 | `warn: equipment {equipment} has no PFD streams` | equipment that is not connected by any stream | Add its streams, or ignore it if it is auxiliary |
 
@@ -174,7 +175,7 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `warn: terminal {code} is a utility terminal without its utility` | a battery limit of kind `utility` with the field `utility` empty | Choose the utility (it must exist in *PFD model* › *Utilities*) |
 | `warn: terminal {code}: utility '{utility}' is not in the PFD model's 'utilities'` | the utility was renamed or never added | Add it to the PFD model, or correct the terminal |
 | `warn: utility terminal {code} ({utility}) has no line — the header is not connected to anything yet` | a header no line starts from | **Connect** on the nozzle of the first consumer and click the header |
-| `warn: utility line(s) {numbers} ({services}, network {net}) do not lead back to a utility terminal` | steam, water or air lines that start from nowhere | Connect the network to its header; add the header if it does not exist ([Connections](help:connections#utility-headers)) |
+| `warn: utility line(s) {numbers} ({services}, network {net}) do not lead back to a utility terminal` | steam, water or air lines that start from nowhere | Connect the network to its header, or to the object that makes the utility inside the plant (a compressor or an ejector for vacuum, a boiler, a heat pump, a cooling tower); add the header if it does not exist ([Connections](help:connections#utility-headers)) |
 | `warn: terminal {code} is not connected`, on a header that **has** its lines | this check looks at the BFD streams only | Add a BFD stream of kind `utility` from the header, or accept the warning ([BFD model](help:bfd-model#battery-limits)) |
 
 ### Roles of the components
@@ -326,8 +327,11 @@ The Load of the piping model puts the sheets of the P&ID in line with the databa
 
 | Message | Meaning | What to do |
 |---|---|---|
+| `{n} in-line object(s) drawn on the sheet of their line, inside the line (their equipment is on another sheet; equipment and tag unchanged): …` | Generate: an in-line object whose equipment is on another sheet than both ends of its line | Nothing to do: it is drawn once, in its line ([P&ID](help:pid#what-is-regenerated-and-what-is-kept)); to draw it with its equipment, move the equipment to the sheet of the line (tab Sheets) |
 | `sheets: {n} sheet(s) of the P&ID made: one per equipment (the first equipment of a unit keeps the page of the unit)` | the first Load with this version: every equipment got a sheet | Group them in the tab Sheets when you want |
 | `Reposition of {sheet}: {n} object(s) placed from the topology (…); crossings {before} → {after}` (a new page: only the crossings after) | `openpnid pid --relayout`, Reposition… in the tab Sheets, or a page drawn for the first time | Look at the sheet; touch it up in draw.io; the version before is in the tab Drawings › versions |
+| `it does not fit its format: {n} object(s) would be outside the frame — choose a larger one (sheets_edit)` (preview of Reposition) | placed from the topology, some objects would fall outside the frame of the format | A larger format, or fewer equipment on that sheet, then Reposition again |
+| Workflow: `{n} object(s) in the parking of the P&ID: move them where they belong in draw.io, then Generate` | the step *Generate the P&ID* counts the objects left in the parking as not done | Drag them out of the parking in draw.io, save, **Generate** |
 | `… — warn: it does not fit its format: choose a larger one in the tab Sheets` | after Reposition the sheet is larger than its format (too many objects, or a long chain) | A larger format, or move some equipment to another sheet, then Reposition again |
 | `no sheet '{sheet}' — the sheets: …` | `--relayout` or `sheet_relayout` with a name that is no sheet | Use the id (`pid-30010`), the drawing number or `typ-CODE` |
 | `first layout '{value}' unknown: topology or grid` | `project.json` › `drawings` › `first_layout` written by hand | `topology` or `grid` |
@@ -393,6 +397,7 @@ The Load of the piping model puts the sheets of the P&ID in line with the databa
 | `there is no chapter '{slug}' — chapters: …` / `the chapter {slug} has no section '{section}' …` | the operation `help` asked for a chapter or section that is not there | Use a slug of the list, or a section id that a query returned |
 | `Unsaved changes: leave without saving?` | a field of the form was changed and not saved, and you clicked a link or a button of another form | **Cancel**, then **Save** in the bar at the top; or **OK** to leave and lose the change |
 | `{n} request(s) of an AI waiting for your approval` | an AI asked to remove something | Page *Requests*: approve or reject |
+| `{op} removes something and was not asked from the terminal of a person: say who asks. …` (`actor_missing`) | `openpnid do` / `openpnid parts` of an operation that removes something, run by a program (an AI, a script, a pipe) without `--actor` and without `OPENPNID_ACTOR` | An AI: `export OPENPNID_ACTOR="ai:<its name>"` in its terminal ([Installation](help:installation#an-ai-that-works-on-a-terminal)); your script: `--actor <your user code>` |
 | `Nothing was changed yet. The user wants to accept the changes of an AI one by one: proposal {n} waits in the assistant strip …` | **The AI proposes, I accept** is on (the answer an AI gets) | In the assistant strip at the bottom of the page: **Accept** or **Reject** |
 | `Proposal {n}: the project changed since it was proposed and it would now do something else …` | the model files changed after the proposal | Read the new changes in the strip; **Accept** again or **Reject** |
 | `Proposal {n} carried out.` / `Proposal {n} rejected: nothing was changed.` / `Request {n} rejected: nothing was changed.` | what you chose in the strip | Nothing to do |
@@ -431,6 +436,8 @@ The tab Settings (and the operation `settings_set`) refuses a value it cannot ta
 | `A unit needs its symbol (20 characters at most) and its quantity.` | Add without symbol or quantity | Fill both |
 | `Unit {unit} added to the table ({quantity}).` / `Unit {unit} changed: …` / `Unit {unit} removed from the table.` / `The standard table of the units is back.` | the table of the project changed | Nothing |
 | `{unit} — not in the table of the units` (in a menu of a unit) | the value written before is not a unit of the table | Choose a unit of the menu, or add it in Settings |
+| `the proposal is not complete: …` (page Propose a new class, operation `class_propose`) | the name, what it does, the kind or your field is missing | Fill what the message lists ([Propose a new class](help:tags-and-classes#propose-a-new-class)) |
+| `the code {code} is already a class of the catalog ({name}): the maintainers will choose another one` / `the code proposed {code} is not 2 to 4 capital letters …` / `no nozzles …` / `no standard for the symbol …` | said under the proposal and written in the file, for the maintainers | Correct it if you can; the proposal is written all the same |
 | `the project code cannot be changed: it is in the names of the files and in the drawing numbers` | the code is not a setting | **save as…** with the new code: a copy with its files and drawing numbers renamed ([Save as](help:team-projects#save-as)) |
 | `save as: choose a new folder for the copy (not the home folder)` | the folder was empty or the home folder | Write a new folder |
 | `save as: the new folder cannot be the project folder or a folder inside it` / `… cannot contain the project folder` | the copy would copy itself | A folder next to the project (the one proposed) |
@@ -540,7 +547,12 @@ In the dashboard the Last action box shows `FAILED` (or `PARTIAL — records ski
 
 The orange banner on every page, `Changed since the last load: pfd — Load in this order: BFD, PFD, balance, control, piping.`, says that a model file was saved and not loaded: the numbers on the tiles, the Tree, the views and Check still show the old database. Press the **Load** button of the banner (it has one per model, in order). The state is a fact of the project — the file on disk differs from the one last loaded — so the banner also appears for a file changed with a text editor or by a command, and it is the same on every computer that opens the project.
 
-**Generate** loads the changed models before it runs; **Check** does not.
+**Generate** loads the changed models before it runs; **Check** does not, but it says so first, as warnings:
+
+| You see | What to do |
+|---|---|
+| `warn: the {model} model changed since its last Load: the Check sees the database, not the file — Load it first ({file})` | **Load** that model (the button of the banner, or `openpnid load {file}`), then Check again |
+| `warn: the {model} model was never loaded: the Check sees only the database — Load it first ({file})` | the file was written (by hand, by a script, by an AI editing it) and never loaded: **Load** it, then Check again |
 
 ## The dashboard
 
@@ -548,6 +560,25 @@ The orange banner on every page, `Changed since the last load: pfd — Load in t
 |---|---|---|
 | A red box on every page: *OpenPnID was updated to …, but this dashboard is still running …* | the program was updated and the dashboard was not restarted: its pages are the old ones | Stop it (Ctrl+C in its terminal) and start it again ([Installation](help:installation#update)) |
 | A button of a new version is "missing" | the same | The same |
+| `folder name '{name}': letters, digits, spaces, '-', '_' and '.', not starting with a dot` / `{folder} already exists` (panel of the folders, **New folder**) | the name cannot be a folder, or the folder is there | Another name; an existing folder is entered by clicking it |
+| `{folder} is not a folder` / `{folder} cannot be read: …` (panel of the folders) | the address names a file or a folder you may not read | The panel starts again from your home folder: go from there |
+| *Check for updates? Yes / No* on top of the first page | the dashboard asks at every start (the choice of this computer) | *Yes* checks once, *No* or **×** does nothing this time; to stop the question choose *check at start without asking* or *never check* in Settings › This computer ([Update](help:installation#update)) |
+| `Version {v} is out` | a newer release of OpenPnID is published | **what is new** reads its notes; **Update** when you want it ([Update](help:installation#update)) |
+| `OpenPnID is up to date ({v}).` | the latest release is the one you run | Nothing |
+| `OpenPnID was updated from {old} to {new}: what is new` | the first start with a new version on this computer | **what is new** lists what changed since {old}; **×** closes the line |
+| `Update check: the release page cannot be reached ({reason}): no internet, or a proxy that refuses it` | the check could not read GitHub | Check the connection; behind a company proxy set the variables `HTTPS_PROXY` / `https_proxy` before starting the dashboard, or update by hand |
+| `Update check: no release of OpenPnID is published yet` / `the release page answered {code}` | GitHub has no release, or refused the request | Try later, or update by hand from the repository |
+| `check for updates first: no newer version is known` | **Update** pressed before a check found a newer version | **Check for updates** first |
+| `git pull refused the update (local changes, or another branch): …` | the folder of the program is a clone with files you changed, or on a branch with no upstream | Keep your changes somewhere (`git stash`) or go back to the branch `main`, then **Update** again; nothing was changed |
+| `the release {v} publishes no checksum (SHA-256) of its archive: nothing was changed — download it by hand from {url}` / `the release {v} has no archive to download (.zip): …` | the release cannot be checked, so it is not installed by itself | Download the archive from the page named, replace the folder by hand ([Update](help:installation#update)) |
+| `the archive downloaded does not match its checksum (SHA-256 …, the release says …): nothing was changed` | the download is broken or not the one published | Press **Update** again; if it repeats, download by hand and report it |
+| `the archive holds version {found}, the release says {want}: nothing was changed` / `the archive is not a folder of OpenPnID …` / `the archive holds a path outside its folder …` / `the archive downloaded is not a valid .zip …` | the archive is not what the release says | Nothing was changed: report it, update by hand |
+| `OpenPnID is installed here as a package, not run from a folder of the program: …` | it was installed with `pip install .` (a copy in the environment) | Update the folder it came from and `pip install .` again, or install once with `pip install -e .` |
+| `warn: the reinstallation failed: run  pip install -e .  in the folder of the program` | the program was updated, but `pip` could not install it again (offline, a proxy) | Run that command in the folder of the program, then start the dashboard again |
+| `no version of before is kept on this computer` / `the copy of version {v} is no longer there ({folder})` / `git refused to go back to {v}: …` | **Back** cannot find the version of before | Install that version by hand (the releases page keeps every one) |
+| `Only an administrator may update OpenPnID (openpnid passwd USER --admin).` | a dashboard with `--auth`: Update and Back are for an administrator | Ask the administrator |
+| `Safety copy of the project before the upgrade of the database: {folder}` / `A safety copy of the project as it was is in {folder}` | the database of the project was upgraded by a new version; the project as it was is kept there | Nothing; to go back, copy the files from that folder ([Update](help:installation#update)) |
+| `warn: the safety copy before the upgrade failed: {error}` | the copy could not be written (disk full, no rights) | The upgrade went on; make a copy of the project folder by hand if you want one, and check the space in the user data folder |
 | Find on the page of a drawing: `{tag}: not drawn (yet), or the picture is older than the drawing — Generate, or export it again` | the tag is in the database but in none of the pictures of this drawing | Generate the drawing (a new object may be in the parking area of its sheet), or press **Export SVG + PDF**; an object of another drawing is found on that drawing |
 | Find on the page of a drawing: `not found: no such tag` | the text is in no picture and is not a tag of the project | Check the spelling; a name or a line number is found only where the picture writes it |
 | *the copy will look the same as the original: give it another name* (Save as) | the code and the name of the copy are those of the project | Change the name (or the code), or go on: only the folder will tell the two apart — under the name in the header and in the title of the browser tab |
@@ -659,6 +690,8 @@ The everyday procedures — a new object, a line, a sensor on a line, a cap, a m
 **My instrument is on the P&ID but floats next to the tank.** It is not mounted: Check says `made to be mounted are on nothing`. **Mount** it on a nozzle of the tank, or put it on a tap of a line.
 
 **How do I move a project to another computer?** Copy or synchronise the project folder: the files are the project. The other computer builds its own database from them, with the same tags ([Team and projects](help:team-projects#one-project-on-two-computers)).
+
+**`No module named p15chain`**: an old script still calls the program by its old name. Write `openpnid …` (or `python3 -m openpnid …`) instead ([Projects of older versions](help:older-projects)).
 
 **Can I edit the database?** No. The next Load overwrites it. Edit the model file, Load.
 

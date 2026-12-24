@@ -24,6 +24,7 @@ import re
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
+from .db import TAG_RE
 from .i18n import _
 
 DEXPI2 = re.compile(r"dexpi\.org/models/(2\.\d+(?:\.\d+)?)/")
@@ -38,7 +39,7 @@ PIPING_MORE = {"GlobeCheckValve": "CV", "SwingCheckValve": "CV", "CheckValve": "
                "CoriolisFlowMeter": "FT", "TurbineFlowMeter": "FT", "SightGlass": "SG", "Hose": "FX", "PipeTee": "TEE", "PipeReducer": "RED",
                "OperatedValve": "XV", "DiaphragmValve": "HV"}
 EQUIPMENT_MORE = {"TubularHeatExchanger": "HE", "PlateHeatExchanger": "HE", "ReciprocatingPump": "PU", "CentrifugalPump": "PU", "Tank": "TK",
-                  "Vessel": "TK", "ProcessColumn": "TK", "Filter": "FLT", "CoolingTower": "CT", "Blower": "CP", "Agitator": "AG"}
+                  "Vessel": "TK", "ProcessColumn": "COL", "Filter": "FLT", "CoolingTower": "CT", "Blower": "CP", "Agitator": "AG"}
 FAIL = {"FailClose": "FC (fail close)", "FailOpen": "FO (fail open)", "FailLastPosition": "FL (fail last)", "FailLast": "FL (fail last)"}
 
 
@@ -194,8 +195,9 @@ def read_root(root, path: Path, catalog: dict):
                 tag = it.data.get("PipingComponentNumber") or it.data.get("PositionNumber") or it.data.get("PipingComponentName") or ""
                 attrs = {}
                 if number:
-                    letters = re.match(r"[A-Za-z]+", number)
-                    letters = letters[0].upper() if letters else ""
+                    m15 = TAG_RE.match(number)                # 0.15.135: a 15P tag (our own export): its letters
+                    letters = m15[3] if m15 else re.match(r"[A-Za-z]+", number)
+                    letters = letters if isinstance(letters, str) else (letters[0].upper() if letters else "")
                     cls = letters if letters in ("XV", "TV", "PV", "LV", "FV", "PCV") else "XV"
                     tag = number
                     if fail in FAIL:
@@ -328,7 +330,7 @@ def read_root(root, path: Path, catalog: dict):
             cls = letters[:1] + "T"                      # AIT -> AT
         elif letters[:1] and (letters[:1] + "I") in instruments:
             cls = letters[:1] + "I"
-        tag = number if re.match(r"[A-Za-z]", number) else f"{letters}-{number}"
+        tag = number if re.match(r"[A-Za-z]", number) or TAG_RE.match(number) else f"{letters}-{number}"      # 0.15.135: a 15P tag as it is
         pif_by_id[f.id] = tag
         if not letters:                                  # an interlock (I-101): said, written in the control model by hand
             causes = []

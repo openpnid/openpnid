@@ -1,0 +1,10 @@
+<!-- OpenPnID symbol "steam_injector": direct steam injector: steam blown into the product through its nozzle.
+     Drawn from ISO 10628-2 (apparatus).
+     Units: px of the symbol (40 x 24, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="steam_injector" w="40" h="24" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <rect x="6" y="6" w="28" h="12"/><fillstroke/>
+    <path><move x="0" y="12"/><line x="6" y="12"/><move x="34" y="12"/><line x="40" y="12"/><move x="20" y="0"/><line x="20" y="9"/></path><stroke/>
+    <path><move x="17" y="9"/><line x="23" y="9"/><line x="20" y="14"/><close/></path><fillstroke/>
+  </foreground>
+</shape>
