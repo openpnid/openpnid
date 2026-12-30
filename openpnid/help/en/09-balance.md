@@ -98,6 +98,7 @@ Loading refuses what cannot be right (nothing is written then); `check` warns ab
 | `ERROR: equipment id 99 not found` / `ERROR: equipment id 99 is deleted` | a consumption on an unknown or deleted equipment | use the id of the PFD block; for a deleted one, tab *Status* › **Clean orphans…** takes it out |
 | `ERROR: utility 'NOPE' not found` | a utility that the PFD model does not define | add it in the PFD model, *Utilities* |
 | `ERROR: stream P3/DES mass_flow: source 'vendor' not in ('BOD', 'calc', 'assumption')` | `vendor` is for consumptions only | change the source |
+| `{n} value(s) of the balance are in the database and not in the file (…) — Load with prune to remove them` | values removed from the file, loaded from the command line without `--prune`: the lists still count them | Load from the Dashboard (it prunes) or with `--prune`; the report lists what went (`Pruned: equipment 19 (Dryer) consumption: N/EL`) |
 | `ERROR: property 'Bad Code': lowercase letters, digits and _ only` | a bad property code | rename it |
 | `warn: stream P3 case DES: mass fractions sum to 1.080, not 1` | the row of a composition does not add up | correct the fractions |
 | `warn: Evaporator (#2) case DES: mass in 1000 vs out 930 kg/h (+7.0 %) — check the recorded flows` | the recorded flows of an equipment do not close | check the flows in your calculation |

@@ -31,6 +31,8 @@ The state selector of the **alarm** and **threshold** forms offers `* — every 
 **AI:** operation `states_add` (the plant states); the states of each equipment: `equipment_states_set` (below).
 :::
 
+**Take a state out** with the × of its row (or the operation `states_delete`, from the command line or your assistant): the state goes with what names it — its setpoints, alarms and thresholds, its place in *Equipment × states*, the *next state* of the thresholds that lead to it (those rows stay). A page (the preview of the operation) lists every row before anything is deleted; asked by an AI it waits for your approval; **Restore** (*PFD model › Deleted objects*) puts everything back. An interlock is not rewritten: while its logic reads the state (`state:CIP`) the delete is refused, and an interlock that reads an alarm or a threshold left without rows is listed, to correct by hand.
+
 ## Equipment × states
 
 Section **Equipment × states** lists the states each equipment goes through. Choose an **equipment**, or leave it empty and choose a **typical** (every instance goes through these states). Write the **states** as codes separated by spaces: `OFF RUN EMPTYING`. The states of an equipment are what the completeness checks use: a setpoint or an alarm is expected only in these states, and one in a state the equipment does not go through is a warning.
@@ -107,6 +109,10 @@ A **threshold** is a condition on a probe (or switch, or `CALC`) in a state that
 
 **Parameters of a calculated variable.** A constant that a `CALC` uses in its formula — a density, a factor — is not drawn on the P&ID and is programmed in the PLC: it is a row of the thresholds of that `CALC` with `kind` = `parameter`, `code` = the **alias** of the parameter, its `value` and `uom`, **no condition**; a value per state when it changes with the state (`*`: every state). Check warns `CALC {tag}: parameter {alias} has no value — …` when the row is missing. A threshold without its condition is still refused (`condition 'None' not in …`).
 
+**A number written as a reference.** The `value` and the `delay_s` of a threshold and the `starting_output` of a setpoint can name what they come from instead of repeating a number: a **parameter** of the same object (`MOIST_DB`: a threshold of kind parameter, in that state or in `*`), its **setpoint** in that state (`SP`), the setpoint or a parameter of **another object** (`30010TIC001.SP`, `30010CALC001.DB`), joined by **+** or **−** with numbers (`SP - MOIST_DB`, `30010TIC001.SP + 2`). The file keeps what you wrote; the database keeps the text and the number it gives, worked out at every Load of the control model — change `MOIST_DB` at start-up and every number that names it follows. A reference that names nothing is said by the Load and by the Check (`… MOIST_DB is not a parameter of …`), and the row keeps 0 until you correct it. The lists of setpoints and thresholds show both (columns `value_ref`, `delay_ref`, `starting_output_ref`). An AI writes the same with `threshold_set` and `setpoint_set`.
+
+**The formula from the operations.** `calc_set` writes the formula, the inputs (alias, *signal* or *parameter*, source, unit) and the output of a `CALC` — by its tag or by `CODE.role` of a typical — as its form does: the formula is checked first (the output on the left, every name an input) and a wrong one writes nothing. An AI uses it: with *The AI proposes, I accept* on, it waits as a proposal whose preview shows the old and the new formula.
+
 ::: note
 **AI:** the operation `threshold_set` (also a parameter of a CALC, kind `parameter`). What an AI writes stays *proposed* until you confirm it ([Rows written by an AI](#rows-written-by-an-ai)).
 :::
@@ -148,7 +154,7 @@ A control model of an old version with a `loops` section: [Projects of older ver
 :::
 
 ::: note
-**AI:** the operation `loop_set` (pv, outputs with their split range and action, letters; the loop of a typical as `CODE.role`). The tag of a loop takes its letters from the pv: after `loop_set` a `…LOOP001` becomes, say, `…TIC001`.
+**AI:** `item_add` with class `LOOP` makes a loop already wired (pv, outputs, letters); the operation `loop_set` (pv, outputs with their split range and action, letters; the loop of a typical as `CODE.role`). The tag of a loop takes its letters from the pv: after `loop_set` a `…LOOP001` becomes, say, `…TIC001`.
 :::
 
 ## Typicals
@@ -181,7 +187,7 @@ The control model is never "complete" by itself; `check` compares it with the be
 | `warn: {tag}: setpoint in state {state} that its equipment does not go through` / `…alarm in state…` | a row in a state outside the equipment's states | fix the row or the states |
 | `{tag}: has a setpoint but behaviour '{behaviour}' has no has_setpoint` (error) | wrong item for the section | use the right item or change the behaviour |
 | `{tag} state {state}: alarms not in order LL < L < H < HH` (error) | inconsistent levels | correct the values |
-| `warn: {n} control row(s) proposed by an AI, not confirmed yet: {sample} — read them and confirm them (status confirmed) in the control model` | rows an assistant wrote that nobody has confirmed | read each row; set *status* to confirmed, correct it, or delete it |
+| `warn: {n} control row(s) proposed by an AI, not confirmed yet: {sample} — read them and confirm them (status confirmed) in the control model` | rows an assistant wrote that nobody has confirmed (rows of a deleted object are not counted here: they are *still referenced*) | read each row; set *status* to confirmed, correct it, or delete it |
 | `status '{status}': proposed or confirmed` (Load) | another word in the field `status` of a row | write `proposed`, `confirmed`, or nothing |
 | `warn: control terminal PLC-01 has no connection yet` | a system with nothing connected | connect its signals in Connections |
 | `warn: {n} required signal / power component(s) not connected: {sample}` | motors without power, transmitters without a signal end | Connections page, or rows in `connections` |

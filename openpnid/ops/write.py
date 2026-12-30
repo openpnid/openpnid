@@ -4,9 +4,11 @@ restoring. Each one does what the matching page of the dashboard does, with the 
 from __future__ import annotations
 
 import copy
+import json
+import re
 import time
 
-from ..db import ATTR_STATUS, variant_text, with_attr_defaults
+from ..db import ATTR_STATUS, norm_role, variant_text, with_attr_defaults
 from ..i18n import _
 from . import connections as cn
 from .core import OpError, op
@@ -32,7 +34,10 @@ def _unit(ws, text: str) -> str:
 @op("equipment_add", "write", "A new equipment (a block of the PFD: a tank with what belongs to it, a pump group…) in a unit. Its id comes back; "
                               "its tagged items are added with item_add.", group="build",
     params={"unit": {"type": "string", "description": "cell + unit, e.g. 30010 (operation units)"}, "name": {"type": "string"},
-            "description": {"type": "string"}}, required=("unit", "name"))
+            "description": {"type": "string"},
+            "typical": {"type": "string", "description": "0.16.25: code of a typical: the equipment is a new instance of it, with its objects, its lines "
+                                                         "and its control rows; the preview lists the tags"},
+            "n": {"type": "integer", "description": "with typical: the number of the instance (default: the next one)"}}, required=("unit", "name"))
 def equipment_add(ws, p, preview):
     unit, name = _unit(ws, p["unit"]), p["name"].strip()
     pfd = ws.data("pfd")
@@ -42,6 +47,10 @@ def equipment_add(ws, p, preview):
     rec = {"unit": unit, "name": name}
     if p.get("description"):
         rec["description"] = p["description"]
+    if p.get("typical"):
+        return _instance_add(ws, pfd, rec, p, preview)
+    if p.get("n") is not None:
+        raise OpError("missing_parameter", _("{op}: parameter(s) missing: {names}").format(op="equipment_add", names="typical"))
     changes = [_("new equipment '{name}' in unit {unit}").format(name=name, unit=unit)]
     if preview:
         return {"changes": changes}
@@ -50,6 +59,52 @@ def equipment_add(ws, p, preview):
     ws.load("pfd")
     new = next((e for e in ws.data("pfd").get("equipment", []) if e.get("name") == name and str(e.get("unit")) == unit), {})
     return {"changes": changes, "data": {"id": new.get("id"), "unit": unit, "name": name}}
+
+
+def _instance_add(ws, pfd: dict, rec: dict, p: dict, preview: bool) -> dict:
+    """0.16.25: equipment_add with `typical` — a new instance, as the dashboard makes it: after the last one of its typical, then the Load of
+    the PFD model and of the models that hold rows of the typical (control, piping), so that its setpoints and its lines are there."""
+    from .. import port_rules as pr
+    typ, name, unit = _typical(ws, p["typical"].strip()), rec["name"], rec["unit"]
+    code, eqs = typ["code"], pfd.setdefault("equipment", [])
+    used = {int(e["n"]): e.get("name") for e in eqs if e.get("typical") == code and e.get("n") is not None}
+    n = p["n"] if p.get("n") is not None else 1 + max(used, default=0)
+    if n < 1:
+        raise OpError("invalid", _("n is the number of the instance: 1, 2, 3…"))
+    if n in used:
+        raise OpError("duplicate", _("the number {n} is of the instance '{name}' of {code} already — the next free one is {next}").format(
+            n=n, name=used[n], code=code, next=1 + max(used)))
+    rec.update(typical=code, n=n)
+    changes = [_("new instance of the typical {code}: '{name}' in unit {unit}, n = {n}").format(code=code, name=name, unit=unit, n=n)]
+    unit_id = ws.db.scalar("SELECT u.id FROM unit u JOIN cell c ON c.id = u.cell_id WHERE c.code || u.code = ?", (unit,))
+    subs, given = typ.get("sub", []) or [], {}
+    classes = {s.get("role"): s.get("class") for s in subs}
+    for s in subs:
+        cls = s["class"]
+        num = given.get(cls) or ws.db.scalar("SELECT next_seq FROM tag_sequence WHERE unit_id = ? AND class_code = ?", (unit_id, cls)) or 1
+        given[cls] = num + 1
+        letters = str(s.get("letters") or "").strip().upper() or cls
+        if cls == "LOOP" and letters == cls:
+            measured = ws.db.catalog.get("loop_letters", {}).get(classes.get(str(s.get("pv") or "").split(".", 1)[-1]))
+            letters = measured + "IC" if measured else cls
+        changes.append(_("{role}: tag {tag}").format(role=s.get("role"), tag=_tag_later() if ws.deferred_tags else f"{unit}{letters}{num:03d}"))
+    follow = [k for k in ("ctrl", "piping") if ws.models.files[k].path.exists() and f'"{code}' in json.dumps(ws.data(k), ensure_ascii=False)]
+    if preview:
+        return {"changes": changes}
+    at = 1 + max((i for i, e in enumerate(eqs) if e.get("typical") == code), default=len(eqs) - 1)
+    eqs.insert(at, rec)
+    ws.save("pfd", _("new equipment {name}").format(name=name))
+    ws.load("pfd")
+    if follow:                                              # a record that was wrong before does not take the instance back: it is said
+        ws.load(*follow, partial_ok=True)
+    new = next((e for e in ws.data("pfd").get("equipment", []) if e.get("typical") == code and e.get("n") == n), {})
+    tags = new.get("tags") or {}
+    if len(tags) < len(subs):
+        raise OpError("no_tag", _("the item was written but the Load gave it no tag"))
+    warn = [_("the port {port} has a rule still to apply on this instance: port_rules_sync makes its nozzle or tee and its line").format(port=f"{code}.port:{w['port']}")
+            for w in pr.plan(ws.data("pfd"), ws.data("piping")) if str(w["eid"]) == str(new.get("id"))]
+    return {"changes": [changes[0], *(_("{role}: tag {tag}").format(role=s.get("role"), tag=tags.get(s.get("role"))) for s in subs)], "warnings": warn,
+            "data": {"id": new.get("id"), "unit": unit, "name": name, "typical": code, "n": n, "tags": tags}}
 
 
 # ---------------------------------------------------------------------------------------------------------- attributes
@@ -189,6 +244,204 @@ def attrs_set(ws, p, preview):
     return {"changes": changes, "warnings": warnings, "data": {"tag": tag, "written": sorted(p["attrs"])}}
 
 
+def _typ_or_tag(ws, ref: str) -> tuple[dict, dict, bool]:
+    """(record, its parent, in a typical?) for a 15P tag or CODE.role (0.16.21)."""
+    m = re.match(r"^([A-Z][A-Z0-9_]*)\.([a-z][a-z0-9_]*)$", ref)
+    if not m:
+        return ws.item_record(ref)
+    typ = next((t for t in ws.data("pfd").get("typicals", []) or [] if t.get("code") == m[1]), None)
+    if typ is None:
+        raise OpError("unknown_typical", _("there is no typical {code}").format(code=m[1]))
+    rec = next((s for s in typ.get("sub", []) or [] if s.get("role") == m[2]), None)
+    if rec is None:
+        raise OpError("unknown_role", _("the typical {code} has no object with the role {role}").format(code=m[1], role=m[2]))
+    return rec, typ, True
+
+
+def _follow_name(subs: list, rec: dict, old: str, ref: str) -> tuple[list[tuple], list[str]]:
+    """0.16.21: the objects of the same equipment (or typical) that name `rec` by its old name — drives, mounted_on, pv, outputs, same_as, the
+    inputs of a calculation. Returns what to write [(record, key, value)] (the name becomes `ref`: its tag, or its role in a typical)
+    and the changes in words. Nothing when two objects have that name (a name that does not say which)."""
+    if sum(1 for s in subs if isinstance(s, dict) and s.get("name") == old) != 1:
+        return [], []
+
+    def new(v):
+        v = str(v or "")
+        return ref if v == old else ref + v[len(old):] if v.startswith(old + ":") else None
+    todo, said = [], []
+    for s in subs:
+        if not isinstance(s, dict) or s is rec:
+            continue
+        who = s.get("tag") or s.get("role") or s.get("name")
+        places = [(s, k) for k in ("drives", "mounted_on", "pv", "same_as")]
+        places += [(o, "tag") for o in s.get("outputs") or [] if isinstance(o, dict)] + [(i, "source") for i in s.get("inputs") or [] if isinstance(i, dict)]
+        for d, k in places:
+            if isinstance(d.get(k), str) and (v := new(d[k])):
+                todo.append((d, k, v))
+                said.append(_("{item}: it named the object by its old name, now {ref}").format(item=who, ref=v))
+        if any(isinstance(o, str) and new(o) for o in s.get("outputs") or []):
+            todo.append((s, "outputs", [(new(o) or o) if isinstance(o, str) else o for o in s["outputs"]]))
+            said.append(_("{item}: it named the object by its old name, now {ref}").format(item=who, ref=ref))
+    return todo, said
+
+
+@op("item_set", "write", "0.16.21: changes the name, the service (what it is for) or (0.16.48) the behaviour of a tagged item that is there — a wrong word, a better "
+                         "description. The tag never changes. An object of a typical (CODE.role, or the tag of one instance) is written in "
+                         "the typical: every instance gets it; keep {n} in its name. Attributes: attrs_set; another class: replace_item.", group="build",
+    params={"tag": {"type": "string", "description": "15P tag, or CODE.role of a typical"},
+            "name": {"type": "string", "description": "the new name, unique in the equipment for its class"},
+            "service": {"type": "string", "description": "the new service, free text; empty takes it away"},
+            "behaviour": {"type": "string", "description": "0.16.48: another behaviour than the default of its class (operation behaviours… or the "
+                                                          "table behaviour: switch, passive, active, probe…); empty goes back to the default"}},
+    required=("tag",))
+def item_set(ws, p, preview):
+    ref = p["tag"].strip()
+    if p.get("name") is None and p.get("service") is None and p.get("behaviour") is None:
+        raise OpError("missing_parameter", _("{op}: parameter(s) missing: {names}").format(op="item_set", names="name | service | behaviour"))
+    rec, parent, in_typ = _typ_or_tag(ws, ref)
+    where = f"{parent.get('code')}.{rec.get('role')}" if in_typ else ref
+    changes, new, follow, warnings = [], {}, [], []
+    if p.get("name") is not None:
+        name, old = " ".join(p["name"].split()), str(rec.get("name") or "")
+        if not name:
+            raise OpError("empty_value", _("{tag}: the name cannot be empty").format(tag=where))
+        if name != old:
+            if any(s is not rec and s.get("class") == rec.get("class") and s.get("name") == name for s in parent.get("sub", []) or []):
+                raise OpError("duplicate", _("{equipment} already has a {cls} named '{name}'").format(equipment=parent.get("name") or parent.get("code"), cls=rec.get("class"), name=name))
+            new["name"] = name
+            changes.append(_("{tag}: name '{old}' → '{new}'").format(tag=where, old=old, new=name))
+            follow, said = _follow_name(parent.get("sub", []) or [], rec, old, str(rec.get("role") if in_typ else ref))
+            changes += said
+            if in_typ and "{n}" not in name:
+                warnings.append(_("the name has no '{n}': every instance will have the same object name"))
+    if p.get("service") is not None:
+        service, old = " ".join(p["service"].split()), str(rec.get("service") or "")
+        if service != old:
+            new["service"] = service
+            changes.append(_("{tag}: service '{old}' → '{new}'").format(tag=where, old=old, new=service))
+    if p.get("behaviour") is not None:                  # 0.16.48 (issue #28): the behaviour, when the default of the class is not right
+        beh, old = str(p["behaviour"]).strip(), str(rec.get("behaviour") or "")
+        if beh and not ws.db.scalar("SELECT 1 FROM behaviour WHERE code = ?", (beh,)):
+            known = ", ".join(r["code"] for r in ws.db.rows("SELECT code FROM behaviour ORDER BY code"))
+            raise OpError("bad_option", _("behaviour '{b}' is not in the table of the behaviours ({list})").format(b=beh, list=known))
+        if beh != old:
+            new["behaviour"] = beh
+            changes.append(_("{tag}: behaviour '{old}' → '{new}'").format(tag=where, old=old or _("default of the class"), new=beh or _("default of the class")))
+    if not changes:
+        return {"changes": [_("nothing to change")]}
+    if in_typ:
+        code = parent.get("code")
+        inst = [t for e in ws.data("pfd").get("equipment", []) or [] if e.get("typical") == code and (t := (e.get("tags") or {}).get(rec.get("role")))]
+        changes.append(_("in every instance: {tags}").format(tags=", ".join(inst) or _("none yet")))
+        warnings.append(_("{tag} is an object of the typical {code}: it is written in the typical and is the same in every instance").format(tag=ref, code=code))
+    if preview:
+        return {"changes": changes, "warnings": warnings}
+    for k, v in new.items():
+        if v:
+            rec[k] = v
+        else:
+            rec.pop(k, None)
+    for d, k, v in follow:
+        d[k] = v
+    ws.save("pfd", _("name, service or behaviour of {tag}").format(tag=where))
+    ws.load("pfd")
+    return {"changes": changes, "warnings": warnings, "data": {"tag": ref, "written": sorted(new)}}
+
+
+# ---------------------------------------------------------------------------------------------------------- scope (0.16.55)
+@op("scope_set", "write", "0.16.55 (issue #31): marks equipment, tagged items or lines as existing (already on site: they stay in the model, the P&ID, "
+                          "the I/O list, the interlocks, and leave the purchasing lists) or as new again. Targets: tags, equipment:<id>, line:<number>. "
+                          "An item without its own mark takes the one of its equipment; its own mark wins. An object or a line of an instance of a "
+                          "typical follows its instance: mark equipment:<id> of the instance. A line between new and existing stays new unless marked.",
+    group="build",
+    params={"targets": {"type": "array", "items": {"type": "string"}, "description": "15P tags, equipment:<id>, line:<number>"},
+            "scope": {"type": "string", "enum": ["new", "existing"]}},
+    required=("targets", "scope"))
+def scope_set(ws, p, preview):
+    from ..db import SCOPES
+    scope = str(p.get("scope") or "").strip().lower()
+    if scope not in SCOPES:
+        raise OpError("bad_option", _("scope '{s}': new or existing").format(s=p.get("scope")))
+    targets = p.get("targets")
+    if isinstance(targets, str):
+        targets = [t for t in re.split(r"[,\s]+", targets) if t]
+    if not targets:
+        raise OpError("missing_parameter", _("{op}: parameter(s) missing: {names}").format(op="scope_set", names="targets"))
+    pfd, piping = ws.data("pfd"), None
+    eqs = {str(e.get("id")): e for e in pfd.get("equipment", []) or []}
+    todo, changes, files = [], [], set()
+
+    def own(rec, value, label, inherited=None):
+        """Write value as the own scope of rec: kept only when it differs from what it would take anyway."""
+        cur = scope_of_rec(rec)
+        want = None if value == (inherited or "new") else value
+        if cur == want:
+            return False
+        todo.append((rec, want))
+        changes.append(_("{what}: {old} → {new}").format(what=label, old=cur or (inherited or "new"), new=value))
+        return True
+
+    def scope_of_rec(rec):
+        v = str(rec.get("scope") or "").strip().lower()
+        return v if v in SCOPES else None
+
+    for raw in targets:
+        t = str(raw).strip()
+        if not t:
+            continue
+        m = re.fullmatch(r"equipment:(\d+)", t)
+        if m:
+            e = eqs.get(m[1])
+            if e is None:
+                raise OpError("unknown_equipment", _("equipment {id} is not in the PFD model").format(id=m[1]))
+            label = _("equipment {id} {name}").format(id=m[1], name=e.get("name", ""))
+            if own(e, scope, label):
+                files.add("pfd")
+                for s in e.get("sub", []) or []:          # what the items will take now
+                    if scope_of_rec(s) and scope_of_rec(s) != scope:
+                        changes.append(_("{tag}: keeps its own mark {s}").format(tag=s.get("tag") or s.get("name"), s=scope_of_rec(s)))
+            continue
+        m = re.fullmatch(r"(?:line:)?(\d{1,6})", t)
+        if m and not ws.db.scalar("SELECT 1 FROM v_tag WHERE tag15p = ?", (t,)):
+            num = int(m[1])
+            row = ws.db.rows("SELECT number, typical_code FROM line WHERE number = ? AND status = 'active'", (num,))
+            if not row:
+                raise OpError("unknown_line", _("line {n} is not a line of this project").format(n=f"{num:04d}"))
+            if row[0]["typical_code"]:
+                raise OpError("instance_line", _("line {n} is a line of an instance of the typical {code}: it follows its instance — mark equipment:<id> "
+                                                 "of the instance").format(n=f"{num:04d}", code=row[0]["typical_code"]))
+            piping = piping if piping is not None else ws.data("piping")
+            rec = next((l for l in piping.get("lines", []) or [] if str(l.get("number")) == str(num) and not l.get("typical")), None)
+            if rec is None:
+                raise OpError("not_in_file", _("line {n} is in the database but not in the piping model file: Load the piping model and try again").format(n=f"{num:04d}"))
+            if own(rec, scope, _("line {n}").format(n=f"{num:04d}")):
+                files.add("piping")
+            continue
+        r = ws.tag_row(t)
+        if r is None or r["status"] != "active":
+            raise OpError("unknown_tag", _("'{tag}' is not the tag of a loaded item").format(tag=t))
+        if r["typical_code"]:
+            raise OpError("instance_item", _("{tag} is an object of an instance of the typical {code}: it follows its instance — mark equipment:{id}")
+                          .format(tag=t, code=r["typical_code"], id=r["equipment_id"]))
+        rec, parent, _typ = ws.item_record(t)
+        inherited = scope_of_rec(parent) or "new"
+        if own(rec, scope, t, inherited):
+            files.add("pfd")
+    if not changes:
+        return {"changes": [_("nothing to change")]}
+    if preview:
+        return {"changes": changes}
+    for rec, want in todo:
+        if want:
+            rec["scope"] = want
+        else:
+            rec.pop("scope", None)
+    for key in sorted(files):
+        ws.save(key, _("scope: {what}").format(what=", ".join(str(t) for t in targets)))
+    ws.load(*sorted(files, key=lambda k: ("pfd", "piping").index(k)))
+    return {"changes": changes, "data": {"scope": scope, "targets": [str(t) for t in targets]}}
+
+
 @op("safety_mark", "write", "A person marks a value as a safety requirement with its reference (\"HAZOP 2027-03, node 4, rec. 12\"), or removes the "
                             "mark with a reason. The mark lives on the value; the value stays in evidence and in the list of the safety parameters, and "
                             "changing it asks for a reason. An AI never marks nor removes: its call waits for a person (a request).", group="build",
@@ -239,22 +492,78 @@ def safety_mark(ws, p, preview):
 
 
 # -------------------------------------------------------------------------------------------------------- tagged items
-@op("item_add", "write", "A new tagged item in an equipment: the database gives it its tag (never chosen, never changed). It gets the required "
+def _role_of(typ: dict, rec: dict, key: str, roles: set, must: bool = False) -> None:
+    """0.16.24: a reference of a new object of a typical, written as the typical wants it: 'CODE.role' becomes the role; a role that is not
+    there is refused with the ones there are. A port, a signal (role:SG1) and a tag of the plant are left to the Load."""
+    ref = str(rec.get(key) or "").strip()
+    if not ref:
+        return
+    if ref.startswith(typ["code"] + "."):
+        ref = ref[len(typ["code"]) + 1:]
+    head = ref.partition(":")[0]
+    if head not in roles and (must or not (head == "port" or cn.TAG_RE.match(head))):
+        raise OpError("unknown_role", _("the typical {code} has no object with the role {role} — roles: {list}").format(
+            code=typ["code"], role=head, list=", ".join(sorted(r for r in roles if r)) or "-"))
+    rec[key] = ref
+
+
+def _tags_to_come(ws, typ: dict, rec: dict) -> list[tuple[str, str]]:
+    """0.16.24: [(instance, tag)] the Load will give to a new object of a typical, instance by instance: the next number of the class in the
+    unit of the instance, or the tag the instance had for that role before it was taken away. A LOOP takes the letters of its pv."""
+    db, out, given = ws.db, [], {}
+    cls, role = rec["class"], rec["role"]
+    for e in ws.data("pfd").get("equipment", []) or []:
+        if e.get("typical") != typ.get("code") or e.get("id") is None:
+            continue
+        r = db.rows("SELECT e.unit_id, c.code || u.code AS unit FROM equipment e JOIN unit u ON u.id = e.unit_id JOIN cell c ON c.id = u.cell_id "
+                    "WHERE e.id = ? AND e.status = 'active'", (e["id"],))
+        if not r:
+            continue                                            # written, not loaded yet
+        unit_id, unit = r[0]["unit_id"], r[0]["unit"]
+        old = db.scalar("SELECT t.tag15p FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE se.equipment_id = ? AND se.role = ? "
+                        "AND se.class_code = ? AND se.unit_id = ? AND se.status = 'deleted'", (e["id"], role, cls, unit_id))
+        if old:
+            out.append((e.get("name") or f"#{e['id']}", old))
+            continue
+        n = given.get(unit_id) or db.scalar("SELECT next_seq FROM tag_sequence WHERE unit_id = ? AND class_code = ?", (unit_id, cls)) or 1
+        given[unit_id] = n + 1
+        letters = str(rec.get("letters") or "").strip().upper() or cls
+        if cls == "LOOP" and not rec.get("letters") and rec.get("pv"):
+            pv = str(rec["pv"]).split(".", 1)[-1]
+            sid = db.scalar("SELECT id FROM sub_equipment WHERE equipment_id = ? AND role = ? AND status = 'active'", (e["id"], pv))
+            letters = (db.loop_letters(sid) if sid else None) or cls
+        out.append((e.get("name") or f"#{e['id']}", _tag_later() if ws.deferred_tags else f"{unit}{letters}{n:03d}"))
+    return out
+
+
+def _tag_later() -> str:        # 0.16.33 (issue #7): in the preview of a proposal, which may be accepted after others
+    return _("given on acceptance")
+
+
+@op("item_add", "write", "A new tagged item in an equipment — or, with typical and role, a new object of a typical: every instance gets it, with a tag of its "
+                         "own (the preview lists them). The database gives it its tag (never chosen, never changed). It gets the required "
                          "components of its class (nozzles, shaft, signals) and the default values of its class (a new XV: fail_position FC, FL with "
                          "actuator_type electric or symbol motor — give FO in attrs when it must open). Motors and drives are items too (class MO, VSD), joined with 'drives'.", group="build",
-    params={"equipment": {"type": "integer", "description": "id of the equipment (operation equipment)"},
+    params={"equipment": {"type": "integer", "description": "id of the equipment (operation equipment); not with typical"},
+            "typical": {"type": "string", "description": "0.16.24: code of the typical, instead of equipment"},
+            "role": {"type": "string", "description": "with typical: the role of the object, unique in it (lower case, digits, _): drain_valve"},
             "class": {"type": "string", "description": "class code of the catalog, e.g. PU (operation classes)"},
-            "name": {"type": "string", "description": "a name that says what it is, unique in the equipment"},
+            "name": {"type": "string", "description": "a name that says what it is, unique in the equipment; in a typical with {n}, the number of the instance"},
             "service": {"type": "string"},
             "attrs": {"type": "object", "description": "as in attrs_set"},
             "components": {"type": "string", "description": "required (default) | defaults (required + usual ones) | none"},
-            "drives": {"type": "string", "description": "for a motor or a drive: the tag of what it drives"},
+            "drives": {"type": "string", "description": "for a motor or a drive: the tag of what it drives (in a typical: its role)"},
+            "pv": {"type": "string", "description": "a LOOP: its process variable, as in loop_set (in a typical: a role)"},
+            "outputs": {"type": "array", "items": {"type": "object"}, "description": "a LOOP: its outputs, as in loop_set"},
+            "letters": {"type": "string", "description": "a LOOP or a CALC: the tag letters by hand, as in loop_set"},
             "loop": {"type": "string", "description": "0.15.49: an instrument of an existing loop: the tag of the loop (30010TIC003); its number is proposed "
                                                       "as the number of the new tag when it is free (an instrument takes the number of its loop)"},
             "part": {"type": "string", "description": "0.15.67: a part of a parts catalog (CATALOG:CODE, operation parts_search): the item is born with its "
                                                       "class, attributes, components and behaviour; class may then be left out"}},
-    required=("equipment", "name"))
+    required=("name",))
 def item_add(ws, p, preview):
+    if (p.get("equipment") is None) == (not str(p.get("typical") or "").strip()):
+        raise OpError("missing_parameter", _("{op}: parameter(s) missing: {names}").format(op="item_add", names="equipment | typical + role"))
     db, pfd = ws.db, ws.data("pfd")
     copy = None
     if p.get("part"):                                       # 0.15.67 (point 60): from the catalog
@@ -268,18 +577,31 @@ def item_add(ws, p, preview):
     cls, name = p["class"].strip().upper(), p["name"].strip()
     if not db.class_known(cls):
         raise OpError("unknown_class", _("'{code}' is not a class of the catalog (operation classes lists them)").format(code=cls))
-    eq = next((e for e in pfd.get("equipment", []) if str(e.get("id")) == str(p["equipment"])), None)
+    typ, role = None, None
+    if p.get("typical"):                                    # 0.16.24: an object of the typical — the rules and the approvals of a plain one
+        code = p["typical"].strip()
+        eq = typ = _typical(ws, code)
+        role = norm_role(p.get("role") or "")
+        if not role:
+            raise OpError("missing_parameter", _("{op}: parameter(s) missing: {names}").format(op="item_add", names="role"))
+        if any(s.get("role") == role for s in typ.get("sub", []) or []):
+            raise OpError("duplicate", _("the typical {code} already has an object with the role {role}").format(code=code, role=role))
+        if p.get("loop"):
+            raise OpError("refused", _("loop= gives the number of the loop to one tag: in a typical every instance has its own number — leave it out"))
+    else:
+        eq = next((e for e in pfd.get("equipment", []) if str(e.get("id")) == str(p["equipment"])), None)
     if eq is None:
         raise OpError("unknown_equipment", _("there is no equipment with id {id} (operation equipment lists them)").format(id=p["equipment"]))
     if eq.get("typical"):
-        raise OpError("typical_instance", _("equipment {id} is an instance of the typical {code}: its items belong to the typical, change it in the dashboard")
-                      .format(id=p["equipment"], code=eq.get("typical")))
+        raise OpError("typical_instance", _("equipment {id} is an instance of the typical {code}: its items belong to the typical — item_add with typical={code} "
+                                            "and a role adds one to every instance").format(id=p["equipment"], code=eq.get("typical")))
     if any(s.get("class") == cls and s.get("name") == name for s in eq.get("sub", []) or []):
         raise OpError("duplicate", _("{equipment} already has a {cls} named '{name}'").format(equipment=eq.get("name"), cls=cls, name=name))
-    rec = {"class": cls, "name": name}
+    rec = {"class": cls, "name": name, **({"role": role} if typ else {})}
     if p.get("service"):
         rec["service"] = p["service"]
-    changes = [_("new {cls} '{name}' in equipment {equipment}").format(cls=cls, name=name, equipment=eq.get("name"))]
+    changes = [_("new {cls} '{name}' in the typical: {ref}").format(cls=cls, name=name, ref=f"{typ['code']}.{role}") if typ else
+               _("new {cls} '{name}' in equipment {equipment}").format(cls=cls, name=name, equipment=eq.get("name"))]
     if copy is not None:
         from .parts_project import link_record
         changes += link_record(ws, rec, copy, new=True)
@@ -298,6 +620,19 @@ def item_add(ws, p, preview):
             rec["components"] = comps
             changes.append(_("components: {list}").format(list=", ".join(_part(c) for c in comps)))
     warn = []
+    given = [k for k in ("pv", "outputs", "letters") if p.get(k) not in (None, "")]
+    if given:                                               # 0.16.24: a loop is born wired
+        if cls != "LOOP" and not (cls == "CALC" and given == ["letters"]):
+            raise OpError("refused", _("{names}: only for a loop (class LOOP; letters also for a CALC)").format(names=", ".join(given)))
+        from .control import loop_fields
+        changes += loop_fields(rec, p)
+    if typ:
+        roles = {s.get("role") for s in typ.get("sub", []) or []} | {role}
+        _role_of(typ, rec, "pv", roles)
+        for o in rec.get("outputs") or []:
+            _role_of(typ, o, "tag", roles)
+        if "{n}" not in name:
+            warn.append(_("the name has no '{n}': every instance will have the same object name"))
     if p.get("loop"):                                       # 0.15.49 (point 39): the number of the loop, proposed — never a renumbering
         lt = ws.tag_row(p["loop"].strip())
         if lt is None or lt["class_code"] != "LOOP":
@@ -314,15 +649,27 @@ def item_add(ws, p, preview):
             rec["seq"] = num
             changes.append(_("tag number {n:03d}: the number of the loop {loop}").format(n=num, loop=p["loop"].strip()))
     if p.get("drives"):
-        if ws.tag_row(p["drives"].strip()) is None:
+        if typ:
+            rec["drives"] = p["drives"].strip()
+            _role_of(typ, rec, "drives", roles, must=True)
+        elif ws.tag_row(p["drives"].strip()) is None:
             raise OpError("unknown_tag", _("'{tag}' is not the tag of a loaded item").format(tag=p["drives"]))
-        rec["drives"] = p["drives"].strip()
+        rec["drives"] = rec.get("drives") or p["drives"].strip()
         changes.append(_("drives {tag}").format(tag=rec["drives"]))
+    if typ:
+        to_come = _tags_to_come(ws, typ, rec)
+        changes += [_("{instance}: tag {tag}").format(instance=i, tag=t) for i, t in to_come] or [_("the typical has no instance yet: the object waits in the typical")]
     if preview:
         return {"changes": changes, "warnings": warn}
     eq.setdefault("sub", []).append(rec)
     ws.save("pfd", _("new {cls} {name}").format(cls=cls, name=name))
     ws.load("pfd")
+    if typ:
+        tags = {str(e["id"]): (e.get("tags") or {}).get(role) for e in ws.data("pfd").get("equipment", []) or [] if e.get("typical") == typ["code"]}
+        if not all(tags.values()):
+            raise OpError("no_tag", _("the item was written but the Load gave it no tag"))
+        changes = changes[:len(changes) - max(len(to_come), 1)] + ([_("tags {list}").format(list=", ".join(tags.values()))] if tags else changes[-1:])
+        return {"changes": changes, "warnings": warn, "data": {"ref": f"{typ['code']}.{role}", "tags": tags, "components": [c["name"] for c in rec.get("components", [])]}}
     eq2 = next((e for e in ws.data("pfd").get("equipment", []) if str(e.get("id")) == str(p["equipment"])), {})
     new = next((s for s in eq2.get("sub", []) or [] if s.get("class") == cls and s.get("name") == name), {})
     tag = new.get("tag") or ws.db.scalar("SELECT t.tag15p FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE se.equipment_id = ? "
@@ -379,10 +726,16 @@ def _line_number(ws, index):
 
 @op("connect", "write", "Joins two ends, as the page Connections does: nozzle to nozzle (a line is born), battery limit to nozzle, through an in-line "
                         "object (tank:N2 -> valve, then valve -> pump:N1), a signal or power component to a PLC / MCC channel. An outlet that already "
-                        "feeds a line gets a tee by itself. An instrument given a nozzle or a line as its target is mounted there (no line).", group="build",
+                        "feeds a line gets a tee by itself. An instrument (or a cap) and a nozzle, in either order, or an instrument and a line: it is mounted there, never joined with a line; "
+                        "mounted elsewhere already: refused (mounted), mount_move moves it.", group="build",
     params={"from": {"type": "string", "description": "TAG:nozzle | BL-code | TAG of an in-line object | TYPICAL.role:nozzle | <equipment id>:PORT"},
             "to": {"type": "string", "description": "the same forms; for a mount: HOST:nozzle, L0012 (a new tap on that line) or L0012:T1"},
-            "service": {"type": "string", "description": "service code of the line (default: from the nozzle or the battery limit)"}},
+            "service": {"type": "string", "description": "service code of the line (default: from the nozzle or the battery limit)"},
+            "type": {"type": "string", "description": "a signal or power connection: its type (4-20mA, 24 VDC, 400V 3ph); default from the channel (AI/AO 4-20mA, DI/DO 24 VDC)"},
+            "cable": {"type": "string", "description": "a signal or power connection: the cable"},
+            "note": {"type": "string", "description": "a signal or power connection: a note"},
+            "before": {"type": "string", "description": "one end is a line (L0119): the tee goes right before this element of it (an in-line object, a tap by its name or what it carries)"},
+            "after": {"type": "string", "description": "one end is a line (L0119): the tee goes right after this element of it"}},
     required=("from", "to"))
 def connect(ws, p, preview):
     db = ws.db
@@ -391,6 +744,9 @@ def connect(ws, p, preview):
     bad = service_problem(db, p.get("service")) if not any(x.partition(":")[0].upper().startswith(("PLC", "MCC")) for x in (frm, to)) else None
     if bad:                                                    # 0.15.86 (point 69): before the Load refuses it, with the codes
         raise OpError("unknown_service", bad)
+    m = cn.mount_or_line(db, ws.data("pfd"), frm, to)           # 0.16.18: first of all: an instrument is mounted, never the end of a line
+    if m:
+        return _mount(ws, m, preview)
     typ = any(TYP_REF_RE.match(x) for x in (frm, to)) and not any(cn.TAG_RE.match(x.partition(":")[0]) for x in (frm, to))
     if typ:                                                    # a line of a typical: one per instance at the Load
         r = ConnectGuide(db, ws.data("pfd"), ws.data("piping")).connect_typical(frm, to)
@@ -399,12 +755,14 @@ def connect(ws, p, preview):
         ws.save("piping", _("connect {frm} -> {to}").format(frm=frm, to=to))
         ws.load("piping")
         return {"changes": [r["message"]], "data": {"action": "typical_line"}}
-    m = cn.parse_mount(db, frm, to)
-    if m:
-        return _mount(ws, m, preview)
+    if cn.LINE_REF_RE.match(frm) or cn.LINE_REF_RE.match(to):   # 0.16.62 (#34): one more branch into (or out of) a line
+        return _connect_to_line(ws, frm, to, p, preview)
+    if p.get("before") or p.get("after"):
+        raise OpError("bad_request", _("before / after are for a line as one end of connect (to = L0119)"))
     a, b = cn.parse_end(db, frm), cn.parse_end(db, to)
     if a["kind"] in ("signal", "electrical") or b["kind"] in ("signal", "electrical"):
-        r = cn.connect_signal(db, ws.data("ctrl"), a, b, p.get("service"))
+        r = cn.connect_signal(db, ws.data("ctrl") if not preview else copy.deepcopy(ws.data("ctrl")), a, b, p.get("type") or p.get("service"),
+                              p.get("cable"), p.get("note"))      # 0.16.62 (#47): type, cable and note as in the form
         if preview:
             return {"changes": [r["message"]]}
         ws.save("ctrl", _("connect {frm} -> {to}").format(frm=a["ref"], to=b["ref"]))
@@ -437,9 +795,105 @@ def connect(ws, p, preview):
     return {"changes": changes, "data": data}
 
 
-def _mount(ws, m: dict, preview: bool):
+def _connect_to_line(ws, frm: str, to: str, p: dict, preview: bool):
+    """0.16.62 (#34): `connect` with a line as one end — a tee is placed on the line (before / after an element of it; by default at the
+    end for a branch that comes in, at the start for one that goes out), the line is cut there with its in-line objects and taps on
+    their side, and the branch joins the other end to the third port of the tee. One operation, one proposal."""
+    from .. import piping_order as po
+    from .manoeuvres import _find, _line_by_name, _line_name
+    db = ws.db
+    if cn.LINE_REF_RE.match(frm) and cn.LINE_REF_RE.match(to):
+        raise OpError("bad_request", _("two lines: one end of the branch is a nozzle or a battery limit"))
+    line_ref, other_ref, line_first = (frm, to, True) if cn.LINE_REF_RE.match(frm) else (to, frm, False)
+    j, ln = _line_by_name(ws, line_ref)
+    if ln.get("typical"):
+        raise OpError("instance_line", _("{line} is a line of a typical: connect inside the typical").format(line=_line_name(ln, j)))
+    x = cn.parse_end(db, other_ref)
+    if x["kind"] not in ("nozzle", "terminal"):
+        raise OpError("not_a_nozzle", _("{ref}: a branch into a line starts or ends on a nozzle or a battery limit").format(ref=other_ref))
+    if cn._taken(ws.data("piping"), x["ref"]) is not None:
+        raise OpError("taken", _("{ref} is already an end of a line").format(ref=x["ref"]))
+    d = x.get("direction") or "bidir"            # does the branch flow into the line (an outlet, a battery limit 'in') or out of it?
+    if d not in ("in", "out"):
+        into = not line_first
+    else:
+        into = (d == "out") if x["kind"] == "nozzle" else (d == "in")
+    seq = po.sequence(ln)
+    target = (p.get("before") or p.get("after") or "").strip()
+    if target:
+        k = _find(seq, target)
+        if k is None:
+            raise OpError("not_same_line", _("{other} is not on that line").format(other=target))
+        k = k if p.get("before") else k + 1
+    else:
+        k = len(seq) if into else 0
+    name = _line_name(ln, j)
+    host = next((str(e).split(":")[0] for e in (ln.get("to"), ln.get("from")) if cn.TAG_RE.match(str(e or "").split(":")[0])), None)
+    if host is None:
+        raise OpError("no_tee", _("{line} joins no object of the plant: no equipment to put the tee in").format(line=name))
+    hrow = ws.tag_row(host)
+    if hrow is None or hrow["typical_code"]:
+        raise OpError("instance_line", _("{line} ends on {tag}, an object of an instance of a typical: add the tee in the typical").format(line=name, tag=host))
+    near = [_key(e) for e in seq[max(k - 1, 0):k + 1]] if seq else []
+    where = (_("after {ref}").format(ref=_key(seq[k - 1])) if k > 0 else _("at its start")) if k < len(seq) or not seq else _("at its end")
+    branch = (_("{ref} → the tee").format(ref=x["ref"]) if into else _("the tee → {ref}").format(ref=x["ref"]))
+    changes = [_("a tee on {line}, {where}: the line is cut there, its in-line objects and taps stay on their side").format(line=name, where=where),
+               _("new line {branch}, with the service, class and design data of {line}").format(branch=branch, line=name)]
+    if near and len(near) > 1:
+        changes.append(_("between {a} and {b}").format(a=near[0], b=near[1]))
+    if preview:
+        return {"changes": changes}
+    fake = {"sid": hrow["sid"], "ref": name, "tag": host}
+    tee = cn.prepare_tee(db, ws.data("pfd"), ws.data("piping"), fake)
+    ws.save("pfd", _("tee {name}").format(name=tee["name"]))
+    ws.load("pfd")
+    tee_tag = cn.tee_tag(ws.db, tee)
+    if not tee_tag:
+        raise OpError("no_tag", _("the tee was written but the Load gave it no tag"))
+    piping = ws.data("piping")
+    j, ln = _line_by_name(ws, line_ref)
+    before, after = cn.split_with_tee(piping, j, k, tee_tag)
+    new = {"from": x["ref"], "to": f"{tee_tag}:N3"} if into else {"from": f"{tee_tag}:N3", "to": x["ref"]}
+    svc = (p.get("service") or "").strip() or ln.get("service") or x.get("service")
+    if svc:
+        new["service"] = svc
+    for key in cn.BRANCH_DATA:
+        if ln.get(key) not in (None, ""):
+            new[key] = ln[key]
+    cn._set_dn(ws.db, new, x)
+    piping["lines"].append(new)
+    ws.save("piping", _("branch {branch} on {line}").format(branch=branch, line=name))
+    ws.load("piping")
+    changes[0] = changes[0] + f" — {tee_tag}"
+    return {"changes": changes, "data": {"action": "tee", "tee": tee_tag, "line": _line_number(ws, len(ws.data("piping")["lines"]) - 1)}}
+
+
+def _key(e: dict) -> str:
+    from .manoeuvres import _key as k
+    return k(e)
+
+
+def _not_elsewhere(ws, tag: str, on: str, m: dict | None = None) -> None:
+    """0.16.18: an object mounted on something else is not moved without a word: refused, with the operation that moves it."""
+    from .manoeuvres import _mounted_on
+    was = _mounted_on(ws, tag, None)
+    if not was:
+        return
+    if m and m["kind"] == "nozzle" and ws.db.scalar("SELECT 1 FROM sub_equipment WHERE id = ? AND mounted_on_id = ? AND mounted_on_nozzle = ?",
+                                                    (m["item"]["sid"], m["host_sid"], m["nozzle"])):
+        return                                                 # the same place
+    raise OpError("mounted", _("{tag} is already mounted on {was}: mount_move (item, on) moves it to {on}").format(tag=tag, was=was, on=on))
+
+
+def _mount(ws, m: dict, preview: bool, after: str | None = None, tap_role: str | None = None):
+    if m["kind"] in ("typ_nozzle", "typ_tap"):          # 0.16.28 (plan 28/12 §0ter): inside a typical — typ_mount checks where it is
+        return _typ_mount(ws, m, preview, after, tap_role)
+    r0 = ws.tag_row(m["item"]["tag"])
+    if r0 is not None and r0["typical_code"]:
+        raise cn.typical_mount_refused({"ref": m["item"]["tag"], "typical": r0["typical_code"], "role": r0["role"]})
+    _not_elsewhere(ws, m["item"]["tag"], f"{m['host']}:{m['nozzle']}" if m["kind"] == "nozzle" else f"L{m['number']:04d}" + (f":{m['tap']}" if m["tap"] else ""), m)
     work_pfd, work_piping = (copy.deepcopy(ws.data("pfd")), copy.deepcopy(ws.data("piping"))) if preview else (ws.data("pfd"), ws.data("piping"))
-    r = cn.mount(ws.db, work_pfd, work_piping, m)
+    r = cn.mount(ws.db, work_pfd, work_piping, m, after, tap_role)
     if preview:
         return {"changes": [r["message"]]}
     if r.get("pfd_changed"):                       # 0.15.15: the components the mounted object was missing
@@ -449,18 +903,48 @@ def _mount(ws, m: dict, preview: bool):
     return {"changes": [r["message"]], "data": {"action": "mount", "item": m["item"]["tag"]}}
 
 
+def _typ_mount(ws, m: dict, preview: bool, after: str | None = None, tap_role: str | None = None):
+    """0.16.28: an object of a typical mounted inside the typical ('mounted_on' in the typical, or a tap of its line); the Load gives it to
+    every instance. Approvals as for a plain object: none more."""
+    work_pfd, work_piping = (copy.deepcopy(ws.data("pfd")), copy.deepcopy(ws.data("piping"))) if preview else (ws.data("pfd"), ws.data("piping"))
+    r = cn.mount(ws.db, work_pfd, work_piping, m, after, tap_role)
+    if preview:
+        return {"changes": [r["message"]]}
+    keys = ["pfd"] if r["model"] == "pfd" or r.get("pfd_changed") else []
+    if r["model"] == "piping":
+        keys.append("piping")
+    for k in keys:
+        ws.save(k, _("mount {tag}").format(tag=m["item"]["tag"]))
+    ws.load(*keys)
+    return {"changes": [r["message"]], "data": {"action": "mount", "item": m["item"]["tag"], "typical": m["item"]["typical"]}}
+
+
 @op("mount", "write", "Puts an object on a nozzle of an equipment or on a line (an instrument on its nozzle, a drain valve or a cap on a tap). "
                       "No line is made: the object sits on its host. Refused for an object in a line (already_in_line) or whose nozzles all "
-                      "carry lines (nozzles_on_lines).", group="build",
-    params={"item": {"type": "string", "description": "tag of the object to mount"},
-            "on": {"type": "string", "description": "HOST:nozzle | L0012 (a new tap on line 0012) | L0012:T1 (that open tap)"}},
+                      "carry lines (nozzles_on_lines); mounted elsewhere already: refused (mounted), mount_move moves it. "
+                      "An object of a typical (CODE.role) is mounted inside its typical, once for every instance: on CODE.host:N or on a tap of a "
+                      "line of the typical (CODE:L1, CODE:L1:T1).", group="build",
+    params={"item": {"type": "string", "description": "tag of the object to mount; in a typical CODE.role"},
+            "on": {"type": "string", "description": "HOST:nozzle | L0012 (a new tap on line 0012) | L0012:T1 (that open tap); in a typical CODE.host:N | CODE:L1 | CODE:L1:T1"},
+            "after": {"type": "string", "description": "a new tap: the element of the line it goes after (an in-line object, a tap by its name or by what it carries); default at the end"},
+            "tap_role": {"type": "string", "description": "on a tap: drain | vent | sample | flush — a valve where the line ends (the Check does not ask to put it in the line)"}},
     required=("item", "on"))
 def mount(ws, p, preview):
-    m = cn.parse_mount(ws.db, p["item"], p["on"])
+    from ..piping import TAP_END_ROLES
+    from . import typ_mount
+    tap_role = str(p.get("tap_role") or "").strip() or None
+    if tap_role and tap_role not in TAP_END_ROLES:           # 0.16.34 (issue #5)
+        raise OpError("bad_option", _("tap_role '{role}': {list}").format(role=tap_role, list=", ".join(TAP_END_ROLES)))
+    pfd = ws.data("pfd")
+    one = cn._mount_end(ws.db, pfd, p["item"])              # 0.16.18: an instrument: the refusals say what to write
+    if one is None and typ_mount.item_of(pfd, p["item"]):   # 0.16.28: a valve of a typical (not made to be mounted) on a tap of the typical
+        m = typ_mount.parse(ws.db, pfd, p["item"], p["on"])
+    else:
+        m = cn.mount_or_line(ws.db, pfd, p["item"], p["on"]) if one else cn.parse_mount(ws.db, p["item"], p["on"])
     if not m:
         raise OpError("not_a_mount", _("{item} on {on} is not a mount: the object is not made to be mounted there (use connect for a line)")
                       .format(item=p["item"], on=p["on"]))
-    return _mount(ws, m, preview)
+    return _mount(ws, m, preview, (p.get("after") or "").strip() or None, tap_role)
 
 
 # --------------------------------------------------------------------------------------------------- by role (0.14.9)
@@ -492,8 +976,10 @@ def connect_by_role(ws, p, preview):
     params={"item": {"type": "string", "description": "tag of the instrument"}, "host": {"type": "string", "description": "tag of the item that carries it"}},
     required=("item", "host"))
 def mount_by_role(ws, p, preview):
-    from . import by_role
+    from . import by_role, typ_mount
     item, host = p["item"].strip(), p["host"].strip()
+    if typ_mount.item_of(ws.data("pfd"), item):          # 0.16.28: inside a typical
+        return _typ_mount_by_role(ws, item, host, preview)
     try:
         cands, roles = by_role.mount_candidates(ws.db, item, host)
     except ValueError as e:
@@ -502,6 +988,7 @@ def mount_by_role(ws, p, preview):
         raise OpError("choose", _("more than one nozzle of {host} can carry {item}: {list} — choose (mount)").format(host=host, item=item, list=", ".join(cands)))
     changes = []
     if not cands:
+        _not_elsewhere(ws, item, host)                         # 0.16.18: before a nozzle is added for it
         from ..db import class_roles
         hrow = ws.tag_row(host)
         hcls = hrow["class_code"] if hrow is not None else ""
@@ -528,6 +1015,72 @@ def mount_by_role(ws, p, preview):
     res = _mount(ws, m, preview)
     res["changes"] = changes + list(res.get("changes", []))
     return res
+
+
+def _typ_mount_by_role(ws, item: str, host: str, preview: bool):
+    """0.16.28: mount_by_role inside a typical — CODE.role on CODE.host: the free nozzle of the host with the role the instrument needs;
+    none: a nozzle with that role is added to the host IN THE TYPICAL (every instance gets it) and the instrument is mounted on it."""
+    from ..db import class_roles
+    from . import by_role, typ_mount
+    pfd = ws.data("pfd")
+    it = typ_mount.item_of(pfd, item)
+    code, role = it["typical"], it["role"]
+    hcode, dot, hrole = host.partition(".")
+    if not dot or hcode != code or ":" in hrole:
+        raise OpError("not_a_mount", _("{item} belongs to the typical {code}: its host is another object of {code}, written {code}.role").format(item=item, code=code))
+    typ = typ_mount._typical(pfd, code)
+    hrec = typ_mount._rec(typ, hrole)
+    if hrec is None:
+        raise OpError("unknown_role", _("the typical {code} has no object {role}: its objects are {list}").format(
+            code=code, role=hrole, list=", ".join(str(s.get("role")) for s in typ.get("sub", []) or [] if isinstance(s, dict))))
+    roles = by_role.mount_roles(it["class"])
+    rec = typ_mount._rec(typ, role)
+    fn = str(((rec.get("attrs") or {}).get("switch_function") or [""])[0] if isinstance((rec.get("attrs") or {}).get("switch_function"), list)
+             else (rec.get("attrs") or {}).get("switch_function") or "").lower()
+    if "level_switch_high" in roles and fn:
+        first = "level_switch_high" if fn.startswith("high") else "level_switch_low" if fn.startswith("low") else ""
+        if first:
+            roles = (first,) + tuple(r for r in roles if r != first)
+    if not roles:
+        raise OpError("refused", _("{tag} ({cls}) is not mounted by role: put it on a line or choose the nozzle").format(tag=item, cls=it["class"]))
+    g = ConnectGuide(ws.db, pfd, ws.data("piping"))
+    free = [pl for pl in g.typ_mount_places(code, role) if pl["kind"] == "nozzle" and pl["host"] == host]
+    nrole = {n["nozzle"]: n["nrole"] for n in g._typ_nozzles(code) if n["role"] == hrole}
+    cands = sorted((pl["value"].split(":", 1)[1] for pl in free if nrole.get(pl["value"].split(":", 1)[1]) in roles),
+                   key=lambda n: (roles.index(nrole[n]), n))
+    if len(cands) > 1:
+        raise OpError("choose", _("more than one nozzle of {host} can carry {item}: {list} — choose (mount)").format(
+            host=host, item=item, list=", ".join(f"{host}:{n}" for n in cands)))
+    changes = []
+    work_pfd = copy.deepcopy(pfd) if preview else pfd
+    if not cands:
+        was, _own = typ_mount.mounted_where(pfd, ws.data("piping"), code, role)
+        if was:
+            raise OpError("mounted", _("{tag} is already mounted on {was}: mount_move (item, on) moves it to {on}").format(tag=item, was=was, on=host))
+        if str(hrec.get("same_as") or "").strip():
+            raise OpError("refused", _("{host} is the same as {code}.{master}: its nozzles are those of {code}.{master} — mount {item} by role on that one, or choose the nozzle")
+                          .format(host=host, code=code, master=hrec["same_as"], item=item))
+        of_host = class_roles(ws.db.ccat, str(hrec.get("class") or ""))
+        nzrole = next((r for r in roles if of_host is None or r in of_host), roles[0])
+        have = [n for n, r in nrole.items() if r == nzrole]
+        if have and not role_multiple(ws.db, str(hrec.get("class") or ""), nzrole):
+            raise OpError("duplicate", _("{host} already has its {role} ({name}), busy, and the catalog gives a {cls} only one: free it, or mount {item} "
+                                         "on another nozzle you choose (mount)").format(host=host, role=nzrole, name=", ".join(have), cls=hrec.get("class"), item=item))
+        whost = typ_mount._rec(typ_mount._typical(work_pfd, code), hrole)
+        comps = whost.setdefault("components", [])
+        used = [int(x[1]) for c in comps if isinstance(c, dict) and (x := re.fullmatch(r"N(\d+)", str(c.get("name") or "")))]
+        name = f"N{max(used, default=0) + 1}"
+        comps.append({"name": name, "kind": "nozzle", "role": nzrole, "direction": "bidir", "description": _("added for {item} (by role)").format(item=item)})
+        changes.append(_("{host}: nozzle {name} added ({role}) for {item}, in every instance — its data to detail").format(host=host, name=name, role=nzrole, item=item))
+        cands = [name]
+    m = {"item": it, "kind": "typ_nozzle", "typical": code, "host_role": hrole, "nozzle": cands[0]}
+    work_piping = copy.deepcopy(ws.data("piping")) if preview else ws.data("piping")
+    r = cn.mount(ws.db, work_pfd, work_piping, m)
+    if preview:
+        return {"changes": changes + [r["message"]]}
+    ws.save("pfd", _("mount {tag}").format(tag=item))
+    ws.load("pfd")
+    return {"changes": changes + [r["message"]], "data": {"action": "mount", "item": item, "typical": code}}
 
 
 # --------------------------------------------------------------------------------------------------- nozzles and battery limits (0.15.86)
@@ -650,6 +1203,94 @@ def battery_limit_add(ws, p, preview):
     ws.save("bfd", _("battery limit {code}").format(code=code))
     ws.load("bfd")
     return {"changes": changes, "data": {"code": code}}
+
+
+def _codes(value) -> list[str]:
+    vals = value if isinstance(value, list) else str(value or "").replace(",", " ").split()
+    return [str(v).strip() for v in vals if str(v).strip()]
+
+
+def _naming(node, code: str, where: str, out: list) -> None:
+    """0.16.62 (#33): every place of a model that names `code` — a value equal to it or starting with 'code:' (BL-HWS, PLC-01:AI001)."""
+    if isinstance(node, dict):
+        for k, v in node.items():
+            _naming(v, code, where, out)
+    elif isinstance(node, list):
+        for v in node:
+            _naming(v, code, where, out)
+    elif isinstance(node, str) and (node.strip() == code or node.strip().startswith(code + ":")):
+        out.append(where)
+
+
+@op("battery_limit_delete", "destructive", "0.16.62 (#33): removes battery limits (terminals of the BFD) that nothing uses any more, several in one "
+                                           "request. Refused while a BFD stream, a PFD stream, a line or a row of the control model still names one "
+                                           "of them (the answer lists what): disconnect and remove those first. Asked by an AI it waits for the "
+                                           "approval of a person; the model file keeps its history (undo of the session).", group="remove",
+    params={"codes": {"type": "array", "items": {"type": "string"}, "description": "the codes, e.g. [\"BL-TEST\", \"BL-OLD\"]"}},
+    required=("codes",))
+def battery_limit_delete(ws, p, preview):
+    codes = _codes(p["codes"])
+    if not codes:
+        raise OpError("empty", _("codes: name at least one battery limit"))
+    bfd = copy.deepcopy(ws.data("bfd")) if preview else ws.data("bfd")
+    terms = bfd.get("terminals", []) or []
+    known = [t.get("code") for t in terms if isinstance(t, dict)]
+    missing = [c for c in codes if c not in known]
+    if missing:
+        raise OpError("unknown_terminal", _("no battery limit {codes} in the BFD model (battery limits: {list})").format(
+            codes=", ".join(missing), list=", ".join(k for k in known if k) or "-"))
+    used = []
+    for code in codes:
+        refs: list[str] = []
+        for s in bfd.get("streams", []) or []:
+            _naming(s, code, _("BFD stream {number}").format(number=s.get("number")) if isinstance(s, dict) else "BFD", refs)
+        for s in ws.data("pfd").get("streams", []) or []:
+            _naming(s, code, _("PFD stream {number}").format(number=s.get("number")) if isinstance(s, dict) else "PFD", refs)
+        for ln in ws.data("piping").get("lines", []) or []:
+            _naming(ln, code, _("line {number}").format(number=ln.get("number")) if isinstance(ln, dict) else "piping", refs)
+        _naming(ws.data("ctrl"), code, _("control model"), refs)
+        refs = list(dict.fromkeys(refs))
+        if refs:
+            used.append(_("{code} is named by {where}").format(code=code, where=", ".join(refs[:8]) + (" …" if len(refs) > 8 else "")))
+    if used:
+        raise OpError("in_use", _("battery limit(s) still in use, nothing removed: {list} — disconnect the lines (line_disconnect, line_reconnect) "
+                                  "and remove the streams first").format(list="; ".join(used)))
+    changes = [_("battery limit {code} '{name}' removed").format(code=t.get("code"), name=t.get("name") or "")
+               for t in terms if isinstance(t, dict) and t.get("code") in codes]
+    if preview:
+        return {"changes": changes}
+    bfd["terminals"] = [t for t in terms if not (isinstance(t, dict) and t.get("code") in codes)]
+    ws.save("bfd", _("battery limit(s) {codes} removed").format(codes=", ".join(codes)))
+    ws.load("bfd")
+    return {"changes": changes, "data": {"codes": codes}}
+
+
+@op("bfd_stream_delete", "destructive", "0.16.62 (#33): removes streams of the BFD (between units and battery limits), several in one request "
+                                        "(delete covers the PFD streams). Its units and battery limits stay. Asked by an AI it waits for the approval "
+                                        "of a person; the model file keeps its history (undo of the session).", group="remove",
+    params={"numbers": {"type": "array", "items": {"type": "string"}, "description": "the numbers of the BFD streams, e.g. [\"001\", \"007\"]"}},
+    required=("numbers",))
+def bfd_stream_delete(ws, p, preview):
+    nums = _codes(p["numbers"])
+    if not nums:
+        raise OpError("empty", _("numbers: name at least one BFD stream"))
+    bfd = copy.deepcopy(ws.data("bfd")) if preview else ws.data("bfd")
+    streams = bfd.get("streams", []) or []
+    have = [str(s.get("number")) for s in streams if isinstance(s, dict)]
+    pick = {n: next((h for h in have if h == n or h.lstrip("0") == n.lstrip("0")), None) for n in nums}
+    missing = [n for n, h in pick.items() if h is None]
+    if missing:
+        raise OpError("unknown_stream", _("no BFD stream {numbers} (BFD streams: {list})").format(numbers=", ".join(missing), list=", ".join(have) or "-"))
+    gone = set(pick.values())
+    changes = [_("BFD stream {number} '{name}' ({frm} → {to}) removed").format(number=s.get("number"), name=s.get("name") or "",
+                                                                                frm=s.get("from") or "?", to=s.get("to") or "?")
+               for s in streams if isinstance(s, dict) and str(s.get("number")) in gone]
+    if preview:
+        return {"changes": changes}
+    bfd["streams"] = [s for s in streams if not (isinstance(s, dict) and str(s.get("number")) in gone)]
+    ws.save("bfd", _("BFD stream(s) {numbers} removed").format(numbers=", ".join(sorted(gone))))
+    ws.load("bfd")
+    return {"changes": changes, "data": {"numbers": sorted(gone)}}
 
 
 # --------------------------------------------------------------------------------------------------- ports of a typical (0.15.38)
@@ -1104,3 +1745,83 @@ def clean_orphans(ws, p, preview):
         ws.save(key, what)
     ws.load(*keys)
     return {"changes": changes, "data": {"orphans": len(found)}}
+
+
+@op("calc_set", "write", "0.16.51: the formula, the inputs and the output of a calculated variable (CALC), by tag or CODE.role of a typical — what "
+                         "its form writes. formula: 'OUTPUT = expression' as in a spreadsheet (+ - * / ^, parentheses, sqrt exp ln log10 min max "
+                         "abs if(cond; a; b)); inputs: [{alias, kind: signal | parameter, source (signal: the tag of the transmitter or of another "
+                         "CALC, in a typical role or role:signal or port:CODE), uom}]; output: {alias, uom}. The formula is checked before it is "
+                         "written (the output on the left, every name an input); the values of a parameter are rows of kind parameter "
+                         "(threshold_set). A field not given stays as it is.", group="build",
+    params={"tag": {"type": "string", "description": "the CALC: its tag, or CODE.role of a typical"},
+            "formula": {"type": "string", "description": "OUTPUT = expression"},
+            "inputs": {"type": "array", "items": {"type": "object"}, "description": "[{alias, kind, source, uom}] — all the inputs (replaces them)"},
+            "output": {"type": "object", "description": "{alias, uom}"}},
+    required=("tag",))
+def calc_set(ws, p, preview):
+    from ..calc_formula import ALIAS_RE, check
+    ref = str(p["tag"]).strip()
+    rec, parent, in_typ = _typ_or_tag(ws, ref)
+    if str(rec.get("class") or "") != "CALC":
+        raise OpError("wrong_class", _("{tag} is a {cls}, not a calculated variable (CALC)").format(tag=ref, cls=rec.get("class")))
+    if p.get("formula") is None and p.get("inputs") is None and p.get("output") is None:
+        raise OpError("missing_parameter", _("{op}: parameter(s) missing: {names}").format(op="calc_set", names="formula | inputs | output"))
+    where = f"{parent.get('code')}.{rec.get('role')}" if in_typ else ref
+    inputs = list(rec.get("inputs") or [])
+    if p.get("inputs") is not None:
+        if not isinstance(p["inputs"], list):
+            raise OpError("wrong_type", _("calc_set: parameter '{name}' must be array").format(name="inputs"))
+        inputs, seen = [], set()
+        for k, i in enumerate(p["inputs"], start=1):
+            if not isinstance(i, dict) or not str(i.get("alias") or "").strip():
+                raise OpError("bad_input", _("input {n}: an alias is needed").format(n=k))
+            alias = str(i["alias"]).strip()
+            if not ALIAS_RE.match(alias):
+                raise OpError("bad_input", _("input: alias '{alias}' — letters, digits and _, not starting with a digit").format(alias=alias))
+            if alias in seen:
+                raise OpError("bad_input", _("input: alias '{alias}' twice").format(alias=alias))
+            seen.add(alias)
+            kind = str(i.get("kind") or "signal").strip()
+            if kind not in ("signal", "parameter"):
+                raise OpError("bad_input", _("input {alias}: kind '{kind}' — signal or parameter").format(alias=alias, kind=kind))
+            row = {"alias": alias, "kind": kind}
+            if kind == "signal" and str(i.get("source") or "").strip():
+                row["source"] = str(i["source"]).strip()
+            if str(i.get("uom") or "").strip():
+                row["uom"] = str(i["uom"]).strip()
+            inputs.append(row)
+    output = dict(rec.get("output") or {})
+    if p.get("output") is not None:
+        if not isinstance(p["output"], dict):
+            raise OpError("wrong_type", _("calc_set: parameter '{name}' must be object").format(name="output"))
+        output = {k: str(p["output"].get(k) or "").strip() for k in ("alias", "uom") if str(p["output"].get(k) or "").strip()}
+        if output.get("alias") and not ALIAS_RE.match(output["alias"]):
+            raise OpError("bad_input", _("output: alias '{alias}' — letters, digits and _, not starting with a digit").format(alias=output["alias"]))
+    formula = str(rec.get("formula") or "").strip() if p.get("formula") is None else " ".join(str(p["formula"]).split())
+    warnings = []
+    if formula:
+        errors, warnings = check(formula, output.get("alias", ""), [i["alias"] for i in inputs])
+        if errors:
+            raise OpError("bad_formula", "; ".join(errors))
+    changes = []
+    if formula != str(rec.get("formula") or "").strip():
+        changes.append(_("{tag}: formula '{old}' → '{new}'").format(tag=where, old=rec.get("formula") or "—", new=formula or "—"))
+    if inputs != list(rec.get("inputs") or []):
+        changes.append(_("{tag}: inputs {list}").format(tag=where, list=", ".join(
+            f"{i['alias']} ({i['kind']}{(': ' + i['source']) if i.get('source') else ''}{(', ' + i['uom']) if i.get('uom') else ''})" for i in inputs) or "—"))
+    if output != dict(rec.get("output") or {}):
+        changes.append(_("{tag}: output {alias} {uom}").format(tag=where, alias=output.get("alias", "—"), uom=output.get("uom", "")).strip())
+    if not changes:
+        return {"changes": [_("nothing to change")], "warnings": warnings}
+    if in_typ:
+        warnings.append(_("{tag} is an object of the typical {code}: it is written in the typical and is the same in every instance").format(tag=ref, code=parent.get("code")))
+    if preview:
+        return {"changes": changes, "warnings": warnings}
+    for k, v in (("formula", formula), ("inputs", inputs), ("output", output)):
+        if v:
+            rec[k] = v
+        else:
+            rec.pop(k, None)
+    ws.save("pfd", _("formula of {tag}").format(tag=where))
+    ws.load("pfd")
+    return {"changes": changes, "warnings": warnings, "data": {"tag": ref, "formula": formula, "inputs": inputs, "output": output}}

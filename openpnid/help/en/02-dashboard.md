@@ -25,9 +25,9 @@ Daily routine: edit → **Check** → **Generate** what is red. Generate works f
 
 ## The header
 
-The blue bar at the top is on every page.
+The bar at the top is on every page. It is blue, or **the colour of the project**: when another project of the Projects page would look the same (a copy made with Save as, two projects open side by side), the newer one — a copy always — gets a colour of its own, for the bar, a light tint of the page and the icon of the browser tab, and keeps it. Change it in the tab Settings (*colour in the dashboard*: one of the palette, or *automatic*); a copy never takes the colour of its source. The colour is a help, never the only sign: name, code and folder stay in the bar.
 
-- **Which project**: in the middle of the bar, in large letters, the **name** of the project; under it, smaller, its **code** and its **folder** (the whole path in the tooltip). The folder is always there: it is what tells apart two projects with the same code and name — a [Save as](help:team-projects#save-as) that kept them. A copy also says **fork of** *name (folder)* of the project it was made from, a link to its dashboard when that project is in the [Projects page](help:dashboard#the-projects-page). A long name is cut with dots: the whole of it is in the tooltip. The **title of the browser tab** says the same — *name · folder — page — OpenPnID* — so two copies open side by side are two different tabs.
+- **Which project**: in the middle of the bar, in large letters, the **name** of the project; under it, smaller, its **code** and its **folder** (the whole path in the tooltip). The folder is always there: it is what tells apart two projects with the same code and name — a [Save as](help:team-projects#save-as) that kept them. A copy also says **fork of** *name (folder)* of the project it was made from, a link to its dashboard when that project is in the [Projects page](help:dashboard#the-projects-page). A long name is cut with dots: the whole of it is in the tooltip. The **title of the browser tab** says the same, the code first — *code · name · folder — page — OpenPnID* — so two copies open side by side are two different tabs.
 
 - **Fields filled by the program** — the `id` of an equipment, the `number` of a line, its number in the typical — are grey in the forms and cannot be edited or reached with Tab; empty (a new record), they say *assigned at Load*.
 - **Navigation**: Dashboard, Tree, Views, BFD model, PFD model, Balance, Control model, Piping, Connections, Sheets (what is drawn on each sheet of the P&ID: [P&ID](help:pid#sheets)), Team, Blueprints, DB schema, Help. There is no Drawings entry: drawings open from the tiles of the second row. After the navigation, **BFD · PFD · P&ID** open the drawings the project has, each **in its own tab of the browser**.
@@ -40,7 +40,7 @@ The blue bar at the top is on every page.
 
 When a model has been saved and not yet loaded, a **banner** appears under the header on every page:
 
-> Changed since the last load: pfd — Load in this order: BFD, PFD, balance, control, piping. [Load PFD]
+> 15P-DRY · Changed since the last load: pfd — Load in this order: BFD, PFD, balance, control, piping. [Load PFD]
 
 It lists the models by key (`bfd`, `pfd`, `bal`, `ctrl`, `piping`, `team`) with a **Load button for each**: you load from the page you are on and stay there; the result (the summary, the new tags, or the records with errors) appears in a box on top of the page, green when everything was loaded and red when some records were skipped. The full output is in the Last action box of the dashboard. Every form also has **Save and Load**: it saves the record and loads its model at once, then reopens the record — a new tagged item shows its tag right away.
 
@@ -93,6 +93,8 @@ The dot and the text under the name tell you what to do:
 | Red | *older than the models: regenerate* | The oldest output file is older than the newest model file it depends on. On the tile **Lists**: *n of m older than their models: …* — each button has its own dot; **Regenerate the red ones** makes only those |
 | Red | *the drawing does not match the database…: regenerate* | A drawing tile only: the drawing shows objects that no longer exist, or lacks some — whatever the dates say ([below](#generate-what-it-does-before-and-what-it-asks)) |
 | Green | *up to date* | The outputs are newer than the models |
+
+**Update all** (under the tiles, beside **Check**) does everything again in one go: the **Load** of every model in the order of the chain (BFD, PFD, balance, control, team, piping — those that have a file), then every **drawing** (BFD, PFD, P&ID, interlocks), every **list** and the **datasheets**, then the **Check**. It asks first to close the drawings in draw.io and the lists in LibreOffice, and runs in the background like the other buttons, with one summary at the end (*Update all: 20 of 20 steps done*, what failed). A Load that **fails** stops it — nothing is drawn from a model that did not load; a Load that skips records goes on, and the end says so. A drawing or a list that fails does not stop the others. The RFQ packages and *Export views* are not part of it (their own buttons). The same from the command line: `openpnid update-all`; an AI uses the operation `update_all`.
 
 **Open** opens the first drawing of that kind (the viewer has a tab for each other drawing of the same kind, and a breadcrumb back to the Dashboard); with no drawing yet it opens the list of drawings. The Lists and Gantt tiles have no Open button; the files are in `04_lists` and `00_management/gantt`. The tile Lists also shows the buttons **BOM**, **Quote** and **Spares** of OpenPnID Corporate: grey, with a link
 **Corporate** to what it is, when the package is not installed; with it, they open its pages (see [Parts](help:parts)).
@@ -294,6 +296,11 @@ Check in *Alerts*, and in the section *Corrections* of the tab Status. Nothing i
    the result of the Loads and what is still left. An AI does the same with the operations `fixes` and `fix`, and takes it back
    with its session.
 
+A finding of the Check finds its **Fix…** by its stable code (the `code` of the operation `check`) and by the tags and names it
+names — not by its words, which change when the program speaks another language. The operation `check` gives each finding the
+ids of the corrections that answer it (`fixes`), so an AI goes from the finding to `fix` without guessing. The messages of a
+Load and of the tab Status have no code: their **Fix…** follows the words.
+
 | Message | What Fix… does |
 |---|---|
 | a port written in small letters (`Vent`) | the code in capitals (`VENT`); the lines of the typical, the lines of the plant at its instances and the connections that name it follow |
@@ -322,7 +329,7 @@ Every setting of the project in one form: **Save** at the bottom writes what cha
 | P&ID drawing | the size of the symbols (a factor per kind: equipment, in-line, instruments, fittings), their colours, size and colour of the texts, with a preview and *standard values* ([The look of the P&ID](help:pid#the-look-of-the-p-id)) | `project.json` › `drawings` › `pid` |
 | Lines | master case, speaking name, P&ID label ([Piping](help:piping)): saved into the piping model, which is loaded at once | piping model |
 | Program | when the Check runs (on request, or also after every Load: its findings on the forms of the objects), automatic snapshot before every Load, an extra folder of pipe classes, extra blueprint libraries (one per line) | `project.json` › `toolchain` |
-| This computer | the path of draw.io desktop, when it is not found by itself; the box says what is used now; **updates**: *ask at every start* (the default: *Check for updates? Yes / No* on the first page after every start), *check at start without asking*, *never check* — and the button **Check for updates**, whatever the choice ([Update](help:installation#update)) | the user folder (`config.json`), not the project: the project folder travels between computers |
+| This computer | the path of draw.io desktop, when it is not found by itself; the box says what is used now; **export of the drawings**: *on*, or *off* to never start draw.io (drawings written without SVG and PDF); **updates**: *ask at every start* (the default: *Check for updates? Yes / No* on the first page after every start), *check at start without asking*, *never check* — and the button **Check for updates**, whatever the choice ([Update](help:installation#update)) | the user folder (`config.json`), not the project: the project folder travels between computers |
 | Units of measure | the table of the units (below): add, change, remove, back to the standard one | `project.json` › `units` (absent: the standard table of the program) |
 | Plugins | the plugins installed on this computer: version, rights (the internet and other programs in red), state, the reason when one cannot be used; **Activate…** shows the rights and asks, **Switch off** stops it ([Plugins](help:plugins)) | the user folder (`config.json` › `plugins`) |
 
@@ -345,7 +352,7 @@ One dashboard server can show several projects. The **☰** icon (or the address
 
 | Part | What you do |
 |---|---|
-| **Known projects** | A table of the projects the toolchain has seen: code, name, folder, schema, last opened. **open** goes to its dashboard; **forget** removes it from the list after a confirmation ("the folder is not touched"). A project whose folder has gone shows "folder missing" |
+| **Known projects** | A table of the projects the toolchain has seen: the dot of its colour, code, name, folder, schema, last opened. **open** goes to its dashboard; **forget** removes it from the list after a confirmation ("the folder is not touched"). A project whose folder has gone shows "folder missing" |
 | **Open a folder** | Type the path of a folder that contains `project.json`, or any folder inside it, and press **Open** |
 | **New project** | Fill *folder*, *code* (for example `15P-DRY`), *name*, *client*, *document language* (default `en`) and press **Create**. The standard 15P folder tree, `project.json` and an empty database are created. Files that already exist are never overwritten |
 | **Current user** | A reminder of where the user name comes from |

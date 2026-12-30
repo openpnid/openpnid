@@ -152,7 +152,23 @@ def evaluate(tree, values: dict) -> float:
         return -evaluate(tree[1], values)
     if kind == "bin":
         a, b = evaluate(tree[2], values), evaluate(tree[3], values)
-        return {"+": a + b, "-": a - b, "*": a * b, "/": a / b if b else math.nan, "^": a ** b if a >= 0 or float(b).is_integer() else math.nan}[tree[1]]
+        op = tree[1]                                 # 0.16.31 (issue #21): only this operator (all five computed, P/1000 did P ** 1000)
+        if op == "+":
+            return a + b
+        if op == "-":
+            return a - b
+        if op == "*":
+            return a * b
+        if op == "/":
+            return a / b if b else math.nan
+        if op == "^":
+            if a < 0 and not float(b).is_integer():
+                return math.nan
+            try:
+                return a ** b
+            except OverflowError:                    # too large: not a number, like a division by zero
+                return math.nan
+        raise ValueError(op)
     if kind == "cmp":
         a, b = evaluate(tree[2], values), evaluate(tree[3], values)
         return float({"<": a < b, "<=": a <= b, ">": a > b, ">=": a >= b, "=": a == b, "<>": a != b}[tree[1]])

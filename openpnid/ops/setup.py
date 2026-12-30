@@ -127,10 +127,51 @@ def states_add(ws, p, preview):
     return _coded(ws, p, "states", "ctrl", "states", _("plant state"), preview)
 
 
+@op("states_delete", "destructive", "0.16.20: takes plant states out of the control model with what names them — their setpoints, alarms and thresholds, "
+                                    "their place in the states of the equipment, the next state of the thresholds that lead to them — and "
+                                    "loads it. The preview lists every row. Refused while the logic of an interlock reads the state "
+                                    "(state:CODE). Asked by an AI it waits for the approval of a person. It can be restored.", group="control",
+    params={"states": {"type": "array", "description": "the codes of the states, e.g. ['CIP']", "items": {"type": "string"}}}, required=("states",))
+def states_delete(ws, p, preview):
+    import copy
+    import time
+    from .removal import Trash, remove_state
+    ctrl = copy.deepcopy(ws.data("ctrl")) if preview else ws.data("ctrl")
+    have = [str(s.get("code")) for s in ctrl.get("states") or [] if isinstance(s, dict)]
+    codes = [str(c or "").strip() for c in p["states"]]
+    if not codes:
+        raise OpError("missing_parameter", _("states: which ones? The plant has {list}").format(list=", ".join(have) or "-"))
+    codes = list(dict.fromkeys(c if c in have else c.upper() for c in codes))
+    unknown = [c for c in codes if c not in have]
+    if unknown:
+        raise OpError("unknown_state", _("'{code}' is not a plant state of the control model — states: {list}").format(code=", ".join(unknown), list=", ".join(have) or "-"))
+    changes, gone = [], []
+    try:
+        for c in codes:
+            rec, undo, said = remove_state(ctrl, c)
+            gone.append((c, rec, undo))
+            changes += said
+    except ValueError as e:
+        raise OpError("refused", str(e)) from None
+    if preview:
+        return {"changes": changes}
+    trash = Trash(ws.data("pfd"), ws.data("piping"), ctrl, ws.data("bal"))
+    for c, rec, undo in gone:
+        trash.put(_("plant state {code}").format(code=c), "states", {}, rec, undo, time.strftime("%Y-%m-%d %H:%M"), ws.actor.label)
+    note = _("delete the plant state(s) {list}").format(list=", ".join(codes))
+    ws.save("pfd", note)                                       # the trash is in the PFD model file
+    ws.save("ctrl", note)
+    ws.load("pfd", "ctrl")
+    return {"changes": changes, "data": {"deleted": codes}}
+
+
 @op("piping_setup", "write", "Copies pipe classes from the library into the project and adds the project's own line services (code, title, the "
-                             "style group of line_styles.json), then loads the piping model. A class already in the project is left as it is.",
+                             "style group of line_styles.json), names the master case of the lines, then loads the piping model. A class already in "
+                             "the project is left as it is.",
     group="build", params={"pipe_classes": {"type": "array", "description": "codes of library classes, e.g. ['A1', 'B1']", "items": {"type": "string"}},
-                           "services": {"type": "array", "description": "[{code: 'SYR', title, group: 'process'}]", "items": {"type": "object"}}})
+                           "services": {"type": "array", "description": "[{code: 'SYR', title, group: 'process'}]", "items": {"type": "object"}},
+                           "master_case": {"type": "string", "description": "0.16.19: the operating case the line list and the sizing refer to, one of the "
+                                                                            "balance (cases_add), e.g. DES"}})
 def piping_setup(ws, p, preview):
     from .. import piping
     data = ws.data("piping")
@@ -146,6 +187,16 @@ def piping_setup(ws, p, preview):
         data.setdefault("pipe_classes", []).append({k: v for k, v in lib[code].items() if k not in ("status", "origin")})
         have.add(code)
         changes.append(_("pipe class {code}").format(code=code))
+    master = str(p.get("master_case") or "").strip()                    # 0.16.19: without it the line list has no process values
+    if master:
+        cases = [r["code"] for r in ws.db.rows("SELECT code FROM operating_case ORDER BY sort, code")]
+        hit = master if master in cases else next((c for c in cases if c.upper() == master.upper()), None)
+        if hit is None:
+            raise OpError("refused", _("'{case}' is not an operating case of the balance — cases: {list} (cases_add adds one)").format(case=master, list=", ".join(cases) or "-"))
+        old = str(data.get("master_case") or "").strip()
+        if old != hit:
+            data["master_case"] = hit
+            changes.append(_("master case of the lines {case} (it was {old})").format(case=hit, old=old) if old else _("master case of the lines {case}").format(case=hit))
     groups = {g["id"] for g in piping.styles()["groups"]}
     for s in _rows(p, "services"):
         code, title, group = str(s.get("code") or "").strip().upper(), str(s.get("title") or "").strip(), str(s.get("group") or "").strip()
@@ -160,7 +211,7 @@ def piping_setup(ws, p, preview):
     if preview:
         return {"changes": changes}
     data.setdefault("level", "PIPING")
-    ws.save("piping", _("pipe classes and services"))
+    ws.save("piping", _("pipe classes, services and master case") if master else _("pipe classes and services"))
     ws.load("piping")
     return {"changes": changes}
 

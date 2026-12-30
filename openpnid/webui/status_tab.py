@@ -109,7 +109,7 @@ def review_section(rep: dict, fixes, rv: str = "open") -> str:
         state = f.get("state", "open")
         grey = " style='color:#888'" if state == "decided" else ""
         origin = origin_label(f.get("origin", "standard")) + (" · " + _("draft") if f.get("draft") else "")
-        cell = E(f["message"]) + " " + fxp.buttons_for(fixes, f["tag"] + " " + f["message"])
+        cell = E(f["message"]) + " " + fxp.buttons_for(fixes, f["tag"] + " " + f["message"], "")
         dec = f.get("decision")
         if dec:
             said = _("accepted") if dec.get("what") == "accepted" else _("confirmed")

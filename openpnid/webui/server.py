@@ -311,14 +311,15 @@ def project_identity(root: Path, row: dict, config: dict) -> dict:
         key = next((k for k, info in prj.registry().items() if info.get("path") == str(spath)
                     and (spath / prj.PROJECT_FILE).exists()), None)
         fork = (sname, spath.name, spath.as_posix(), key)
-    rows = [f"<div class='pname' title='{E(name)}'>{E(name)}</div>",
+    rows = [f"<div class='pname' title='{E(name)}'>" + (f"<b class='pcode'>{E(code)}</b> · " if code else "") + f"{E(name)}</div>",
             f"<div class='pwhere' title='{E(where_tip)}'>{where}</div>"]
     if fork:
         text = _("fork of {name} ({folder})").format(name=fork[0], folder=fork[1])
         tip = _("this project is a copy (save as…) of {name} in {path}").format(name=fork[0], path=fork[2])
         inner = f"<a href='/p/{quote(fork[3])}/' title='{E(tip)}'>{E(text)}</a>" if fork[3] else f"<span title='{E(tip)}'>{E(text)}</span>"
         rows.append(f"<div class='pfork'>{inner}</div>")
-    return {"html": f"<span class='ptitle'>{''.join(rows)}</span>", "tab": f"{name} · {folder}", "fork": fork}
+    tab = f"{code} · {name} · {folder}" if code else f"{name} · {folder}"      # 0.16.62 (#47): the code first, a fork is told apart at once
+    return {"html": f"<span class='ptitle'>{''.join(rows)}</span>", "tab": tab, "fork": fork}
 
 
 def tab_name(code: str, rel: str | None = None) -> str:
@@ -413,6 +414,8 @@ class App:
         self.project_code = json.loads((self.root / "project.json").read_text(encoding="utf-8")).get("project", {}).get("code", self.root.name)
         self.code = prj.registry_key(self.root, self.project_code)      # 0.11.12: '/p/<key>/' — the code, or code~folder for a second copy
         prj.mark_open(self.root, prj.current_user())   # 0.12.4: 'open on <computer>' for the other computer of a synchronised folder
+        from . import project_colour
+        project_colour.ensure(self.root)              # 0.16.63 (issue #32): a colour of its own when another project looks the same
         self.notice = self.prepare_db()           # 0.12.5: (message, ok, full output) for the first page, or None
 
     def prepare_db(self):
@@ -575,11 +578,14 @@ class App:
     def page(self, title: str, body: str, db: ProjectDB, user: str | None = None) -> str:
         user = getattr(_req, "user", "") if user is None else user
         p = db.rows("SELECT * FROM project")[0]
+        from .. import connect_ai                               # 0.16.60 (LISTA 86): the server of an AI (--follow) works on this project
+        connect_ai.set_current(self.root, p["code"] or "", p["name"] or "")
         ver = db.scalar("SELECT value FROM meta WHERE key = 'schema_version'")
         nav = " ".join(f'<a href="{h}">{t}</a>' for h, t in
                        [("/", _("Dashboard")), ("/tree", _("Tree")), ("/views", _("Views")), ("/model/bfd", _("BFD model")),
                         ("/model/pfd", _("PFD model")), ("/balance", _("Balance")), ("/model/ctrl", _("Control model")),
-                        ("/model/piping", _("Piping")), ("/connections", _("Connections")), ("/sheets", _("Sheets")), ("/model/team", _("Team")), ("/blueprints", _("Blueprints")), ("/parts", _("Parts")), ("/schema", _("DB schema")), ("/help", _("Help"))])
+                        ("/model/piping", _("Piping")), ("/connections", _("Connections")), ("/sheets", _("Sheets")), ("/model/team", _("Team")), ("/blueprints", _("Blueprints")), ("/parts", _("Parts")), ("/schema", _("DB schema")), ("/help", _("Help")),
+                        (f"/report?from={quote(getattr(_req, 'path', '/') or '/')}", _("Report a problem"))])
         from . import updates_page                              # 0.15.127 (point 83): the question at every start, a new version
         banner = updates_page.banner(f"/p/{self.code}{getattr(_req, 'path', '/')}")
         if self.state.flash:                                    # 0.11.2; 0.11.6: (text, ok) — red when a Load stopped or skipped records
@@ -595,6 +601,7 @@ class App:
             banner += ("<div class='banner' style='background:#fff6e0;border-color:#a33e03'>"
                        + E(_("{n} request(s) of an AI are waiting for your approval.").format(n=len(waiting)))
                        + f" <a class='btn' href='/requests'>{E(_('Requests'))}</a></div>")
+        banner += self.waiting_elsewhere()                     # 0.16.62 (#47): another project open on this server has some
         disk = version_on_disk()                                # 0.13.17: the program was updated, this process is still the old one
         if disk and disk != RUNNING_VERSION:
             banner += ("<div class='banner' style='background:#fdecea;border-color:#c0392b'><b>"
@@ -617,7 +624,7 @@ class App:
             btns = " ".join(f"<form class='inline' method='post' action='/run/load_{k}'><input type='hidden' name='back' value='{here}'>"
                             f"<button class='btn'>{E(_('Load {model}').format(model=k.upper() if k in ('bfd', 'pfd') else k))}</button></form>"
                             for k in dirty)
-            banner += ('<div class="banner">' + _("Changed since the last load: <b>{models}</b> — Load in this order: BFD, PFD, balance, control, piping.").format(models=", ".join(dirty))
+            banner += (f'<div class="banner"><b class="pcode">{E(p["code"] or self.code)}</b> · ' + _("Changed since the last load: <b>{models}</b> — Load in this order: BFD, PFD, balance, control, piping.").format(models=", ".join(dirty))
                        + f" {btns}</div>")
         # every model form carries the fingerprint of its file: a save is refused when the file changed meanwhile (0.10)
         fps = {k: mf.fingerprint() for k, mf in models.files.items()}
@@ -653,13 +660,34 @@ class App:
         from . import file_menu                                 # 0.15.131 (IDEA 75): the menu File
         ident = project_identity(self.root, dict(p), db.config)          # 0.15.108: which project this is — name, code, folder, fork of
         center = drawing_targets(ident["html"], p["code"], on_drawing)
-        return (f"<!doctype html><html><head><meta charset='utf-8'><title>{E(ident['tab'])} — {E(title)} — OpenPnID</title>"
-                f"<style>{CSS}</style>{self.dt_texts()}<script src='/static/tables.js'></script><script src='/static/chooser.js'></script><script src='/static/suggest.js'></script><script src='/static/dirty.js'></script><style>{chooser.CSS}</style>{tables.JS}{balance_mod.JS}{ZOOM_JS}</head><body data-path='{E(getattr(_req, 'path', '/'))}'>{name_js}<header class='p15h'><span class='menu'>{file_menu.menu(self.code)} {nav}{dwgs}</span>{center}"
+        from . import project_colour                            # 0.16.63 (issue #32): the colour of the project
+        colour = project_colour.of_config(db.config)
+        return (f"<!doctype html><html><head><meta charset='utf-8'><title>{E(ident['tab'])} — {E(title)} — OpenPnID</title>{project_colour.favicon(colour)}"
+                f"<style>{CSS}</style>{project_colour.style(colour)}{self.dt_texts()}<script src='/static/tables.js'></script><script src='/static/chooser.js'></script><script src='/static/suggest.js'></script><script src='/static/dirty.js'></script><style>{chooser.CSS}</style>{tables.JS}{balance_mod.JS}{ZOOM_JS}</head><body data-path='{E(getattr(_req, 'path', '/'))}'>{name_js}<header class='p15h'><span class='menu'>{file_menu.menu(self.code)} {nav}{dwgs}</span>{center}"
                 f"<span class='proj'><a class='helpq' href='{helpmod.help_url(getattr(_req, 'path', '/'))}' title='{E(_('help for this page'))}'>?</a> "
                 f"<a href='/projects' title='{E(_('projects'))}'>&#9776;</a> "
                 f"<a href='/save-as' title='{E(_('a copy of this project in a new folder'))}'>{_('save as…')}</a> · "
                 f"{_('schema {version}').format(version=E(ver or ''))} · {who}</span></header>"
                 f"<main>{banner}<h1>{E(title)}</h1>{body}</main>{assistant_strip.strip(self.root)}</body></html>")
+
+    def waiting_elsewhere(self) -> str:
+        """0.16.62 (#47): one line for each other project open on this dashboard server with proposals or requests of an AI waiting — the
+        user who accepted the proposals of one project believed that those of the other were done too."""
+        from ..ops import requests as ai_rq
+        out = []
+        for code, app in sorted((getattr(Handler, "apps", None) or {}).items()):
+            if app is self or Path(app.root) == Path(self.root):
+                continue
+            try:
+                n = len(ai_rq.pending(app.root))
+            except Exception:          # noqa: BLE001 — a project that does not read is not counted
+                n = 0
+            if n:
+                out.append("<div class='banner' style='background:#fff6e0;border-color:#a33e03'>"
+                           + E(_("{n} proposal(s) or request(s) of an AI are waiting in another project: {code} ({folder})").format(
+                               n=n, code=code, folder=Path(app.root).name))
+                           + f" <a class='btn sec' href='/p/{quote(code)}/requests'>{E(_('Requests of {code}').format(code=code))}</a></div>")
+        return "".join(out)
 
     def drawing_shortcuts(self, db: ProjectDB, code: str) -> str:
         """0.15.81 (point 66): BFD · PFD · P&ID in the header of every page — the first drawing of each kind the project has, each in its
@@ -823,7 +851,7 @@ class App:
         outside = wfl.out_of_goal(self.root, db.config)                # 0.14.7: tiles outside the goal of the project, faded
         return (tabs("project") + nxt + f"<h2>{_('1 · The chain of model files (click a tile to edit it)')}</h2>{cards.tiles(db, self.dirty(db, models), models.files, out_of_goal=outside)}"
                 f"<h2>{_('2 · What the toolchain produces (a red dot: regenerate — Generate loads the changed models first)')}</h2>{cards.results(db, models.files, mismatch, out_of_goal=outside)}"
-                f"<p>{produce} <a class='btn sec' href='/blueprints'>{E(_('Blueprints'))}</a> <a class='btn sec' href='/import'>{E(_('Import items'))}</a></p>{out}"
+                f"<p>{produce} {Handler.update_all_button()} <a class='btn sec' href='/blueprints'>{E(_('Blueprints'))}</a> <a class='btn sec' href='/import'>{E(_('Import items'))}</a> <a class='btn sec' href='/connect-ai'>{E(_('Connect your AI'))}</a></p>{out}"
                 f"<h2>{_('3 · State of the project (click a number to see the table)')}</h2>{cards.kpis(db)}"
                 f"{self.history(db)}"
                 f"<details><summary><b>{_('How it works')}</b></summary>{wf}</details>")
@@ -832,20 +860,30 @@ class App:
         """0.14.0: what an AI asked through the operations and a person approves or rejects (ops/requests.py)."""
         import json as _json
         from ..ops import requests as ai_rq
-        rows = list(reversed(ai_rq.all_requests(self.root)))
+        allr = ai_rq.all_requests(self.root)                  # 0.16.36 (point 90): those waiting first, the oldest on top; then the rest, newest first
+        waiting = [r for r in allr if r.get("status") == "pending"]
+        rest = list(reversed([r for r in allr if r.get("status") != "pending"]))
+        rows = waiting + rest
         out = "<p class='help'>" + E(_("An AI that works on this project through the operations (openpnid mcp, openpnid do) cannot remove anything by "
                                       "itself: what it asks to delete or undo waits here. Approve carries it out, in the AI's name and yours; "
                                       "Reject closes it. Nothing changes until you choose.")) + "</p>"
+        out = (f"<p class='rq-project'>" + _("Project <b>{code}</b> · {folder} — what you approve here changes this project only.")   # 0.16.62 (#47)
+               .format(code=E(self.code), folder=E(Path(self.root).name)) + "</p>") + out
         if not rows:
             return out + "<p>" + E(_("No requests.")) + "</p>"
         from ..ops import assistant as asst
+        from .assistant_strip import batch_bar, select_box
         dismiss = (f"<button class='btn sec' title='{E(_('it is closed as rejected: nothing is changed'))}'>{E(_('Dismiss'))}</button>")
-        for r in rows:
+        out += batch_bar("rq-batch", "/requests/batch", len(waiting) + sum(1 for r in rest if r.get("status") == "failed"))   # 0.16.36 (point 90bis)
+        for k, r in enumerate(rows):
+            if k == len(waiting) and rest:
+                out += f"<h2>{E(_('Failed and closed'))}</h2>"
             head = _("Request {n} — {actor}, {when}: {op}").format(n=r["id"], actor=r.get("actor", "?"), when=str(r.get("asked", "")).replace("T", " "), op=r["op"])
             v = asst.view(self.root, r) if r.get("status") == "pending" else {}
             grey = r.get("status") == "failed" or bool(v.get("error"))       # 0.15.99: it cannot be carried out (any more)
             out += (f"<div class='req-failed' style='color:#6b7780' data-failed='1'>" if grey else "<div>")
-            out += f"<h3>{E(head)}</h3><p><code>{E(_json.dumps(r.get('params', {}), ensure_ascii=False))}</code></p>"
+            box = select_box(int(r["id"]), "rq-batch") if r.get("status") in ("pending", "failed") else ""
+            out += f"<h3>{box}{E(head)}</h3><p><code>{E(_json.dumps(r.get('params', {}), ensure_ascii=False))}</code></p>"
             if v.get("changed"):
                 out += "<p class='k'>" + E(_("The project changed since it was asked: these are the changes it makes now.")) + "</p>"
             out += "<ul>" + "".join(f"<li>{E(line)}</li>" for line in (v.get("summary") or r.get("summary", []))) + "</ul>"
@@ -933,7 +971,7 @@ class App:
         out.append("</ul>")
         note = _("From the database view <code>v_tree</code> ({n} rows); behaviour and control data from <code>v_behaviour</code>, "
                  "<code>v_setpoint</code>, <code>v_alarm</code>, <code>v_threshold</code>, <code>v_loop</code>. Edits: PFD / Control model.").format(n=len(rows))
-        return (f"<p class='k'>{note} <a class='btn sec' href='/tree.csv'>{E(_('Download CSV'))}</a> "
+        return (f"<p class='k'>{note} <a class='btn sec' href='/tree.csv'>{E(_('Download CSV'))}</a> <a class='btn sec' href='/scope'>{E(_('New or existing…'))}</a> "
                 f"<span class='help'>{E(_('one row per node of the tree, with behaviour and control data'))}</span></p>"
                 f"<div class='twocol'><div>{''.join(out)}</div><div class='tpanel' id='tpanel'><p class='none'>{E(_('Click a tag or an equipment: its card opens here.'))}</p></div></div>{cards.JS}")
 
@@ -962,6 +1000,87 @@ class App:
                         r["role"] if r["depth"] >= 4 else "", b["behaviour"] if b else "", r["component"] or "", r["component_kind"] or "",
                         c.get("setpoints", ""), c.get("alarms", ""), c.get("thresholds", ""), c.get("loops", ""), r["path"]])
         return ("\ufeff" + buf.getvalue()).encode("utf-8")
+
+    def connect_ai_page(self, db: ProjectDB) -> str:
+        """0.16.60 (LISTA 86): Connect your AI — the entry for Claude Desktop (the other servers stay, a copy of the file first), the
+        command for Claude Code, the text for the others; when an AI last called."""
+        from .. import connect_ai as ca
+        try:
+            p = ca.plan()
+            err = ""
+        except ValueError as e:
+            p, err = None, str(e.args[0])
+        entry = json.dumps({"mcpServers": {ca.SERVER_NAME: ca.server_entry()}}, indent=2, ensure_ascii=False)
+        last = ca.last_ai_call(self.root)
+        out = [f"<p>{E(_('Your AI works on the project through the OpenPnID server: its changes wait for your Accept in the strip at the bottom (when the switch is on), a session takes them back in one go, and it can never delete without you. The server follows the project open in this dashboard: open a project, then talk to your AI.'))}</p>",
+               f"<h2>{E(_('Claude Desktop'))}</h2>"]
+        if err:
+            out.append(f"<p class='warn'>{E(err)}</p>")
+        else:
+            state = (_("OpenPnID is already there, as it should be.") if p["same"] else
+                     _("OpenPnID is there with another entry: it will be replaced.") if p["before"] else
+                     _("OpenPnID is not there yet.") if p["exists"] else _("The file is not there yet (Claude Desktop not installed, or never opened): it will be created."))
+            kept = (" " + _("The other servers stay: {names}.").format(names=", ".join(p["others"]))) if p["others"] else ""
+            out.append(f"<p>{E(_('File: {file}').format(file=p['path']))}<br>{E(state + kept)}</p>"
+                       f"<pre style='max-width:760px;white-space:pre-wrap'>{E(entry)}</pre>")
+            if not p["same"]:
+                out.append(f"<form method='post' action='/connect-ai/write'><button class='btn'>{E(_('Write it in Claude Desktop'))}</button> "
+                           f"<span class='k'>{E(_('a copy of the file as it is now is kept beside it (.bak-date)'))}</span></form>")
+            out.append(f"<p class='k'>{E(_('Then quit Claude Desktop completely and start it again: OpenPnID appears among its tools.'))}</p>")
+        out.append(f"<h2>{E(_('Claude Code and the other assistants'))}</h2><p>{E(_('Claude Code, in a terminal:'))}</p>"
+                   f"<pre style='max-width:760px;white-space:pre-wrap'>{E(ca.claude_code_command())}</pre>"
+                   f"<p>{E(_('Another assistant that speaks MCP: the entry above, in its own file of servers. Give it also the guide: openpnid ai-guide.'))}</p>")
+        works = (_("Last call of an AI on this project: {when}").format(when=last) if last
+                 else _("No AI has called the server on this project on this computer yet. Ask your AI: 'status of the project'."))
+        out.append(f"<h2>{E(_('Does it work?'))}</h2><p>{E(works)}</p>")
+        return "".join(out)
+
+    def report_page(self, db: ProjectDB, frm: str = "", obj: str = "") -> str:
+        """0.16.59 (LISTA 92): Report a problem — what happens, what was expected, and what the program adds, visible before sending."""
+        from .. import issue_report as ir
+        last = self.state.last[0] if self.state.last else ""
+        ctx = ir.context(self.root, frm, obj, last)
+        names = {"version": _("version"), "python": "Python", "system": _("system"), "page": _("page"), "object": _("object"),
+                 "last_command": _("last command"), "last_check": _("last Check")}
+        data = "".join(f"<tr><td>{E(names[k])}</td><td>{E(str(v))}</td></tr>" for k, v in ctx.items() if v)
+        areas = "".join(f"<option>{E(a)}</option>" for a in ir.AREAS)
+        return (f"<p>{E(_('Something does not work as it should — a wrong result, a refusal, a message that does not say what to do? Write it here: it becomes a row of ISSUES.md of this project. Then you choose whether to send it to the developers.'))}</p>"
+                f"<form method='post' action='/report'><input type='hidden' name='from' value='{E(frm)}'><input type='hidden' name='obj' value='{E(obj)}'>"
+                f"<p><b>{E(_('What happens'))}</b><br><textarea name='text' rows='4' style='width:100%;max-width:720px' required></textarea></p>"
+                f"<p><b>{E(_('What you expected'))}</b><br><textarea name='expected' rows='2' style='width:100%;max-width:720px'></textarea></p>"
+                f"<p><b>{E(_('Area'))}</b> <select name='area'>{areas}</select></p>"
+                f"<p><b>{E(_('Added by the program'))}</b></p><table>{data}</table>"
+                f"<p class='k'>{E(_('Nothing is sent now. GitHub gets no project code, project name or tag unless you tick it on the next page.'))}</p>"
+                f"<p><button class='btn'>{E(_('Write it in ISSUES.md'))}</button></p></form>")
+
+    def scope_page(self, db: ProjectDB, show: str = "") -> str:
+        """0.16.57 (issue #31): new or existing — every equipment, tagged item and line with its scope, a box each, a filter (all / new /
+        existing) and the buttons Mark existing / Mark new (operation scope_set, with the rights of the person)."""
+        try:
+            rows = db.rows("SELECT * FROM v_scope ORDER BY kind = 'line', unit_full, kind DESC, ref")
+        except Exception:                          # noqa: BLE001 — a database of before 0.16.55: the next start upgrades it
+            return f"<p>{E(_('Restart the dashboard: the database is upgraded at the start.'))}</p>"
+        if show in ("new", "existing"):
+            rows = [r for r in rows if r["scope"] == show]
+        kinds = {"equipment": _("equipment"), "item": _("item"), "line": _("line")}
+        froms = {"own": _("written on it"), "equipment": _("from its equipment or instance"), "default": _("default")}
+        typ = {r["id"] for r in db.rows("SELECT id FROM equipment WHERE typical_code IS NOT NULL")}
+        trs = []
+        for r in rows:
+            target = r["ref"] if r["kind"] != "line" else f"line:{int(r['ref'])}"
+            fixed = (r["kind"] == "item" and r["equipment_id"] in typ) or (r["kind"] == "line" and r["scope_from"] == "equipment")
+            box = "" if fixed else f"<input type='checkbox' name='sel' value='{E(target)}'>"
+            trs.append(f"<tr class='{'k' if r['scope'] == 'new' else 'warn'}'><td>{box}</td><td>{E(kinds.get(r['kind'], r['kind']))}</td><td><b>{E(r['ref'])}</b></td>"
+                       f"<td>{E(r['name'] or '')}</td><td>{E(r['unit_full'] or '')}</td><td><b>{E(r['scope'])}</b></td><td class='k'>{E(froms.get(r['scope_from'], ''))}</td></tr>")
+        sel = "".join(f"<option value='{v}'{' selected' if show == v else ''}>{E(t)}</option>" for v, t in (("", _("all")), ("new", _("new")), ("existing", _("existing"))))
+        intro = _("Existing = already on site: it stays in the model, the P&ID (in grey), the I/O list and the interlocks, and leaves the purchasing lists. "
+                  "An item takes the scope of its equipment unless it has its own; an object or a line of an instance follows its instance (no box: mark the instance).")
+        return (f"<p>{E(intro)}</p><form method='get' action='/scope' class='dtbar'><label>{E(_('show'))} <select name='show' onchange='this.form.submit()'>{sel}</select></label></form>"      # i18n: skip (markup; the texts are translated)
+                f"<form method='post' action='/scope/set'><p><label><input type='checkbox' onclick=\"document.querySelectorAll('input[name=sel]').forEach(b=>b.checked=this.checked)\"> {E(_('Select all'))}</label> "
+                f"<button class='btn' name='scope' value='existing'>{E(_('Mark existing'))}</button> <button class='btn sec' name='scope' value='new'>{E(_('Mark new'))}</button></p>"
+                f"<input class='filter' placeholder='{E(_('filter…'))}' data-dt='scope'><div class='wrap'><table id='scope' class='stick1'><thead><tr><th></th><th>{E(_('kind'))}</th>"
+                f"<th>{E(_('tag / line / equipment'))}</th><th>{E(_('name'))}</th><th>{E(_('unit'))}</th><th>{E(_('scope'))}</th><th>{E(_('from'))}</th></tr></thead>"
+                f"<tbody>{''.join(trs)}</tbody></table></div></form>")
 
     def views(self, db: ProjectDB) -> str:
         from ..ods_export import VIEW_DOC
@@ -1055,7 +1174,7 @@ class App:
                     _("{n} stream(s) with their values").format(n=len(undo.get("streams_gone") or [])) if undo.get("streams_gone") else "",
                     _("values of {n} stream(s)").format(n=len(undo.get("values") or {})) if undo.get("values") else "",
                     _("{n} line(s)").format(n=len(undo.get("lines_gone") or [])) if undo.get("lines_gone") else "",
-                    _("plant states") if undo.get("states") else "",
+                    _("plant states") if undo.get("states") or undo.get("state_lists") else "",
                     _("{n} connection(s)").format(n=len(undo.get("connections", []))) if undo.get("connections") else "",
                     ", ".join(sorted({u["key"] for u in undo.get("fields", [])}))]
             rows.append(f"<tr><td class='tag'>{E(e.get('what', ''))}</td><td>{E(str(rec.get('class') or ''))}</td><td>{E(str(rec.get('name') or ''))}</td>"
@@ -1324,7 +1443,7 @@ class App:
             return ""
         fixes = fxp.find(models.db, models.files)
         rows = "".join(f"<li><b style='color:{'#c0392b' if i['severity'] == 'error' else '#e08a00'}'>{E(_('error') if i['severity'] == 'error' else _('warning'))}</b> "
-                       f"{E(i['message'])} {fxp.buttons_for(fixes, i['message'])}</li>" for i in mine)
+                       f"{E(i['message'])} {fxp.buttons_for(fixes, i['message'], i.get('code') or None)}</li>" for i in mine)
         when = _("Check of {when}").format(when=str(rep.get("at") or "").replace("T", " "))
         return (f"<div class='banner issues' style='background:#fff4e0'><b>{E(_('{n} finding(s) of the Check about this object').format(n=len(mine)))}</b> "
                 f"<span class='help'>({E(when)} — <a href='/help/troubleshooting'>{E(_('what they mean'))}</a>)</span><ul>{rows}</ul></div>")
@@ -1571,6 +1690,8 @@ class App:
                            + (f" placeholder='{E(ph)}'" if ph else "") + f" title='{E(_('given by the program, not typed'))}'>")
             elif t in ("int", "float"):
                 out.append(f"<input type='number' step='any' id='f-{n}' name='{n}' value='{E(v)}'{ro}>")
+            elif t == "float_or_ref":                          # 0.16.52 (issue #19): a number, or MOIST_DB, SP - DB, 30010TIC001.SP + 2
+                out.append(f"<input type='text' id='f-{n}' name='{n}' value='{E(v)}'{ro} placeholder='{E(_('a number, or a parameter / SP, with + or -'))}'>")
             else:
                 out.append(f"<input type='text' id='f-{n}' name='{n}' value='{E(v)}'{ro}>")
             if f.get("help"):
@@ -2009,6 +2130,7 @@ class App:
             empty = _("Every valve and in-line instrument is already on a line or mounted. Add the object in the PFD model first.")
             extra = ""
         else:
+            hidden += f"<input type='hidden' name='tap_role' value='' data-copy='{did}-role'>"      # 0.16.40 (issue #5): the menu below
             cands = g.tap_candidates(rec)
             open_taps = [t.get("name") for t in rec.get("taps") or [] if isinstance(t, dict) and t.get("name") and str(t.get("item") or "").strip() in ("", "-")]
             rows = [[Raw(f"<span class='tag'>{E(c['tag'])}</span>"), c["item"], c["cls"], c["kind"], c["unit"]] for c in cands]
@@ -2019,6 +2141,11 @@ class App:
                              + "".join(f" <form method='post' action='/connections/tap' class='inline'>{hidden}{item}<input type='hidden' name='tap' value='{E(t)}'>"
                                        f"<button class='btn sec'>{E(_('on {tap}').format(tap=t))}</button></form>" for t in open_taps))
             head = [_("tag"), _("item"), _("class"), _("kind"), _("unit")]
+            from ..piping import TAP_END_ROLES                  # 0.16.40 (issue #5): the role of the tap, as tap_role of the operation mount
+            pos_menu += (f"<p><label class='k' for='{did}-role'>{E(_('role of the tap'))}</label> <select id='{did}-role'>"
+                         f"<option value='' selected>{E(_('— (an instrument, a cap: given by the object)'))}</option>"
+                         + "".join(f"<option value='{r}'>{E(r)}</option>" for r in TAP_END_ROLES)
+                         + f"</select> <span class='help'>{E(_('a drain, vent, sampling or flush valve: the line ends in it, the Check does not ask to put it in the line'))}</span></p>")
             label, title = _("+ tap with an object…"), _("Objects that can go on a tap of this line")
             note = _("A new tap of the line is made with the object on it (its name T1, T2… comes with the Load) where 'after…' says (at the end by default), "
                      "or the object goes on an open tap. Then ↑ ↓ in the table Along the line. What you typed in the form and did not save is lost: save first.")
@@ -3500,13 +3627,23 @@ class App:
                    f"<p class='help'>{E(_('DEXPI 2.0.1 (the XML of the newer tools), beside the files above:'))} "      # 0.15.135
                    f"<form class='inline' method='post' action='/run/dexpi2'><button class='btn sec'>{_('Export DEXPI 2.0 (one file per sheet)')}</button></form> "
                    f"<form class='inline' method='post' action='/run/dexpi2_plant'><button class='btn sec'>{_('DEXPI 2.0, whole plant')}</button></form></p>")
+        cf = db.root / db.config.get("paths", {}).get("lists", "04_lists") / "cfihos"          # 0.16.41 (point 94): CFIHOS 2.0 tables
+        out.append(f"<h2>{_('CFIHOS 2.0 tables')}</h2><p class='help'>{E(_('The tags, the lines and the values with a CFIHOS name as CSV files in {folder}, for the handover to the owner — by name only: no code of the CFIHOS library; what has no CFIHOS name is counted in cfihos_report.txt.').format(folder=cf.relative_to(db.root).as_posix()))}</p>"
+                   f"<form class='inline' method='post' action='/run/cfihos'><input type='hidden' name='back' value='/dexpi'><button class='btn sec'>{_('Export CFIHOS 2.0 tables')}</button></form>"
+                   + ("".join(f" <a class='k' href='/file/{E(f.relative_to(db.root).as_posix())}'>{E(f.name)}</a>" for f in sorted(cf.glob('*')) if f.is_file()) if cf.is_dir() else ""))
+        out.append(f"<p class='help'>{E(_('Import: a folder with the same CSV tables (from another system, or exported here). The tag of the file becomes the client tag; an object that has it is updated, the others are made in an equipment Imported from CFIHOS of their unit — everything proposed, nothing deleted, lines updated (not made).'))}</p>"     # 0.16.61
+                   f"<form method='post' action='/cfihos/import'><input type='text' name='folder' placeholder='{E(_('folder of the CSV tables'))}' style='max-width:420px'> "
+                   f"<label class='inline' style='display:inline;font-weight:normal'><input type='checkbox' name='create_missing'> {E(_('create the units it names'))}</label> "
+                   f"<button class='btn sec' name='go' value='preview'>{E(_('Preview'))}</button> <button class='btn' name='go' value='import'>{E(_('Import'))}</button></form>")
         if files:
             rows = "".join(f"<tr><td>{E(f.name)}</td><td class='k'>{f.stat().st_size // 1024 + 1} kB</td>"
                            f"<td class='k'>{E(datetime.fromtimestamp(f.stat().st_mtime).strftime('%d/%m %H:%M'))}</td></tr>" for f in files)
             out.append(f"<p class='k'>{E(str(folder.relative_to(db.root).as_posix()))}</p><table class='nodt'><thead><tr><th>{_('file')}</th><th>{_('size')}</th><th>{_('written')}</th></tr></thead><tbody>{rows}</tbody></table>")
         units = db.rows("SELECT c.code || u.code AS full, u.name FROM unit u JOIN cell c ON c.id = u.cell_id ORDER BY full")
         uopts = "".join(f"<option value='{E(u['full'])}'>{E(u['full'])} {E(u['name'])}</option>" for u in units)
-        out.append(f"<h2>{_('Import')}</h2><form method='post' action='/dexpi/read'>{_('DEXPI file on this computer')} "
+        out.append(f"<h2>{_('Import')}</h2><p class='help'>{E(_('A drawing that is not DEXPI (a PDF, an image) is read by an importer of a plugin:'))} "      # 0.16.15
+                   f"<a href='/import-file'>{E(_('Import from a file'))}</a></p>")
+        out.append(f"<form method='post' action='/dexpi/read'>{_('DEXPI file on this computer')} "
                    f"<input type='text' name='path' value='{E(path)}' placeholder='/home/…/plant.xml' style='max-width:520px'> <button class='btn'>{_('Read')}</button></form>")
         if proposal is not None:
             sm = proposal.summary()
@@ -3892,7 +4029,7 @@ def version_on_disk() -> str | None:
 
 def dx_not_found() -> str:
     from .. import drawio_export
-    return _(drawio_export.NOT_FOUND)
+    return drawio_export.not_found_text()
 
 
 GLOBAL_PATHS = ("/projects", "/open", "/new-project", "/user", "/forget", "/login", "/logout", "/updates", "/folders", "/close-project")
@@ -4292,6 +4429,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_html(assistant_strip.fragment(app.root))
             if path == "/tree":
                 return self.send_html(app.page(_("Tree"), app.tree(db), db))
+            if path == "/connect-ai":                        # 0.16.60 (LISTA 86): Connect your AI
+                return self.send_html(app.page(_("Connect your AI"), app.connect_ai_page(db), db))
+            if path == "/report":                            # 0.16.59 (LISTA 92): Report a problem
+                q = parse_qs(urlparse(self.path).query)
+                return self.send_html(app.page(_("Report a problem"), app.report_page(db, (q.get("from") or [""])[0], (q.get("obj") or [""])[0]), db))
+            if path == "/scope":                             # 0.16.57 (issue #31): new or existing
+                show = (parse_qs(urlparse(self.path).query).get("show") or [""])[0]
+                return self.send_html(app.page(_("New or existing"), app.scope_page(db, show), db))
             if path in ("/propose-class", "/propose-class/file"):      # 0.15.130 (point 82): the proposal of a new class
                 from . import class_proposal_page as cpp
                 q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
@@ -4413,6 +4558,9 @@ class Handler(BaseHTTPRequestHandler):
                 q = parse_qs(urlparse(self.path).query)
                 return self.send_html(app.page(_("Typical {code} vs blueprint").format(code=unquote(m[1])),
                                                app.blueprint_diff(db, unquote(m[1]), q.get("what", [None])[0], q.get("msg", [None])[0], q.get("error", [None])[0]), db))
+            if path == "/import-file":                            # 0.16.15 (point 89): an importer of a plugin reads a file into a proposal
+                from . import import_page
+                return self.send_html(app.page(_("Import from a file"), import_page.page(db), db))
             if path == "/dexpi":                                  # 0.12.1
                 return self.send_html(app.page("DEXPI", app.dexpi_page(db, parse_qs(urlparse(self.path).query)), db))
             if path == "/join":                                   # 0.15.15: a valve between two lines
@@ -4645,6 +4793,7 @@ class Handler(BaseHTTPRequestHandler):
                 from . import assistant_strip
                 db.con.close()
                 try:
+                    form = dict(form, sel_list=parse_qs(getattr(self, "last_raw", "") or "").get("sel", []))     # 0.16.36: the boxes ticked
                     res = assistant_strip.post(app, user, path, form)
                 except ValueError as e:
                     res = (str(e.args[0] if e.args else e), False)
@@ -4684,6 +4833,8 @@ class Handler(BaseHTTPRequestHandler):
                 self.end_headers()
                 return self.wfile.write(data)
             m = re.fullmatch(r"/run/(\w+)", path)
+            if m and m[1] == "update_all":                      # 0.16.44 (point 96): everything again, in one job
+                return self._update_all(app, Models(db), "/")
             if m and m[1] == "lists_stale":                     # 0.15.53: the lists older than their models, one after the other
                 models = Models(db)
                 stale = [a for a, (c, _w) in cards.list_states(db, models.files).items() if c == "old"]
@@ -4913,6 +5064,17 @@ class Handler(BaseHTTPRequestHandler):
                 else:
                     app.state.flash = (res["error"]["message"], False)
                 return self.redirect("/sheets")
+            if path == "/cfihos/import":                      # 0.16.61 (point 94): the CFIHOS tables in, preview then import
+                from .. import ops
+                db.con.close()
+                params = {"folder": (form.get("folder") or "").strip(), "create_missing": bool(form.get("create_missing"))}
+                res = ops.run(app.root, "cfihos_import", params, actor=user or None, preview=form.get("go") != "import")
+                if res.get("ok"):
+                    head = _("Preview — nothing written yet:") if res.get("preview") else _("Imported:")
+                    app.state.flash = ("\n".join([head] + list(res.get("changes", [])) + list(res.get("warnings", [])[:30])), True)
+                else:
+                    app.state.flash = (res["error"]["message"], False)
+                return self.redirect("/dexpi")
             if path == "/import":                             # 0.15: preview, then import, through items_import
                 from . import import_tab
                 from .. import ops
@@ -4966,6 +5128,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._guided_inline(db, app, user, form)
             if path == "/connections/tap":                   # 0.13.7
                 return self._guided_tap(db, app, user, form)
+            if path == "/import-file":                        # 0.16.15 (point 89): Read (preview of file_import) and Import
+                from . import import_page
+                db.con.close()
+                html_, url = import_page.post(app, user, form)
+                if url:
+                    return self.redirect(url)
+                db = ProjectDB(app.root)
+                return self.send_html(app.page(_("Import from a file"), html_, db))
             if path in ("/dexpi/read", "/dexpi/apply"):        # 0.12.2: DEXPI import — read (proposal), apply
                 from .. import dexpi_import as di
                 fpath = (form.get("path") or "").strip()
@@ -5037,6 +5207,71 @@ class Handler(BaseHTTPRequestHandler):
                 snap.set_auto(app.root, form.get("on") == "1")
                 app.state.flash = _("Automatic snapshot before every Load: {state}").format(state=_("on") if form.get("on") == "1" else _("off"))
                 return self.redirect("/")
+            if path == "/connect-ai/write":                   # 0.16.60 (LISTA 86): the entry in the configuration of Claude Desktop
+                from .. import connect_ai as ca
+                db.con.close()
+                try:
+                    w = ca.write()
+                    app.state.flash = (_("Written: {file}").format(file=w["path"]) + ("\n" + _("The file as it was: {file}").format(file=w["backup"]) if w["backup"] else "")
+                                       + "\n" + _("Quit Claude Desktop completely and start it again."), True)
+                except (ValueError, OSError) as e:
+                    app.state.flash = (str(e.args[0] if e.args else e), False)
+                return self.redirect("/connect-ai")
+            if path in ("/report", "/report/send"):         # 0.16.59 (LISTA 92): the row in ISSUES.md, then GitHub only after a yes
+                from .. import issue_report as ir
+                from ..settings import computer as computer_values
+                import subprocess
+                db.con.close()
+                repo = computer_values().get("issue_repo", "")
+                if path == "/report/send":
+                    try:
+                        sent = ir.send(repo, form.get("title") or "", form.get("body") or "")
+                        if (form.get("row") or "").isdigit():
+                            ir.mark(app.root, int(form["row"]), f"reported #{sent['number']} {sent['url']}")
+                        app.state.flash = (_("Sent to {repo}: issue #{n} {url} (written in ISSUES.md)").format(repo=repo, n=sent["number"], url=sent["url"]), True)
+                    except (ValueError, OSError, subprocess.SubprocessError) as e:
+                        app.state.flash = (str(e.args[0] if e.args else e), False)
+                    return self.redirect("/report")
+                try:
+                    r = ir.report(app.root, form.get("text") or "", form.get("expected") or "", form.get("area") or "other",
+                                  form.get("from") or "", form.get("obj") or "", app.state.last[0] if app.state.last else "", user or "")
+                except ValueError as e:
+                    app.state.flash = (str(e.args[0] if e.args else e), False)
+                    return self.redirect("/report")
+                title, body = ir.github_text(form.get("text") or "", form.get("expected") or "", r["context"], with_object=False)
+                title_o, body_o = ir.github_text(form.get("text") or "", form.get("expected") or "", r["context"], with_object=True)
+                head = (_("Row {n} of ISSUES.md already says it: nothing was written again.") if r["duplicate"]
+                        else _("Written in ISSUES.md, row {n}.")).format(n=r["row"]["n"])
+                body_html = (f"<div class='banner' style='background:#eaf6e6;border-color:#18a303'>{E(head)}</div>"
+                             f"<p>{E(_('To send it to the developers, read the text below: it goes as it is (you can still change it on GitHub).'))}</p>"
+                             f"<pre style='white-space:pre-wrap;max-width:760px'>{E(title)}\n\n{E(body)}</pre>"
+                             f"<p><a class='btn' target='_blank' rel='noopener' href='{E(ir.github_url(title, body))}'>{E(_('Open the form on GitHub, filled in'))}</a> "
+                             + (f"<a class='btn sec' target='_blank' rel='noopener' href='{E(ir.github_url(title_o, body_o))}'>{E(_('…with the object'))}</a>" if r["context"].get("object") else "")
+                             + "</p>")
+                if ir.gh_ready(repo):
+                    body_html += (f"<form method='post' action='/report/send'><input type='hidden' name='row' value='{r['row']['n']}'>"
+                                  f"<input type='hidden' name='title' value='{E(title)}'><input type='hidden' name='body' value='{E(body)}'>"
+                                  f"<p><button class='btn'>{E(_('Send it to {repo} now').format(repo=repo))}</button> "
+                                  f"<span class='k'>{E(_('with the GitHub command line of this computer'))}</span></p></form>")
+                return self.send_html(app.page(_("Report a problem"), body_html, db))
+            if path == "/scope/set":                          # 0.16.57 (issue #31): Mark existing / Mark new of the boxes ticked
+                from .. import ops
+                db.con.close()
+                picked = parse_qs(getattr(self, "last_raw", "") or "").get("sel", [])
+                if not picked:
+                    app.state.flash = (_("Tick at least one box."), False)
+                    return self.redirect("/scope")
+                res = ops.run(app.root, "scope_set", {"targets": picked, "scope": form.get("scope") or ""}, actor=user or None)
+                app.state.flash = (("\n".join(res.get("changes", [])) or _("nothing to change")) if res.get("ok") else res["error"]["message"], bool(res.get("ok")))
+                return self.redirect("/scope")
+            if path == "/requests/batch":                     # 0.16.36 (point 90bis): Approve selected / Discard selected
+                from .assistant_strip import batch
+                db.con.close()
+                try:
+                    app.state.flash = batch(app.root, user, form.get("do") or "", parse_qs(getattr(self, "last_raw", "") or "").get("sel", []))
+                except ValueError as e:
+                    app.state.flash = (str(e.args[0] if e.args else e), False)
+                return self.redirect("/requests")
             m = re.fullmatch(r"/requests/(\d+)/(approve|reject)", path)
             if m:                                             # 0.14.0: a request of an AI is carried out, or closed
                 from ..ops import requests as ai_rq
@@ -5244,6 +5479,8 @@ class Handler(BaseHTTPRequestHandler):
                     return self.send_html(app.page(_("Not deleted"), f"<div class='banner'>{E(msg)}</div><p><a class='btn' href='/model/pfd/equipment'>{_('back')}</a></p>", db), 409)
                 if (m[1] == "pfd" and m[2] in ("equipment", "typicals", "streams")) or (m[1] == "piping" and m[2] == "lines"):   # 0.13.11, 0.15.19
                     return self._delete_pfd(db, app, user, form, models, path, m[2], int(m[3]), None)
+                if m[1] == "ctrl" and m[2] == "states" and gone.get("code") and sum(1 for x in mf.section("states") if x.get("code") == gone["code"]) == 1:
+                    return self._delete_state(db, app, user, form, path, str(gone["code"]))          # 0.16.22: with its rows
                 del mf.section(m[2])[int(m[3])]
                 mf.save(user, _("delete {section} {key}").format(section=m[2], key=models.key_of(m[1], m[2], gone)))
                 return self.redirect(f"/model/{m[1]}/{m[2]}")
@@ -5565,14 +5802,14 @@ class Handler(BaseHTTPRequestHandler):
         nxt = self._next_of(db, models, form)                 # 0.15.11: before the Loads close the request's connection
         try:
             from ..ops.guided import TYP_REF_RE
-            if any(TYP_REF_RE.match((form.get(k) or "").strip()) for k in ("from", "to")) and \
+            m = cn.mount_or_line(db, models.files["pfd"].data, form.get("from", ""), form.get("to", ""))      # 0.16.18: an instrument is mounted, never a line
+            if not m and any(TYP_REF_RE.match((form.get(k) or "").strip()) for k in ("from", "to")) and \
                     not any(cn.TAG_RE.match((form.get(k) or "").strip().partition(":")[0]) for k in ("from", "to")):
                 piping_mf = models.files["piping"]             # 0.13.5: a line of a typical
                 r = self.app._guide(models).connect_typical((form.get("from") or "").strip(), (form.get("to") or "").strip())
                 piping_mf.data.setdefault("level", "PIPING")
                 piping_mf.save(user, _("connect {frm} -> {to}").format(frm=form.get("from"), to=form.get("to")))
                 return self._after_line(models, r, bool(form.get("load")), form.get("back") or "", nxt)
-            m = cn.parse_mount(db, form.get("from", ""), form.get("to", ""))
             if m:                                              # 0.13.1: an object on a nozzle or on a tap of a line — no line is made
                 r = cn.mount(db, models.files["pfd"].data, models.files["piping"].data, m)
                 mf = models.files[r["model"]]
@@ -5863,6 +6100,11 @@ class Handler(BaseHTTPRequestHandler):
         if not m or int(m[1]) >= len(lines):
             return self.redirect("/model/piping/lines")
         ln, tag = lines[int(m[1])], (form.get("tag") or "").strip()
+        from ..piping import TAP_END_ROLES
+        tap_role = (form.get("tap_role") or "").strip() or None             # 0.16.40 (issue #5)
+        if tap_role and tap_role not in TAP_END_ROLES:
+            app.state.flash = (_("tap_role '{role}': {list}").format(role=tap_role, list=", ".join(TAP_END_ROLES)), False)
+            return self.redirect(back + self._ret_q(form.get("_ret") or "", form.get("_next") or ""))
         pfd_changed = False
         n_taps = len(ln.get("taps") or []) if isinstance(ln.get("taps") or [], list) else 0
         try:
@@ -5880,9 +6122,11 @@ class Handler(BaseHTTPRequestHandler):
                     if tp is None or str(tp.get("item") or "").strip() not in ("", "-"):
                         raise ValueError(_("tap {tap} is not an open tap of this line").format(tap=name))
                     tp["item"] = tag
+                    if tap_role:
+                        tp["role"] = tap_role
                     message = _("{tag} mounted on the tap {tap} of the typical line").format(tag=tag, tap=name)
                 else:
-                    role = "instrument" if c["cls"] in db.catalog.get("instrument_codes", {}) else "spare" if c["cls"] == "CAP" else None
+                    role = tap_role or ("instrument" if c["cls"] in db.catalog.get("instrument_codes", {}) else "spare" if c["cls"] == "CAP" else None)
                     ln.setdefault("taps", []).append({k: v for k, v in (("role", role), ("item", tag)) if v})
                     message = _("a new tap on the typical line carries {tag}: one on every instance").format(tag=tag)
                 if c["cls"] in set(db.catalog.get("inline_classes", [])):                      # 0.15.28 (point 19)
@@ -5894,7 +6138,7 @@ class Handler(BaseHTTPRequestHandler):
             elif not tag:
                 if not isinstance(ln.get("taps") or [], list):
                     raise ValueError(_("'taps' of this line is not a list — correct it in the field"))
-                ln.setdefault("taps", []).append({"role": "spare"})
+                ln.setdefault("taps", []).append({"role": tap_role or "spare"})
                 message = _("an empty tap added to the line — its name comes with the Load")
             else:
                 it = db.rows("SELECT se.id, se.class_code, se.name FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE t.tag15p = ? AND se.status = 'active'", (tag,))
@@ -5902,7 +6146,7 @@ class Handler(BaseHTTPRequestHandler):
                     raise KeyError(_("'{tag}' is not the tag of a loaded item").format(tag=tag))
                 req = {"item": {"tag": tag, "sid": it[0]["id"], "class": it[0]["class_code"], "name": it[0]["name"]}, "kind": "tap",
                        "number": int(ln["number"]), "tap": (form.get("tap") or "").strip() or None}
-                r = cn.mount(db, models.files["pfd"].data, mf.data, req)
+                r = cn.mount(db, models.files["pfd"].data, mf.data, req, tap_role=tap_role)
                 message, pfd_changed = r["message"], bool(r.get("pfd_changed"))
                 if it[0]["class_code"] in set(db.catalog.get("inline_classes", [])):          # 0.15.28 (point 19)
                     message += " — " + _("a branch: the line does not pass through it (to put it in the line: 'put in line' in the table Along the line)")
@@ -6814,6 +7058,28 @@ class Handler(BaseHTTPRequestHandler):
         app.state.flash = ("\n".join(head + [m_ for m_ in msgs if m_]), good)
         return self.redirect(back)
 
+    def _delete_state(self, db, app: "App", user, form, path: str, code: str):
+        """0.16.22 (decision of 28/12: a state taken out takes all its alarms and setpoints): the × of a plant state does what the operation
+        states_delete does — a page with every row that names it, then, confirmed, state and rows go into the trash, saved and loaded."""
+        from .. import ops
+        back = "/model/ctrl/states"
+        sure = form.get("confirm") == "1"
+        res = ops.run(app.root, "states_delete", {"states": [code]}, actor=user or "user", preview=True)
+        if res["ok"] and (sure or len(res["changes"]) == 1):
+            res = ops.run(app.root, "states_delete", {"states": [code]}, actor=user or "user")
+            if res["ok"]:
+                head = res["changes"] + [_("It is in the trash (PFD model › Deleted objects): Restore puts everything back.")]
+                app.state.flash = ("\n".join(head), True)
+                return self.redirect(back)
+        if not res["ok"]:
+            return self.send_html(app.page(_("Not deleted"), f"<div class='banner'>{E(res['error']['message'])}</div><p><a class='btn' href='{back}'>{_('back')}</a></p>", db), 409)
+        rows = "".join(f"<li>{E(c)}</li>" for c in res["changes"])
+        body = (f"<p>{E(_('Deleting the plant state {code} does this:').format(code=code))}</p><ul>{rows}</ul>"
+                f"<p class='help'>{E(_('The control model is saved and loaded at once; everything taken away goes into the trash (PFD model › Deleted objects) and Restore puts it back.'))}</p>"
+                f"<form class='inline' method='post' action='{E(path)}'><input type='hidden' name='confirm' value='1'>"
+                f"<button class='btn del'>{E(_('Delete and clean up'))}</button></form> <a class='btn sec' href='{back}'>{E(_('Cancel'))}</a>")
+        return self.send_html(app.page(_("Delete {what}?").format(what=_("plant state {code}").format(code=code)), body, db))
+
     def _purge_deleted(self, db, app: "App", user, index: int, form):
         """0.15.42 (point 33): the red × of a deleted object — first the page that says what is lost for good, then, confirmed, the
         entry leaves the trash (the PFD model is saved; nothing else changes: the object is already gone from the models)."""
@@ -6885,6 +7151,39 @@ class Handler(BaseHTTPRequestHandler):
                     if (lock.parent / name).is_file():
                         out.append((lock.parent / name).relative_to(db.root).as_posix())
         return sorted(set(out))
+
+    @staticmethod
+    def update_all_button() -> str:
+        """0.16.44 (point 96): one button for everything — every Load, every drawing, every list and the datasheets, a Check at the end."""
+        import json as _json
+        text = _("Update all: Load every model in the order of the chain, then write every drawing, every list and the datasheets, then Check. "
+                 "A Load that fails stops it.\n\nClose the drawings in draw.io and the lists in LibreOffice first.\n\nOK = they are closed.")
+        return (f"<form class='inline' method='post' action='/run/update_all' onsubmit=\"return confirm({E(_json.dumps(text, ensure_ascii=False))})\">"
+                f"<button class='btn' title='{E(_('Load everything, then generate everything: drawings, lists, datasheets — one summary at the end'))}'>"
+                f"{E(_('Update all'))}</button></form>")
+
+    def _update_all(self, app: "App", models: Models, back: str):
+        """0.16.44 (point 96): the steps of update_all.steps as one background job; a drawing or a list that fails does not stop the others."""
+        from .. import update_all as ua
+        if actions.running(app.root) is not None:
+            app.state.flash = (_("{label} is still running: wait for it to finish").format(label=actions.running(app.root).label), False)
+            return self.redirect(back)
+        locked = self._locked_outputs(models.db)
+        if locked:
+            app.state.flash = (_("Close these files first (they are open in LibreOffice): {files}").format(files=", ".join(locked[:8])), False)
+            return self.redirect(back)
+        paths = ua.model_paths(models.db)
+        sid, label = getattr(_req, "sid", ""), _("Update all")
+
+        def done(job):
+            with app._states_lock:
+                st = app._states.get(sid)
+            if st is not None:
+                st.last = (label, job.code, job.output(), job.secs)
+        before = ua.steps(models.db)
+        models.db.con.close()
+        actions.start(app.root, label, ua.check_step()[1], paths, on_done=done, before=before, keep_going=True, timeout=ua.JOB_TIMEOUT)
+        return self.redirect(back)
 
     def _start_job(self, app: "App", models: Models, act: dict, back: str, also: list | None = None):
         """0.13.10: the command runs in the background; the page comes back at once with the bar on top (App.jobbar)."""
@@ -7219,9 +7518,11 @@ def save_as_form(root: Path, db, form: dict | None = None, error: str | None = N
 def chooser_page(apps: dict, user: str, error: str | None = None, back: str | None = None, prefill: str = "") -> str:
     """The project chooser (/, /projects): known projects, open a folder, new project."""
     rows = []
+    from . import project_colour                     # 0.16.63 (issue #32): the colour of each project
     for r in prj.list_projects():
         link = f"<a class='btn' href='/p/{quote(r['code'])}/'>{_('open')}</a>" if r["exists"] else f"<span class='warn'>{_('folder missing')}</span>"
-        rows.append(f"<tr><td><b>{E(r['project_code'])}</b>{(' <span class=k>' + E(r['code']) + '</span>') if r['code'] != r['project_code'] else ''}</td><td>{E(r['name'])}</td><td class='k'>{E(r['path'])}</td><td>{E(r['schema'] or '')}</td>"
+        colour = project_colour.of_config(project_colour._read(Path(r["path"]))) if r["exists"] else project_colour.DEFAULT
+        rows.append(f"<tr><td>{project_colour.dot(colour)}<b>{E(r['project_code'])}</b>{(' <span class=k>' + E(r['code']) + '</span>') if r['code'] != r['project_code'] else ''}</td><td>{E(r['name'])}</td><td class='k'>{E(r['path'])}</td><td>{E(r['schema'] or '')}</td>"
                     f"<td class='k'>{E(r['last_opened'][:16].replace('T', ' '))}</td><td>{link} "
                     f"<form class='inline' method='post' action='/forget' onsubmit=\"return confirm('{E(_('Forget this project? (the folder is not touched)'))}')\">"
                     f"<input type='hidden' name='code' value='{E(r['code'])}'><button class='btn sec'>{_('forget')}</button></form></td></tr>")

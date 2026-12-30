@@ -19,6 +19,8 @@ The fields one by one: [PFD model](help:pfd-model#the-tagged-item-form). A secon
 
 **PFD model** → **Typicals** → **N items** of the typical → **+ New**: class, **role** (`feed_pump`; written lowercase with `_` by itself) and name (`Feed pump {n}`, `{n}` is the number of the instance). **Save**, then **Load PFD model**: every instance gets the object with its own tag. See [Typicals](help:typicals#the-master).
 
+An assistant does the same with `item_add`, giving `typical` and `role` instead of the equipment ([Working with an AI](help:ai)).
+
 ## How do I connect two objects with a line?
 
 1. Open the form of the first object (for a typical: its object in the typical). In the table of its components, on the free nozzle, press **Connect**.
@@ -65,7 +67,7 @@ There is no dragging. The fields `inline` and `taps` (`after REF`) still say the
 
 ## How do I replace a manual valve with an automatic one (another class)?
 
-In the form of the item, **Replace with another class…** → choose the class (`XV`) → the preview says what happens: a new object of that class in the same equipment, with the name and description of the old one; its place in the line (or its tap, or its mount) and the lines on its nozzles of the same role pass to it; a nozzle without a match stays open (listed); the old one goes to the **trash** with its setpoints, alarms, thresholds, and the loops and interlocks that used it are listed **to redo**. **Apply**, then **Generate**: the new symbol is drawn where the old one was. A class changed is a new object, so it gets a **new tag**; Restore (PFD model › *Deleted objects*) puts the old one back. An AI asks it with `replace_item`, which waits for your approval.
+In the form of the item, **Replace with another class…** → choose the class (`XV`) → the preview says what happens: a new object of that class in the same equipment, with the name and description of the old one; its place in the line (or its tap, or its mount) and the lines on its nozzles of the same role pass to it; a nozzle without a match stays open (listed); the old one goes to the **trash** with its setpoints, alarms, thresholds, and the loops and interlocks that used it are listed **to redo**. **Apply**, then **Generate**: the new symbol is drawn where the old one was. A class changed is a new object, so it gets a **new tag**; Restore (PFD model › *Deleted objects*) puts the old one back. An AI asks it with `replace_item`, which waits for your approval. **An object of a typical** is replaced in the typical: `replace_item` with `EVAP_STAGE.steam_valve` (or the tag of one of its instances) gives the object of the typical the new class in the same place — the lines of the typical pass to the nozzles of the same role, and it is refused when one of them has no match — and at the Load every instance gets a new object with a new tag, the old tags retired.
 
 ## How do I fix a valve that ended up on a tap instead of in the line?
 

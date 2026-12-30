@@ -227,14 +227,14 @@ class DatasheetODT:
     """Datasheets by group as a text document (0.11.12): the content of DatasheetODS, one chapter per item to buy on a new
     letterhead page: identification, attributes, components, control. `tags` restricts to some groups."""
 
-    def __init__(self, db: ProjectDB, tags: list[str] | None = None):
-        self.db, self.tags = db, tags
+    def __init__(self, db: ProjectDB, tags: list[str] | None = None, existing: bool = False):
+        self.db, self.tags, self.existing = db, tags, existing          # 0.16.55 (issue #31): existing objects only when asked
 
     def build(self) -> OdtDoc:
         from .ods_export import datasheet_content
         db = self.db
         _d = for_lang(doc_lang(db.config))
-        c = datasheet_content(db, self.tags)
+        c = datasheet_content(db, self.tags, self.existing)
         lh = letterhead(db.config, db.root)
         doc = OdtDoc(lh["header"], lh["footer"], lh["background"], title=_d("Datasheets {code}").format(code=c["code"]))
         doc.para(c["title"], "Title")

@@ -1939,6 +1939,9 @@
         "attrs": [
           "discharge_to"
         ],
+        "unless_line": [
+          "outlet"
+        ],
         "see": [
           "API 521"
         ],

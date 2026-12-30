@@ -238,7 +238,10 @@ class Finder:
         return [{"id": "roles", "kind": "roles", "rows": rows, "choices": [],
                  "title": _("{n} role(s) of components outside the catalog of their class ({k} with a proposal)").format(n=len(rows), k=hinted),
                  "message": _("tick the rows to change and choose the role from the list of the class; the rows not ticked stay as they are"),
-                 "needles": ["not a role of"]}]
+                 "needles": ["not a role of"], "codes": ["component.component", "component.typical", "component.component_role_expected_class",
+                                                    "component.component_role_component_catalog"],   # component.typical: what code_of gives today to the
+                                                    # finding '{where}: component {name}: {problem}' of an object of a typical (0.16.11 note)
+                 "any_names": sorted({r["where"].partition(".")[0] if "." in r["where"] else r["where"] for r in rows})}]   # the Check names a typical, not CODE.role
 
     def line_role(self) -> list[dict]:
         out = []
@@ -288,7 +291,7 @@ class Finder:
                  "title": _("{n} orphan reference(s) in the model files: Clean orphans").format(n=len(found)),
                  "message": _("they name what is gone (an equipment, an instance or a stream deleted with an older program); Clean orphans takes them "
                               "out into the trash, after its own confirmation"),
-                 "needles": ["Clean orphans"]}]
+                 "needles": ["Clean orphans"], "codes": ["orphans.orphan_reference_model_files_what"]}]
 
     def piping_load(self) -> list[dict]:
         out = []
@@ -370,7 +373,7 @@ class Finder:
             out.append({"id": f"mount_inline:{where}", "kind": "mount_inline", "where": where, "choices": [], "certain": True,
                         "title": _("{where}: take away the mount on {host} — it stays in-line on line {line}").format(where=where, host=r["host"], line=r["line"]),
                         "message": _("an object is either crossed by a line or mounted on a nozzle; the line stays as it is, the nozzle {host} becomes free").format(host=r["host"]),
-                        "needles": [r["item"], "is mounted on", "in-line on line"]})
+                        "needles": [r["item"], "is mounted on", "in-line on line"], "codes": ["mount.mounted_line_line_object_either"], "names": [r["item"]]})
         return out
 
 
@@ -387,7 +390,8 @@ class Finder:
                             typical=f["typical"], role=f["role"], what=what, old=f["source"], new=f["own"]),
                         "message": _("{old} is an object of the instance {n}: written as the role of the typical, every instance reads its own").format(
                             old=f["source"], n=f["instance"]),
-                        "needles": [f"{f['typical']}.{f['role']}", f["source"], "an object of the instance"]})
+                        "needles": [f"{f['typical']}.{f['role']}", f["source"], "an object of the instance"],
+                        "codes": ["typical.reads_object_instance_every_instance"], "names": [f"{f['typical']}.{f['role']}", f["source"]]})
         return out
 
 
@@ -405,7 +409,7 @@ class Finder:
                         "choices": ["apply"],
                         "title": _("port {typical}.port:{port}: the rule {mode} for {items}").format(typical=typ, port=port, mode=mode, items=", ".join(items)),
                         "message": _("the nozzle on the host and the line, as for the other instances"),
-                        "needles": [f"port {typ}.port:{port} is open outside"]})
+                        "needles": [f"port {typ}.port:{port} is open outside"], "codes": ["port.port_open_outside_connect_port"], "names": [f"{typ}.port:{port}"]})
         return out
 
     def make_port(self) -> list[dict]:
@@ -440,7 +444,7 @@ class Finder:
                                       "{source} by the rule of the port").format(code=code, typical=typ, who=who, source=f"{tag}:{comp}") if comp else
                                     _("the port {code} (signal, in) is added to {typical}; {who} read port:{code}; {tag} has no signal component: add it, "
                                       "then give the port its rule (Connect all instances…)").format(code=code, typical=typ, who=who, tag=tag)),
-                        "needles": [typ, tag, "outside the typical"]})
+                        "needles": [typ, tag, "outside the typical"], "codes": ["typical.reads_outside_typical_signal_outside"], "names": [typ, tag]})
         return out
 
 
@@ -452,13 +456,13 @@ def _part_fixes(db) -> list[dict]:
                         "title": _("part {ref} changed in its catalog: update {n} object(s), or keep the project's data").format(ref=f["ref"], n=len(f["items"])),
                         "message": _("update: the objects take the attributes of the part as it is now (the values they had are kept and shown); keep: "
                                      "the project keeps its copy, and the warning goes away until the part changes again"),
-                        "needles": ["part " + f["ref"], "changed in its catalog"]})
+                        "needles": ["part " + f["ref"], "changed in its catalog"], "codes": ["parts.part_changed_catalog_since_project"], "names": [f["ref"]]})
         elif f["kind"] == "modified":
             out.append({"id": f"part_modified:{f['items'][0]}", "kind": "part_modified", "ref": f["ref"], "item": f["items"][0], "keys": f["keys"],
                         "choices": ["restore", "unlink"], "items": f["keys"],
                         "title": _("{item}: back to the values of its part {ref}, or unlink it").format(item=f["items"][0], ref=f["ref"]),
                         "message": _("restore: {keys} take the values of the part again; unlink: the object keeps its values and is no longer from the catalog").format(keys=", ".join(f["keys"])),
-                        "needles": [f["items"][0] + ":", "not as its part"]})
+                        "needles": [f["items"][0] + ":", "not as its part"], "codes": ["parts.part_says_changed_after_was"], "names": [f["items"][0]]})
     return out
 
 
@@ -478,10 +482,43 @@ def find_in(root) -> list[dict]:
         db.con.close()
 
 
-def for_message(fixes: list, text: str) -> list[dict]:
-    """The corrections that answer a message (all their needles are in it)."""
+_LEAD = re.compile(r"^\s*(?:!\s*)?(?:warn:\s*)?")
+
+
+def message_code(text: str) -> str:
+    """0.16.11: the stable code of the Check ('area.what', openpnid/check_codes.json) of a message — also of a line of the output of
+    `openpnid check` ('  ! warn: …'); '' for a message of the Load, of the Status, of a rule, or one no template knows."""
+    from .read import code_of
+    try:
+        return code_of(_LEAD.sub("", str(text or "")))
+    except Exception:          # noqa: BLE001 — no table of the codes: the words decide, as before
+        return ""
+
+
+def _has_key(text: str, key: str) -> bool:
+    """A name (a tag, CODE.role, a typical code, a port, a part) in the message as a whole word: 30010TT001 is not in 30010TT0012."""
+    return bool(key) and re.search(r"(?<![A-Za-z0-9_])" + re.escape(str(key)) + r"(?![A-Za-z0-9_])", text) is not None
+
+
+def answers(f: dict, text: str, code: str) -> bool:
+    """0.16.11 (rest of point 73): does the correction `f` answer the message `text` (whose code of the Check is `code`, '' none)?
+    A correction that knows the codes of the Check it answers is matched by the code and by its `names` — the tags and names, which a
+    translation does not change: the words change with the language and with a rewording, the code does not. Otherwise (a message
+    without a code: the Load, the Status, the rules of good practice; or a code the correction does not list) by the words, as before
+    — so that nothing a correction answered before 0.16.11 is lost."""
+    if code and code in (f.get("codes") or ()):
+        if not all(_has_key(text, k) for k in f.get("names") or []):
+            return False
+        return not f.get("any_names") or any(_has_key(text, k) for k in f["any_names"])
+    return bool(f.get("needles")) and all(n in text for n in f["needles"])
+
+
+def for_message(fixes: list, text: str, code: str | None = None) -> list[dict]:
+    """The corrections that answer a message: by its code of the Check (given, e.g. the `code` of a finding of the operation check, or
+    read from the text) and the `names` of the correction; a message without a code by the words (all the needles in it)."""
     t = str(text or "")
-    return [f for f in fixes if f.get("needles") and all(n in t for n in f["needles"])]
+    c = message_code(t) if code is None else str(code or "")
+    return [f for f in fixes if answers(f, t, c)]
 
 
 def objects(f: dict) -> list[str]:
@@ -518,7 +555,7 @@ def objects(f: dict) -> list[str]:
 def public(f: dict) -> dict:
     """A correction as the operation `fixes` returns it (no internal keys)."""
     f = dict(f, objects=objects(f))
-    keep = ("id", "kind", "title", "message", "choices", "rows", "ports", "items", "link", "certain", "objects")
+    keep = ("id", "kind", "title", "message", "choices", "rows", "ports", "items", "link", "certain", "objects", "codes")
     return {k: f[k] for k in keep if k in f and f[k] not in (None, [], "")}
 
 

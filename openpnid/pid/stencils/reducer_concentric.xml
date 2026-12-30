@@ -1,8 +1,8 @@
 <!-- OpenPnID symbol "reducer_concentric": concentric reducer.
      Drawn from ISO 10628-2.
-     Units: px of the symbol (30 x 30, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
-<shape name="reducer_concentric" w="30" h="30" aspect="variable" strokewidth="inherit">
+     Units: px of the symbol (14 x 14, the size in pid/symbols.json; 0.16.43: small like the tee, was 30 x 30); the nozzle places of symbols.json are fractions of it. -->
+<shape name="reducer_concentric" w="14" h="14" aspect="variable" strokewidth="inherit">
   <foreground>
-    <path><move x="0" y="0"/><line x="30" y="8"/><line x="30" y="22"/><line x="0" y="30"/><close/></path><fillstroke/>
+    <path><move x="0" y="0"/><line x="14" y="4"/><line x="14" y="10"/><line x="0" y="14"/><close/></path><fillstroke/>
   </foreground>
 </shape>

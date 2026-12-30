@@ -15,6 +15,8 @@ The BFD and the PFD are drawn from the database into plain draw.io files. The sp
 4. Move blocks, resize them, drag waypoints on the lines, save in draw.io.
 5. Change the model → **Load** → **Generate** again: your layout stays.
 
+A diagram whose code is changed in the model (a copy of a project for another client: `ABC-BFD-001` → `ABC_T-BFD-001`) leaves the database at the next Load, so *Generate* draws only the new code; the old drawing stays in the folder and the Load names it. When only the code changed, the old drawing is copied to the new name, so the layout is kept. A model that lists no diagram of a type removes nothing of that type.
+
 In draw.io move and resize, but do not rename, delete or add blocks and lines: the database wins and puts things back.
 :::
 
@@ -36,7 +38,7 @@ Both commands need a `diagrams` entry in the model; without it you get `No BFD d
 
 The files go to the folders named `bfd` and `pfd` in `project.json` (standard: `03_schematics/bfd` and `03_schematics/pfd`), as `<code>.drawio`.
 
-The PFD places everything itself the first time: unit containers side by side from the left, equipment blocks one below the other inside their container, input terminals on the left and output terminals on the right. The BFD takes the first positions from `nodes` of its diagram entry (`"nodes": {"BL-RAW": [x, y, w, h]}`), when there are any. A unit or a battery limit that has no position there and is not in the drawing yet — a unit added later, typically — is placed by the program: in a row below everything else, from the left, with the size of the blocks that are already there. The run says `1 new block(s) had no position: placed in a row below the drawing`; move it in draw.io and its place is kept.
+The PFD places everything itself the first time: unit containers side by side from the left, equipment blocks one below the other inside their container, input terminals on the left and output terminals on the right, each at the height of the equipment its streams join (top to bottom as the blocks are), so the streams do not cross on the way. The BFD takes the first positions from `nodes` of its diagram entry (`"nodes": {"BL-RAW": [x, y, w, h]}`), when there are any. A unit or a battery limit that has no position there and is not in the drawing yet — a unit added later, typically — is placed by the program: in a row below everything else, from the left, with the size of the blocks that are already there. The run says `1 new block(s) had no position: placed in a row below the drawing`; move it in draw.io and its place is kept.
 
 ::: warning
 In the `nodes` of a **BFD** diagram a key made only of digits is a **unit** (`"010"`, or `"30010"` with the cell when two cells use the same unit code: `unit '010' exists in more than one cell — write the node as cell + unit`). In a PFD diagram a digits-only key is an equipment id.

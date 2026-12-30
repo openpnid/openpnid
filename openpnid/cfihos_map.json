@@ -1,0 +1,45 @@
+{
+  "_doc": [
+    "0.16.41 (point 94 of the list): OpenPnID → the tables of CFIHOS 2.0 (IOGP JIP36), BY NAME ONLY.",
+    "The CFIHOS reference data library is 'All Rights Reserved': no CFIHOS code, definition, picklist or library file is here, only the names",
+    "of tag classes, properties and columns, written as the specification writes them. A class or an attribute that has no safe name here is",
+    "not invented: it is left out of the property file, or its tag class name is left empty, and the export report counts it.",
+    "classes: OpenPnID class code → the first rule that matches gives 'tag class name' (when: {attribute: [values]}, the item's attribute",
+    "or its variant; no 'when' = always). properties: attribute key → property name (only = the classes it holds for; uom = the unit the",
+    "value must have, else it is left out). same_as: a class that follows the rules of another (a control valve by its loop letter).",
+    "lines: the tag class name of every line."
+  ],
+  "classes": {
+    "PU": [{"when": {"pump_type": ["centrifugal"]}, "name": "centrifugal pump"},
+           {"when": {"pump_type": ["liquid ring"], "variant": ["liquid ring"]}, "name": "vacuum pump"}],
+    "TK": [{"name": "tank"}],
+    "HE": [{"when": {"exchanger_type": ["plate"], "variant": ["plate"]}, "name": "plate heat exchanger"}, {"name": "heat exchanger"}],
+    "EV": [{"name": "evaporator"}],
+    "MO": [{"name": "electric motor"}],
+    "AG": [{"name": "agitator"}],
+    "MX": [{"name": "mixer"}],
+    "HV": [{"when": {"valve_type": ["ball"]}, "name": "ball valve"}, {"when": {"valve_type": ["needle"]}, "name": "needle valve"}],
+    "XV": [{"when": {"valve_type": ["ball"]}, "name": "ball valve"}, {"when": {"variant": ["motor"]}, "name": "motor operated valve"}],
+    "CV": [{"name": "check valve"}],
+    "TV": [{"when": {"valve_type": ["globe"]}, "name": "globe control valve"}],
+    "LT": [{"name": "level transmitter"}]
+  },
+  "same_as": {"PV": "TV", "LV": "TV", "FV": "TV"},
+  "properties": {
+    "design_pressure": {"name": "upper limit design pressure", "uom": ["bar(g)"]},
+    "design_temperature": {"name": "upper limit design temperature", "uom": ["°C"]},
+    "power_rated": {"name": "rated output power", "only": ["MO"], "uom": ["kW"]},
+    "power": {"name": "rated output power", "only": ["MO"], "uom": ["kW"]},
+    "shaft_power_abs": {"name": "driven unit normal operating shaft power", "uom": ["kW"]},
+    "weight_empty": {"name": "dry weight", "uom": ["kg"]},
+    "size": {"name": "nominal size", "uom": ["DN"]},
+    "volume_total": {"name": "nominal tank capacity", "only": ["TK"], "uom": ["m3"]},
+    "flow": {"name": "normal operating mass flow rate", "uom": ["kg/h"]},
+    "heat_area": {"name": "heat transfer area", "uom": ["m2"]}
+  },
+  "register": {
+    "maker": "manufacturer company name",
+    "model": "model part name"
+  },
+  "lines": {"tag class name": "pipe"}
+}

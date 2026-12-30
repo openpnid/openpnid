@@ -60,7 +60,7 @@ A term is always a **reference**, never a value. The values (levels, temperature
 |---|---|---|
 | `30010TT001.HH` | the alarm `HH` of the probe is active. Types `LL`, `L`, `H`, `HH` | an alarm of that type defined on the probe |
 | `30010LT001.EMPTY_DONE` | the threshold with that code (capital letters) is reached | a threshold with that code |
-| `30010LS001` | the switch is activated ([Switches](help:switches)) | a class with `is_digital` (`LS`, `PS`, `PDS`, `TS`, `FS`, `ZS`) |
+| `30010LS001` | the switch is activated ([Switches](help:switches)) | a class with `is_digital` (`LS`, `PS`, `PDS`, `TS`, `FS`, `ZS`, and the hand switch `HS`: operator consent, local/remote selector, emergency stop) |
 | `30010PU001.on` | the active object is running, or open for a valve | behaviour with `has_onoff` (active devices) |
 | `30010PU001.off` | the active object is stopped, or closed | the same |
 | `state:RUN` | the plant is in that state | the state defined in the control model |
@@ -105,7 +105,7 @@ These are errors of the **load**: nothing is written to the database. The messag
 | Message | Meaning | What to do |
 |---|---|---|
 | `interlock {code}: target {tag} cannot be interlocked (behaviour '{behaviour}' has no can_be_interlocked)` | the target is a tank, a probe… | choose an active device or a loop |
-| `interlock {code}: term {tag} (switch) — behaviour '{behaviour}' has no is_digital` | a bare tag that is not a switch (`30010PU001` instead of `30010PU001.on`) | add `.on` or use a switch |
+| `interlock {code}: term {tag} (switch) — behaviour '{behaviour}' has no is_digital` | a bare tag that is not a switch (`30010PU001` instead of `30010PU001.on`) | add `.on` or use a switch; an object whose behaviour is wrong for it: `item_set` with `behaviour`, or the field *behaviour* of its form |
 | `interlock {code}: term {tag} (onoff) — behaviour '{behaviour}' has no has_onoff` | `.on` or `.off` on an item that is not an active device | use another term |
 | `interlock {code}: term {tag} (alarm) — behaviour '{behaviour}' has no has_alarm` | an alarm of an item without alarms | choose a probe or switch |
 | `interlock {code}: {tag}.{ref} — no such alarm defined (alarms / thresholds of the control model)` | the alarm type is not defined on that probe (the same with *threshold*) | add the alarm or threshold to the control model |

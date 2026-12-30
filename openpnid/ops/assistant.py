@@ -32,7 +32,7 @@ KEEP_ACTIVITY = 200
 KEEP_SUGGESTIONS = 50
 RECENT_HOURS = 12                  # the strip opens by itself when an AI worked on the project in the last hours
 # writes of an AI that stay writes when proposals are on: bookkeeping of the AI itself, not changes to the plant
-NOT_PROPOSED = frozenset({"session_begin", "session_end", "suggest", "class_propose", "project_close"})      # 0.15.130: a file of its own, nothing of the project
+NOT_PROPOSED = frozenset({"session_begin", "session_end", "suggest", "class_propose", "project_close", "issue_report"})      # 0.15.130: a file of its own, nothing of the project
 OBJECT_PARAMS = ("tag", "equipment", "line", "target", "item", "from_ref", "to_ref", "ref", "host", "typical", "code")
 
 
@@ -317,8 +317,14 @@ def accept(root, rid: int, user: str, in_app: bool = False, seen: str = "") -> d
       unless `seen` is the stamp of the files of now (the user accepted the new changes, shown in the strip by view());
     - else it is carried out as the AI, approved by the user (or, in_app, with the rights of the AI); a run that fails closes it as 'failed'."""
     from . import core
-    from . import requests as rq
     root = Path(root)
+    with core.Lock(root, "accept"):     # 0.16.62 (#49): two accepts at the same moment (a double click, two tabs) — one after the other,
+        return _accept(root, rid, user, in_app, seen)     # and the second reads the status the first left: done, nothing runs twice
+
+
+def _accept(root: Path, rid: int, user: str, in_app: bool, seen: str) -> dict:
+    from . import core
+    from . import requests as rq
     req = next((r for r in rq.all_requests(root) if int(r.get("id", 0)) == int(rid)), None)
     if req is None:
         raise ValueError(_("there is no request {n}").format(n=rid))
@@ -329,7 +335,8 @@ def accept(root, rid: int, user: str, in_app: bool = False, seen: str = "") -> d
     if in_app and req.get("kind") != "proposal":
         raise ValueError(_("request {n} removes or takes back something: a person approves it in the dashboard (strip or page Requests)").format(n=rid))
     approver = None if in_app else (user or "user")
-    pre = core.run(root, req["op"], req["params"], actor=req["actor"], preview=True, approved_by=approver, in_app=in_app, journal=False)
+    pre = core.run(root, req["op"], req["params"], actor=req["actor"], preview=True, approved_by=approver, in_app=in_app, journal=False,
+                   deferred_tags=req.get("kind") == "proposal")
     if not pre.get("ok"):
         _journal(root, pre, req)
         rq.fail(root, rid, user or "user", pre.get("error") or {})
@@ -368,7 +375,8 @@ def view(root, req: dict) -> dict:
         if len(_VIEWS) > 200:
             _VIEWS.clear()
         try:
-            pre = core.run(root, req["op"], req.get("params") or {}, actor=req.get("actor"), preview=True, approved_by="user", journal=False)
+            pre = core.run(root, req["op"], req.get("params") or {}, actor=req.get("actor"), preview=True, approved_by="user", journal=False,
+                           deferred_tags=req.get("kind") == "proposal")
         except Exception as e:          # noqa: BLE001 — the strip shows what it can
             pre = {"ok": False, "error": {"code": "refused", "message": str(e)}}
         if pre.get("ok"):
@@ -426,3 +434,29 @@ def suggest_op(ws, p, preview):
         return {"changes": [_("a suggestion is shown in the assistant strip")]}
     s = add_suggestion(ws.root, text, ws.actor.label, p.get("request"), p.get("object") or "")
     return {"changes": [_("suggestion {n} shown in the assistant strip").format(n=s["id"])], "data": {"suggestion": s["id"]}}
+
+
+@op("issue_report", "write", "0.16.59 (LISTA 92): reports a problem of OpenPnID — a wrong result, a refusal that should not be, a message that does not say "
+                             "what to do. It becomes a row of ISSUES.md of the project with the version, the system and the object; an open row that "
+                             "says the same is not written twice. Nothing is sent anywhere: the result has the link to the form of a new issue on "
+                             "GitHub, filled in — give it to the user, who decides. Not for questions about the plant.", group="assistant",
+    params={"text": {"type": "string", "description": "what happens, in a few sentences (what was done, what came out)"},
+            "expected": {"type": "string", "description": "what should have happened"},
+            "area": {"type": "string", "description": "dashboard | model | check | P&ID | lists | AI | install | other"},
+            "object": {"type": "string", "description": "the tag, line or page it is about"}}, required=("text",))
+def issue_report_op(ws, p, preview):
+    from .. import issue_report as ir
+    text = (p.get("text") or "").strip()
+    if not text:
+        raise OpError("missing_parameter", _("{op}: parameter(s) missing: {names}").format(op="issue_report", names="text"))
+    area = str(p.get("area") or "other").strip()
+    if area not in ir.AREAS:
+        raise OpError("bad_option", _("area '{a}': one of {list}").format(a=area, list=", ".join(ir.AREAS)))
+    dup = ir.similar(ws.root, text)
+    if preview:
+        return {"changes": [_("row {n} of ISSUES.md already says it").format(n=dup["n"]) if dup else _("a row in ISSUES.md of the project")]}
+    r = ir.report(ws.root, text, p.get("expected") or "", area, obj=p.get("object") or "", by=ws.actor.label)
+    msg = (_("row {n} of ISSUES.md already says it: nothing written again").format(n=r["row"]["n"]) if r["duplicate"]
+           else _("written in ISSUES.md, row {n}").format(n=r["row"]["n"]))
+    return {"changes": [msg], "data": {"row": r["row"]["n"], "duplicate": r["duplicate"], "github_url": r["url"], "context": r["context"],
+                                       "note": _("nothing was sent: give the link to the user — on GitHub they can change the text before sending it")}}

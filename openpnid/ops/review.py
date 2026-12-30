@@ -385,6 +385,8 @@ def run_review(db, root: Path, only: str | None = None, unit: str | None = None,
                 if not (plant.alarms.get(tag, set()) & set(rule.get("types") or [])):
                     add(rule, tag, rule["title"], note)
             elif kind == "needs_attr":
+                if plant.line_roles.get(tag, set()) & set(rule.get("unless_line") or []):
+                    continue                                    # 0.16.38 (issue #8): the line says where it goes (a relief valve's outlet)
                 for key in rule.get("attrs") or []:
                     if plant.attrs.get(tag, {}).get(key) in (None, ""):
                         add(rule, tag, rule["title"].replace("{attr}", key), note, attr=key)

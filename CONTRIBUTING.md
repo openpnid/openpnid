@@ -8,6 +8,9 @@ Thank you for your interest. OpenPnID is a young program, published as a preview
 - **Bug reports, ideas and discussions are welcome**: they are what shapes the program now.
 - **Code contributions are not accepted for now.** Please do not open pull requests with code: they will be closed
   without review. If this changes, this file will say how, and under which terms, before the first one is accepted.
+- **Plugins are welcome**: a plugin is your own package, with your own licence (compatible with the AGPL), that adds to
+  OpenPnID without changing it — [docs/PLUGINS.md](docs/PLUGINS.md) walks through writing one, from the example in
+  [examples/plugin_example](examples/plugin_example).
 
 ## Reporting a bug
 

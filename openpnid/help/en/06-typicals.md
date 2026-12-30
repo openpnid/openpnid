@@ -66,6 +66,8 @@ An instance can only be created from an equipment that holds **no tagged items o
 | `n (instance number) is required with a typical` | `n` is empty |
 
 ::: detail
+An assistant adds an instance with the operation `equipment_add`, giving `typical` ([Working with an AI](help:ai)).
+
 **Instances are always identical to the master**
 
 You cannot change one object of one instance. This is the point of a typical, and it has two consequences:

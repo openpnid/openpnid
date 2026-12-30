@@ -207,7 +207,9 @@ class WorkedExample(unittest.TestCase):
     def test_check_and_the_outputs(self):
         check = self.p.cli("check").stdout
         warns = [w.strip() for w in check.splitlines() if "warn:" in w]
-        expected = ["! warn: terminal BL-STM is not connected", "! warn: 8 balance value(s) are assumptions",
+        expected = ["! warn: terminal BL-STM is not connected",
+                    "! warn: 2 object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): 30010TV001, 30010XV001",
+                    "! warn: 8 balance value(s) are assumptions",
                     "! warn: 3 interlockable object(s) without any interlock (30010PU001, 30010TIC001, 30010TV001)", "! warn: 8 line(s) with missing data (0001: design_pressure"]
         self.assertEqual(len(warns), len(expected), check)
         for warn, start in zip(warns, expected):

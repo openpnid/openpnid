@@ -104,7 +104,8 @@ CREATE TABLE IF NOT EXISTS equipment (
     optional     INTEGER NOT NULL DEFAULT 0,
     status       TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'deleted')),
     typical_code TEXT REFERENCES typical(code),
-    n            INTEGER                 -- instance number, used in the names of its objects ('{n}')
+    n            INTEGER,                -- instance number, used in the names of its objects ('{n}')
+    scope        TEXT                    -- 0.16.55 (issue #31): 'existing' = already on site (in the model, out of the purchasing lists); NULL = new
 );
 -- names unique among ACTIVE equipment of a unit (a deleted name can be reused by a new equipment)
 CREATE UNIQUE INDEX IF NOT EXISTS equipment_active_name ON equipment (unit_id, name) WHERE status = 'active';
@@ -210,6 +211,7 @@ CREATE TABLE IF NOT EXISTS sub_equipment (
     mounted_side      TEXT,                                   -- 0.15.55: the nozzle of THIS object that sits on it (chosen, or proposed from the flow)
     drawn        INTEGER NOT NULL DEFAULT 1,                 -- 0.15.49 (point 37): 0 = in the lists, not in the P&ID by choice (not parked)
     part_id      INTEGER REFERENCES part(id),                -- 0.15.67 (point 60): the part of a catalog the object comes from (PFD model, field part)
+    scope        TEXT,                                       -- 0.16.55 (issue #31): its own 'new' / 'existing'; NULL = the one of its equipment
     UNIQUE (unit_id, class_code, seq)
 );
 -- a machine has one motor, a motor one VSD (1:1 along the drive train; twin motors share a model, not the relation)
@@ -437,6 +439,7 @@ CREATE TABLE IF NOT EXISTS setpoint (
     note             TEXT,
     from_typical     INTEGER NOT NULL DEFAULT 0,   -- 1 = expanded from a typical role (edit the typical)
     status           TEXT,                -- 0.15.139: 'proposed' (an AI wrote it) until a person confirms; NULL = a person's
+    starting_output_ref TEXT,             -- 0.16.52 (issue #19): written as a reference (ctrl_refs.py); starting_output is its number
     PRIMARY KEY (sub_equipment_id, state_id)
 );
 
@@ -476,6 +479,8 @@ CREATE TABLE IF NOT EXISTS threshold (
     note             TEXT,
     from_typical     INTEGER NOT NULL DEFAULT 0,
     status           TEXT,                -- 0.15.139: as setpoint.status
+    value_ref        TEXT,                -- 0.16.52 (issue #19): value written as a reference (ctrl_refs.py); value is its number
+    delay_ref        TEXT,                --   the same for delay_s
     PRIMARY KEY (sub_equipment_id, state_id, code),
     CHECK (kind = 'parameter' OR condition IS NOT NULL)
 );
@@ -707,7 +712,8 @@ CREATE TABLE IF NOT EXISTS line (
     note                  TEXT,
     sort                  INTEGER NOT NULL DEFAULT 0,
     tap_next              INTEGER NOT NULL DEFAULT 1,     -- 0.13.0: number of the next tap of this line (T1, T2…): a tap name is never given twice
-    typical_local         TEXT                            -- 0.15.29: a line of a typical: its number in the typical (L7), the same on every instance
+    typical_local         TEXT,                           -- 0.15.29: a line of a typical: its number in the typical (L7), the same on every instance
+    scope                 TEXT                            -- 0.16.55 (issue #31): 'existing' / 'new' of a line of the plant; NULL = new (a line of an instance: its instance)
 );
 CREATE INDEX IF NOT EXISTS line_from ON line (from_sub_equipment_id, from_nozzle);
 CREATE INDEX IF NOT EXISTS line_to ON line (to_sub_equipment_id, to_nozzle);

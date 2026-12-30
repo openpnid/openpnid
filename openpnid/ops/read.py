@@ -270,9 +270,20 @@ def _status_more(ws) -> dict:
             "next": {"text": nxt["text"], "page": nxt.get("link") or "/", "step": nxt.get("step", "")} if nxt else None}      # a button (post): on the tab Project
 
 
-@op("check", "read", "The consistency checks of the project, as data: every error and warning with the tags and lines it names.", group="read")
+@op("check", "read", "The consistency checks of the project, as data: every error and warning with its stable code, the tags and lines it names, "
+                     "and `fixes`: the ids of the corrections that answer it (carry one out with the operation fix, preview first).", group="read")
 def check(ws, p, preview):
-    return {"data": {"issues": issues(ws.db)}}
+    found = issues(ws.db)
+    try:                                       # 0.16.11 (rest of point 73): the Fix… of a finding, matched by its code, not by its words
+        from .fixes import find, for_message
+        fx = find(ws.db, {k: ws.data(k) for k in ("pfd", "piping", "ctrl", "bal") if k in ws.models.files})
+        for i in found:
+            ids = [f["id"] for f in for_message(fx, i["message"], i.get("code") or "")]
+            if ids:
+                i["fixes"] = ids
+    except Exception:          # noqa: BLE001 — a model file in a shape the finder does not know: the findings without their corrections
+        pass
+    return {"data": {"issues": found}}
 
 
 @op("units", "read", "The cells and units of the project with their codes and names (a new equipment goes into one of them).", group="read")
@@ -341,6 +352,12 @@ def describe(ws, p, preview):
         "loops": [{k: lp[k] for k in ("controller", "pv", "output", "range_low", "range_high", "action")} for lp in db.rows(
             "SELECT * FROM v_loop WHERE controller = ? OR pv = ? OR output = ?", (tag, tag, tag))],
     }
+    try:                                                        # 0.16.55 (issue #31): new or existing, and where it comes from
+        sc = db.rows("SELECT scope, scope_from FROM v_scope WHERE kind = 'item' AND sub_equipment_id = ?", (r["sid"],))
+    except Exception:                                           # noqa: BLE001 — a database of before 0.16.55, not upgraded yet
+        sc = []
+    if sc:
+        out["scope"] = {"scope": sc[0]["scope"], "from": {"own": "own", "equipment": "equipment", "default": "default"}[sc[0]["scope_from"]]}
     found = issues_of(stored_issues(db), [tag])                 # 0.15.93: what the last Check said of it (the view of the object in the chat)
     if found:
         out["check_findings"] = found

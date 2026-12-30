@@ -160,6 +160,8 @@ The program looks for it in this order:
 2. a command `drawio`, `draw.io` or `drawio-desktop` in the `PATH`;
 3. the usual places: `/opt/drawio/drawio`, `/usr/bin/drawio`, `/snap/bin/drawio`, `/Applications/draw.io.app` on macOS.
 
+**Export of the drawings: off** (Settings › This computer) never starts it: the drawings are written, without SVG and PDF, and the messages say *switched off* — for a draw.io that cannot work on this computer (a snap that cannot read the temporary folder) or a slow computer.
+
 When it is not found, every command that makes a drawing ends with `Export skipped: draw.io desktop executable not found: …` and the page **Drawings** says `Executable: NOT FOUND`. The drawing itself is complete: install the program and press **Export SVG + PDF** on the Drawings page, nothing has to be generated again. More in [Drawings](help:drawings#export-through-draw-io-desktop).
 
 ::: warning

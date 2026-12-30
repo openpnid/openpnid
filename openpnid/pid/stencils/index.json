@@ -146,6 +146,7 @@
     "FNL": "funnel",
     "DSI": "steam_injector",
     "DSH": "desuperheater",
-    "BBS": "bigbag_station"
+    "BBS": "bigbag_station",
+    "TV.three-way": "valve_three_way_diaphragm"
   }
 }

@@ -2123,7 +2123,7 @@ Also used by: `PV`, `LV`, `FV`.
 | `cv_selected` | sizing |  | V |  |  |
 | `characteristic` | sizing |  | R |  | equal percentage \| linear \| quick opening Options: equal percentage, linear, quick opening |
 | `rangeability` | sizing |  | D |  |  |
-| `valve_type` | construction |  | R |  | globe \| angle \| ball segment \| butterfly \| diaphragm \| single seat hygienic Options: globe, angle, ball segment, butterfly, diaphragm, single seat hygienic |
+| `valve_type` | construction |  | R |  | globe \| angle \| ball segment \| butterfly \| diaphragm \| single seat hygienic Options: globe, angle, ball segment, butterfly, diaphragm, single seat hygienic, three-way mixing, three-way diverting |
 | `size` | construction | DN | R |  |  |
 | `rating` | construction |  | R |  | PN10 \| PN16 \| PN40 \| class 150 Options: PN10, PN16, PN40, class 150 |
 | `body_material` | construction |  | R |  |  |

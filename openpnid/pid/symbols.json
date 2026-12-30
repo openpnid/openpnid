@@ -4189,6 +4189,31 @@
       ],
       "inline": true,
       "variants": {
+        "three-way": {
+          "size": [
+            40,
+            48
+          ],
+          "roles": {
+            "inlet": [
+              0.0,
+              0.579
+            ],
+            "outlet": [
+              1.0,
+              0.579
+            ],
+            "outlet_2": [
+              0.5,
+              1.0
+            ],
+            "actuator_air": [
+              0.5,
+              0.091
+            ]
+          },
+          "style": "shape=stencil(vVTLboMwEPwaH4mCTVPuafobaAsLWHUwWrtA/r5G66qBiqhqm952POPxjl9CHV0LPQq57+CMQj0JKQcwAxa+JcRihEtRaehbguYcuCAcWZXtGbYR5gzB9Vj6DyPS8GKQGefJvuKoKx+n6K5F0n5m1UmoY20JG7JvXcW4h1k5V2c7zC1OPE/GlS8M0wiFfGa10d22Wj7u8pU+FJ9LcZfX9FYb+e0ugMoAKYpTyTRF+YHhlMCkXULWg9e2Yy46GaAGk2CT1AaaBeVGxP5qOI1ujJS83VlprMPNDai1Md/fhNVRPOwOvzyMpX4pz+6ZJLtzlOwfsyyvZpb/aZDV9fri/pMgoVi//jDEX5M6vQM=);"
+        },
         "butterfly": {
           "style": "shape=stencil(nVTRcoMgEPwaHnUiaJL3NP2NzMWcypSIcxBN/r5Y6DTQxrQdH2TZZVk5DyZ2poMBGV/1cEYmXhjnI6gRD8eLtUiNuh1OEoaOoD07zgknrypXHnYxBDNgbT+NSMJRoWeMJf2GkzzZsET2HZK0Myv2TOwaTdiSvvQnjweYlfPorMc54tWv42Grm4dFgIy/erWS/WM13+TbRO8GX1v5lPf0oxjb5RRAtYMUxAX3NAX52sNrBldpMtIWrNS954KTAmoxczZZo6CNKDMhDnfTRXDzSPDlZLXSBh8eQCOV+v0hJKWo8vViMWJ5mSaLvcs/mpdP3P9Z53XkKjaLGUQZZ95+y/wkhYExwnM5aq00uUn//jBmXBQwP4k7KiUHcxeo2ORV3ABVLqJGrqI+rhLDn38HQmNdtybflTawm/K3i9i/Aw==);",
           "roles": {
@@ -4469,10 +4494,16 @@
     },
     "RED": {
       "symbol": "FITTING.reducer_conc",
-      "style": "shape=stencil(lZHBDsIgDIafhvtCL97nfA2DrHONDJbCpr69kC5x7GDirf//fw1tUdDG0cyodOPNhArOSmvGfrHIVxu8RZ+YbDYz8ZQYGpFjLU2c0SbxVsNkbg4liYnDA5/Up62F/IhMqaTQKWiHwHjnsPhe9GwKWaoprGW2l/RtL70rpfRFWEd+x0INn/6BS/2DrmE4zmFdiLg3cvHdaCDn5CAH5HiEbMnXQPcB);",
+      "style": "shape=stencil(lZHdDoMgDIWfhnsF38C511gY1tkMwRT82dsPUpepF0t213P6tTkUoerQ6xGELJweQKiLkJKgnQzQzXhnwEVCk8xELNwuK5b9UeowgonszZpQ3y1wJ0TyT1iwjdsIuh4IY+6qRqi68wQP8pNrWY86k7ka/JyzrTxX8L7XQQl5Zdai27GfWBtc/QOXv1cfY5Tn1cb6AHsjFd8XdWgtH+SEnI+QLP4a1bwB);",
       "size": [
-        30,
-        30
+        14,
+        14
+      ],
+      "old_sizes": [
+        [
+          30,
+          30
+        ]
       ],
       "nozzles": [
         [
@@ -4489,10 +4520,16 @@
       "fitting": true,
       "variants": {
         "eccentric": {
-          "style": "shape=stencil(pZFBEsIgDEVPw76CN6j1Gg7SVDJS6ATa6u2FSdW2Czfu8v9/GZIgVB2tHkDIyusehDoJKQna0QBdwBjwidBkLwMzp6piaVmWukgdBzCJvUkT6qsDTmKicIcZ27S0oLdAmEqqGqHqLhDcKIy+ZT3oQpaqD1MZ7cF9y8PPjRLyzKxDv2LVH/Dh+JPewu/9P7BxIcLayMV3ow6d44PskP0RssU/o5oX);",
+          "style": "shape=stencil(nZFNEoMgDIVPw16h0wtYe40OxVgzRXAC/vT2hYmdqosuust77wuEIFQVOj2AkIXTPQh1EVISNKMBuoEx4CKhSV4CZk7LE8tulQVLHQYwkb1JE+q7BU5CJP+EGZu4tqDrgDDmVNVCVa0neJAfXcN60JnMVe+nPNrCfetNr50S8sqsRbdhP1P+A59/wvspyuPJxvoAWyMV3we1aC3v44Acd5As/hhVvwE=);",
           "size": [
-            30,
-            22
+            14,
+            10
+          ],
+          "old_sizes": [
+            [
+              30,
+              22
+            ]
           ],
           "drawio": "shape=mxgraph.pid.piping.eccentric_reducer"
         }

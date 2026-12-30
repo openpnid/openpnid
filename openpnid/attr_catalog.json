@@ -7904,7 +7904,9 @@
             "ball segment",
             "butterfly",
             "diaphragm",
-            "single seat hygienic"
+            "single seat hygienic",
+            "three-way mixing",
+            "three-way diverting"
           ],
           "help": "globe | angle | ball segment | butterfly | diaphragm | single seat hygienic"
         },

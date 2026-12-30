@@ -100,7 +100,7 @@ class Stencils(unittest.TestCase):
         """/static/symbol-stencils.js: every stencil symbols.json draws, under the name of its style, the XML mxGraph reads."""
         sym = _sym()
         m = osy.stencil_map(sym)
-        self.assertEqual(len(m), 130)                             # 67 of ours + the 7 written straight into their style before + 56 born ours (0.15.121–123)
+        self.assertEqual(len(m), 131)                             # 67 of ours + the 7 written straight into their style before + 56 born ours (0.15.121–123) + TV three-way (0.16.62)
         self.assertIn(re.search(r"shape=(stencil\([^)]*\))", sym["classes"]["PU"]["style"])[1], m)
         self.assertTrue(all(x.startswith("<shape") for x in m.values()))
         js = osy.stencils_js(sym)

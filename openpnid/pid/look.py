@@ -28,7 +28,7 @@ import re
 
 from . import colors
 
-KINDS = ("equipment", "inline", "instrument", "fitting")          # the colours: by kind
+KINDS = ("equipment", "inline", "instrument", "fitting", "existing")     # the colours: by kind (0.16.57: objects and lines already on site)
 # 0.15.34 (point 25 of the list): the factor of size by CATEGORY of symbol; which
 # class is in which category: symbols.json › scale_categories (a class, or CLASS.variant before its class)
 CATEGORIES = ("vessels", "thermal", "machines", "drives", "packages", "valves", "line_accessories", "fittings", "instruments")
@@ -36,7 +36,7 @@ OLD_KIND = {"equipment": ("vessels", "thermal", "machines", "drives", "packages"
             "fitting": ("fittings",), "instrument": ("instruments",)}        # the factors of 0.15.31, by kind
 TEXTS = ("tag", "name", "line", "nozzle", "bubble", "note")
 COLOR_RE = re.compile(r"^#[0-9a-fA-F]{6}$")
-DEFAULT_COLORS = {"equipment": "#0369a3", "inline": "#1a1a1a", "instrument": colors.instrument_color(), "fitting": "#1a1a1a"}
+DEFAULT_COLORS = {"equipment": "#0369a3", "inline": "#1a1a1a", "instrument": colors.instrument_color(), "fitting": "#1a1a1a", "existing": "#9aa0a6"}
 SCALE_RANGE = (0.25, 4.0)
 SIZE_RANGE = (3, 30)
 

@@ -29,6 +29,8 @@ _XDG = Path(tempfile.mkdtemp(prefix="openpnid-tests-xdg-"))
 os.environ["XDG_CONFIG_HOME"] = str(_XDG / "config")       # before importing OpenPnID: project.py reads it at import
 os.environ["XDG_DATA_HOME"] = str(_XDG / "data")
 os.environ["P15_USER"] = "test"
+if os.environ.get("OPENPNID_TEST_DRAWIO") != "1":            # 0.16.39 (issue #9): never the draw.io of this computer, unless asked
+    os.environ["OPENPNID_DRAWIO_FIND"] = "0"                   # (a snap that cannot read /tmp made every export wait ~5 s and fail)
 os.environ["OPENPNID_ALLOW_RENUMBER"] = "1"                    # the fixture is a project of before 0.12.5 (no tags in the files)
 os.environ.pop("P15_PROJECT", None)
 sys.path.insert(0, str(REPO))
@@ -251,3 +253,10 @@ def form_fields(body: str, action_ends: str) -> list:
     ps = P()
     ps.feed(body)
     return [tuple(x) for x in ps.out]
+
+
+def ai_writes_directly(root) -> None:
+    """0.16.60 (LISTA 86): a new project has "The AI proposes, I accept" on. A test of what an AI writes by itself turns it off."""
+    f = Path(root) / "00_management" / "assistant.json"
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text('{"propose": false}\n', encoding="utf-8")

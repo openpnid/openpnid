@@ -47,6 +47,15 @@ def is_dexpi2(root) -> bool:
     return root.tag == "Model" and any(DEXPI2.search(i.get("source") or "") for i in root.findall("Import"))
 
 
+def own_class(tag: str, dexpi_class: str, codes: set) -> str | None:
+    """0.16.23: DEXPI has one class where OpenPnID has several (Tank: TK, RX…; FlowMeasuringElement: FE, FT, FI, FQ; PipeFitting: SMP, CAP, VB…).
+    A 15P tag, as our own export writes it, says which with its letters — when they are a class of the catalog that is written
+    with this very DEXPI class; None otherwise (another tool's file: the class of DEXPI decides)."""
+    from .dexpi2_export import classes_of
+    m = TAG_RE.match(tag or "")
+    return m[3] if m and m[3] in codes and dexpi_class in classes_of(m[3]) else None
+
+
 class Obj:
     """An <Object> of DEXPI 2.0: its class name (the part after the last '.' or '/'), id, Data (property -> text), Components
     (property -> [Obj]) and References (property -> [ids])."""
@@ -66,8 +75,9 @@ class Obj:
                     self.data[prop] = (s.text or "").strip()
                 elif r is not None:
                     self.data[prop] = (r.get("data") or "").rsplit(".", 1)[-1]
-                else:                                    # a multi-language string, an aggregated value: its first text
-                    t = next((x.text for x in c.iter("String") if (x.text or "").strip()), None)
+                else:                                    # a multi-language string, an aggregated value: its first text (not its Language)
+                    lang = {id(x) for d in c.iter("Data") if d.get("property") == "Language" for x in d.iter("String")}
+                    t = next((x.text for x in c.iter("String") if (x.text or "").strip() and id(x) not in lang), None)
                     if t is not None:
                         self.data[prop] = t.strip()
             elif c.tag == "Components":
@@ -115,7 +125,7 @@ def read_root(root, path: Path, catalog: dict):
     rev_pc.update(PIPING_MORE)
     instruments = set(catalog.get("instrument_codes", {}))
     plain_codes = set(catalog.get("codes", {}))
-    p = Proposal(source=str(path), drawing=(root.get("name") or "").replace("_", " "))
+    p = Proposal(source=str(path), drawing=re.sub(r"^M_(?=\d)", "", root.get("name") or "").replace("_", " "))
     p.dexpi_version = version
     owner, node_of = {}, {}                              # element id -> (kind, record, nozzle record); PipingNode id -> (element id, index)
 
@@ -127,8 +137,8 @@ def read_root(root, path: Path, catalog: dict):
 
     # --- equipment and nozzles
     for e in plant.all("TaggedPlantItems"):
-        cls = rev_eq.get(e.cls)
         tag = e.data.get("TagName") or e.id
+        cls = own_class(tag, e.cls, plain_codes) or rev_eq.get(e.cls)
         if not cls:
             cls = "PK"
             p.notes.append(_("{tag}: DEXPI class {cls} has no OpenPnID class — imported as PK (package); change the class after the import").format(tag=tag, cls=e.cls))
@@ -183,15 +193,16 @@ def read_root(root, path: Path, catalog: dict):
                     p.terminals.append(rec)
                     owner[it.id] = ("terminal", rec, None)
                     continue
-                if it.cls in PASS_THROUGH or (it.cls in END_CAPS and n >= 2):
+                own = own_class(it.data.get("PipingComponentNumber") or it.data.get("PositionNumber"), it.cls, plain_codes | instruments)
+                if not own and (it.cls in PASS_THROUGH or (it.cls in END_CAPS and n >= 2)):
                     owner[it.id] = ("through", None, None)
                     continue
-                if it.cls in END_CAPS:
+                if it.cls in END_CAPS and not own:
                     owner[it.id] = ("passive", None, None)
                     caps += 1
                     continue
                 number, fail = actuated.get(it.id, (None, None))
-                cls = rev_pc.get(it.cls)
+                cls = own or rev_pc.get(it.cls)
                 tag = it.data.get("PipingComponentNumber") or it.data.get("PositionNumber") or it.data.get("PipingComponentName") or ""
                 attrs = {}
                 if number:
@@ -345,6 +356,8 @@ def read_root(root, path: Path, catalog: dict):
         if not cls:
             p.notes.append(_("instrument {letters} {number}: no OpenPnID class for these letters — not imported").format(letters=letters or "?", number=number))
             continue
+        if TAG_RE.match(number) and any(i["tag"] == number for i in p.inline):
+            continue                                     # 0.16.23: our own flow transmitter in the pipe: it is already there, as an in-line object
         p.instruments.append({"id": f.id, "class": cls, "letters": letters, "number": number, "tag": tag, "name": tag, "attrs": {}})
     for lp in plant.all("InstrumentationLoopFunctions"):
         members = [index[x] for x in lp.refs.get("ProcessInstrumentationFunctions", []) if x in index]

@@ -45,6 +45,16 @@ DATASETS: dict[str, list[tuple[str, str | None]]] = {
                ("SELECT a.owner, a.key, a.value, a.uom, a.status FROM v_attr a WHERE a.owner_kind = 'sub_equipment' AND a.owner IN "
                 "(SELECT tag15p FROM v_sub_equipment WHERE class_code IN ('MO', 'VSD'))", "owner")],
 }
+# 0.16.55 (issue #31): queries added to a dataset only when they find something — a project with nothing marked existing keeps the
+# fingerprints it had (no document marked completed turns red for the new field)
+WHEN_ANY: dict[str, list[tuple[str, str | None]]] = {
+    "equipment": [("SELECT ref, unit_full, scope FROM v_scope WHERE kind = 'equipment' AND scope = 'existing'", "unit_full")],
+    "items": [("SELECT ref, unit_full, scope FROM v_scope WHERE kind = 'item' AND scope_from = 'own'", "unit_full")],
+    "motors": [("SELECT ref, unit_full, scope FROM v_scope WHERE kind = 'item' AND scope = 'existing'", "unit_full")],
+    "connections": [("SELECT ref, unit_full, scope FROM v_scope WHERE kind = 'line' AND scope = 'existing'", "unit_full")],
+    "line_data": [("SELECT ref, unit_full, scope FROM v_scope WHERE kind = 'line' AND scope = 'existing'", "unit_full")],
+    "nozzles": [("SELECT ref, unit_full, scope FROM v_scope WHERE kind = 'item' AND scope = 'existing'", "unit_full")],
+}
 ID_COL = re.compile(r"(^|_)id$")
 KEEP = {"equipment_id"}                  # written in the model files: the same on every computer
 
@@ -72,6 +82,10 @@ def of(db, names, unit: str | None = None) -> dict:
         if name not in DATASETS:
             continue
         rows = [_rows(db, sql, how, unit) for sql, how in DATASETS[name]]
+        for sql, how in WHEN_ANY.get(name, []):
+            got = _rows(db, sql, how, unit)
+            if got and got[0][:1] != ["?"]:              # found something (a database of before 0.16.55 has no v_scope: nothing)
+                rows.append(got)
         out[name] = hashlib.sha1(json.dumps(rows, default=str, ensure_ascii=False).encode("utf-8")).hexdigest()[:12]
     return out
 

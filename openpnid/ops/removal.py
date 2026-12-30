@@ -512,6 +512,61 @@ def is_open(ref) -> bool:
     return str(ref or "").strip().lower() == OPEN_END
 
 
+def remove_state(ctrl: dict, code: str) -> tuple[dict, dict, list[str]]:
+    """0.16.20: a plant state taken out of the control model (in place) with every row that names it: its setpoints, alarms, thresholds, its
+    place in the states of the equipment and typicals, the 'next_state' of the thresholds that lead to it. An interlock is a logic and
+    is not rewritten: one that reads the state must be changed first (ValueError); one that reads an alarm or a threshold left without
+    rows is said. Returns (the record, what Restore puts back, the changes in words)."""
+    from .control import logic_structure
+    terms = [(str(r.get("code")), t) for r in ctrl.get("interlocks") or [] if isinstance(r, dict) for g in logic_structure(str(r.get("logic") or "")) for t in g["terms"]]
+    used = sorted({il for il, t in terms if t["kind"] == "state" and code in (t["object"], t["code"])})
+    if used:
+        raise ValueError(_("plant state {code}: the logic of {list} reads it (state:{code}) and a logic is not rewritten by a program — change it "
+                           "(interlock_set) or delete the interlock (control_row_delete) first").format(code=code, list=", ".join(used)))
+    at = next(i for i, s in enumerate(ctrl["states"]) if isinstance(s, dict) and s.get("code") == code)
+    record = ctrl["states"].pop(at)
+    changes, undo, gone = [_("plant state {code} {name}: deleted").format(code=code, name=record.get("name") or "")], {}, []
+    for sec, what, key in (("setpoints", _("setpoint"), None), ("alarms", _("alarm"), "type"), ("thresholds", _("threshold"), "code")):
+        hit = [r for r in ctrl.get(sec) or [] if isinstance(r, dict) and r.get("state") == code]
+        if hit:
+            undo.setdefault("rows", {})[sec] = hit
+            ctrl[sec] = [r for r in ctrl[sec] if not any(r is h for h in hit)]
+        for r in hit:
+            row = " / ".join(str(x) for x in (r.get("tag"), code, r.get(key) if key else None) if x)
+            changes.append(_("{what} {row}: deleted with it").format(what=what, row=row))
+            if key:
+                gone.append((sec, str(r.get("tag")), str(r.get(key))))
+    for r in ctrl.get("thresholds") or []:
+        if isinstance(r, dict) and r.get("next_state") == code:
+            undo.setdefault("next_states", []).append({"tag": r.get("tag"), "state": r.get("state"), "code": r.get("code"), "next_state": code})
+            del r["next_state"]
+            changes.append(_("threshold {row}: it led to {code} — the row stays, without a next state").format(
+                row=" / ".join(str(r.get(k)) for k in ("tag", "state", "code")), code=code))
+    keep = []
+    for r in ctrl.get("equipment_states") or []:
+        if not isinstance(r, dict) or code not in (r.get("states") or []):
+            keep.append(r)
+            continue
+        ref = r.get("typical") or f"#{r.get('equipment')}"
+        left = [s for s in r["states"] if s != code]
+        undo.setdefault("state_lists", []).append({"equipment": r.get("equipment"), "typical": r.get("typical"), "at": r["states"].index(code), "code": code,
+                                                   "row": None if left else dict(r)})
+        if left:
+            r["states"] = left
+            keep.append(r)
+            changes.append(_("plant states of {ref}: {list} stay").format(ref=ref, list=", ".join(left)))
+        else:
+            changes.append(_("plant states of {ref}: none is left, the row goes").format(ref=ref))
+    if undo.get("state_lists"):
+        ctrl["equipment_states"] = keep
+    for sec, tag, key in dict.fromkeys(gone):
+        if any(isinstance(r, dict) and r.get("tag") == tag and str(r.get("type" if sec == "alarms" else "code")) == key for r in ctrl.get(sec) or []):
+            continue
+        for il in sorted({il for il, t in terms if (t["object"], t["code"]) == (tag, key)}):
+            changes.append(_("interlock {code}: {ref} — no row of it is left; the interlock is NOT touched: correct it by hand afterwards").format(code=il, ref=f"{tag}.{key}"))
+    return record, undo, changes
+
+
 TRASH = "_trash"            # key of the PFD model file: the records deleted from the dashboard, newest last (0.13.13)
 TRASH_MAX = 50
 
@@ -533,7 +588,7 @@ class Trash:
 
     def put(self, what: str, section: str, parent: dict, record: dict, undo: dict, when: str, who: str | None) -> None:
         """section: 'equipment' / 'typicals' / 'streams' (PFD) / 'lines' (piping) (the whole record), 'sub' / 'tsub' (an item of
-        `parent`), 'orphans' (no record: what Clean orphans took away, all in `undo`)."""
+        `parent`), 'orphans' (no record: what Clean orphans took away, all in `undo`), 'states' (a plant state, control model: remove_state)."""
         key = {"sub": {"equipment": parent.get("id")}, "tsub": {"typical": parent.get("code")}, "tports": {"typical": parent.get("code")}}.get(section, {})
         rows = self.pfd.setdefault(TRASH, [])
         rows.append({"what": what, "date": when, "by": who or "", "section": section, "parent": key, "record": record, "undo": undo})
@@ -550,6 +605,8 @@ class Trash:
             return self.piping.setdefault("lines", [])
         if e["section"] == "orphans":
             return []
+        if e["section"] == "states":                            # 0.16.20: a plant state (control model)
+            return self.ctrl.setdefault("states", [])
         return self.pfd.setdefault(e["section"], [])
 
     @staticmethod
@@ -569,7 +626,7 @@ class Trash:
             out.append(_("{n} PFD stream(s) and their balance values").format(n=len(undo.get("streams_gone") or []) + len(undo.get("values") or {})))
         if undo.get("consumptions"):
             out.append(_("the consumptions of {n} equipment").format(n=len(undo["consumptions"])))
-        if undo.get("states"):
+        if undo.get("states") or undo.get("state_lists"):
             out.append(_("plant states"))
         if rec.get("tag") or rec.get("tags"):
             out.append(_("its tags stay retired: they are never given again"))
@@ -616,6 +673,8 @@ class Trash:
             changed.add("piping")
         elif e["section"] != "orphans":
             where.append(rec)
+            if e["section"] == "states":
+                changed.add("ctrl")
         undo = e.get("undo") or {}
         changed |= self._restore_more(undo, notes)
         lines = self.piping.get("lines", []) or []
@@ -728,6 +787,25 @@ class Trash:
                     continue
                 have.append(r)
                 changed.add("ctrl")
+        for u in undo.get("state_lists", []):                   # 0.16.20: a plant state goes back into the lists it was in
+            have = self.ctrl.setdefault("equipment_states", [])
+            r = next((x for x in have if isinstance(x, dict) and x.get("equipment") == u.get("equipment") and x.get("typical") == u.get("typical")), None)
+            if r is None and u.get("row"):
+                have.append(u["row"])
+            elif r is not None and u["code"] not in (r.get("states") or []):
+                r["states"] = list(r.get("states") or [])
+                r["states"].insert(min(int(u.get("at") or 0), len(r["states"])), u["code"])
+            elif r is None:
+                notes.append(_("plant states of {ref}: it has none any more").format(ref=u.get("typical") or f"#{u.get('equipment')}"))
+                continue
+            changed.add("ctrl")
+        for u in undo.get("next_states", []):
+            r = next((x for x in self.ctrl.get("thresholds") or [] if isinstance(x, dict) and all(x.get(k) == u.get(k) for k in ("tag", "state", "code"))), None)
+            if r is not None and not r.get("next_state"):
+                r["next_state"] = u["next_state"]
+                changed.add("ctrl")
+            else:
+                notes.append(_("the threshold {row} is gone or leads to another state now").format(row=" / ".join(str(u.get(k)) for k in ("tag", "state", "code"))))
         placed = {(str(b.get("equipment")), str(b.get("part") or 1)) for sh in self.piping.get("sheets") or [] if isinstance(sh, dict)
                   for b in sh.get("blocks") or [] if isinstance(b, dict)}
         for u in undo.get("sheet_blocks", []):

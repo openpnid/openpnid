@@ -26,12 +26,26 @@ from .i18n import N_, _
 
 FORMATS = ("svg", "pdf")
 
+def is_off() -> bool:
+    """0.16.39 (issue #9, I-057): the export switched off on this computer — drawio_export: off (Settings › This computer). The .drawio
+    files are still written; draw.io is never started, so no SVG and no PDF."""
+    from .project import user_config
+    return str(user_config().get("drawio_export") or "on").lower() == "off"
+
+
 def find_exe(config: dict) -> str | None:
+    """The draw.io given in the Settings (this computer) or in project.json, else the one found on the computer — not looked for when
+    OPENPNID_DRAWIO_FIND=0 (0.16.39, issue #9: the test suite sets it, so that a draw.io installed on the computer is never started by
+    a test unless OPENPNID_TEST_DRAWIO=1; a draw.io given by path, a fake one of a test, is still used)."""
+    if is_off():
+        return None
     from .project import user_config
     cfg = user_config().get("drawio") or config.get("toolchain", {}).get("drawio")      # 0.14.3: this computer (Settings) first
     if cfg:
         p = Path(cfg).expanduser()
         return str(p) if p.exists() else None
+    if os.environ.get("OPENPNID_DRAWIO_FIND", "1").strip() == "0":
+        return None
     for name in ("drawio", "draw.io", "drawio-desktop"):
         found = shutil.which(name)
         if found:
@@ -51,6 +65,12 @@ def find_exe(config: dict) -> str | None:
 
 NOT_FOUND = N_("draw.io desktop executable not found: install draw.io desktop (Linux .deb / snap / AppImage, Windows installer, "
                "macOS app) or set toolchain.drawio in project.json to its path")       # marked here, translated at use with _(NOT_FOUND)
+OFF = N_("export of the drawings switched off on this computer (Settings › This computer): the drawings are written, no SVG nor PDF")
+
+
+def not_found_text() -> str:
+    """Why there is no executable: switched off, or not found (0.16.39)."""
+    return _(OFF) if is_off() else _(NOT_FOUND)
 
 
 def is_stale(drawing: Path, fmt: str = "svg") -> bool:
@@ -235,7 +255,7 @@ def export(exe: str | None, drawing: Path, formats=("svg",), force: bool = False
     A multi-page drawing gives one SVG per page (<stem>.svg, <stem>.p2.svg…) and one PDF with every page. 0.13.12: only the
     pages that changed are exported, in one start of draw.io; force exports them all; the PDF only when 'pdf' is in formats."""
     if not exe:
-        return 1, _(NOT_FOUND)
+        return 1, not_found_text()
     if drawing.suffix != ".drawio" or not drawing.is_file():
         return 1, _("not a drawing: {file}").format(file=drawing)
     ex = Exporter(exe, drawing, force)

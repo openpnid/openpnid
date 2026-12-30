@@ -78,6 +78,10 @@ Every card has an address. After you click an item the address of the page ends 
 
 Opening such an address loads the Tree and opens the card at once. The same works from a project address (`/p/15P-DRY/tree#tag=30010TK001`) and in a bookmark. The address changes as you click, so you can copy it from the browser at any time.
 
+## New or existing
+
+The button **New or existing…** opens the page of the scope: every equipment, tagged item and line with *new* or *existing* and where it comes from (written on it, from its equipment or instance, default), a filter *all / new / existing*, a box on each row, **Select all**, and **Mark existing** / **Mark new** for the rows ticked (operation `scope_set`). An object or a line of an instance has no box: it follows its instance — tick the instance. See [PFD model](help:pfd-model#existing-equipment).
+
 ## Download CSV
 
 The **Download CSV** button next to the note at the top gives `<project code>-tree.csv`: one row per node of the tree (cell, unit, equipment, tagged item, component), in tree order. The file uses `;` as separator and UTF-8 with a byte-order mark, so a spreadsheet opens it directly.

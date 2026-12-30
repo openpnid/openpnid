@@ -3,6 +3,407 @@
 The changes of OpenPnID that a user sees, newest first. The program is a preview: until 1.0 the format of the files can still
 change, and every change of a file comes with its own migration (the chapter *Older projects* of the help).
 
+## 0.17.0
+
+- **Third public release.** What is new since 0.16.10, in short (the CHANGELOG says more, version by version):
+- **Connect your AI** in one click: the Dashboard writes the entry for Claude Desktop (a copy of your file is kept), and the server
+  follows the project you have open. In a new project *The AI proposes, I accept* is on.
+- **Proposals easier to handle**: a group of steps is one proposal, to accept or undo as a whole; approve many at once; two accepts at the
+  same moment never lose a change; every waiting request is kept.
+- **Your assistant does more**: it adds, mounts and replaces objects inside a typical, adds one more instance, joins a branch into a line,
+  writes the formula of a calculated variable, and looks at a sheet of the P&ID as an image.
+- **New or existing**: mark what is already on site. It is drawn in grey, stays out of the purchase lists, datasheets and requests for
+  quotation, and is still wired, interlocked and on the P&ID.
+- **CFIHOS 2.0 tables**, out and back in: tag register, line list, property values and client tags as CSV. New, and not tried yet with the
+  files of another company: tell us how yours read.
+- **A P&ID that keeps your work**: rotations and hand-drawn routes stay; a new object or tee goes on a free place of its line instead of
+  the parking; small reducers with their two sizes; a three-way control valve.
+- **Update all**: every model loaded, every drawing and list made again, then the Check, in one job.
+- **Report a problem** on every page: you see what is written before anything is sent, and GitHub is opened only if you say yes.
+- **A colour for each project**, so that a copy is never taken for the original.
+- **Plugins** can read drawings of other tools (a new page *Import from a file*); a step by step guide and an example to copy.
+- **A complete example plant**, a sugar evaporator under vacuum, built by one script: `examples/evaporator`.
+- **DEXPI 2.0.1** files follow the standard more strictly, so that other tools read every object.
+- The database of a project is upgraded by itself at the first opening (a safety copy of the project is made first).
+
+## 0.16.63
+
+- **`sheet_image`** (#36): an AI looks at a sheet of the P&ID — a PNG of the page, or of the area around a tag, drawn as the dashboard
+  draws it, and the list of what overlaps (a symbol on a symbol, a text on a text, a line through a box). Nothing in the project
+  changes; through the server the picture itself is in the answer. Without Playwright and Chromium it lists the overlaps and says what
+  to install.
+- **A colour for each project** (#32): when two projects of the Projects page would look the same (a copy, two projects side by side),
+  the newer one gets a colour of its own — the bar, a light tint of the page, the icon of the tab, the dot on the Projects page — and
+  keeps it; Settings › *colour in the dashboard* (palette or automatic); a copy never takes the colour of its source. The banner of the
+  models to Load names the project.
+
+## 0.16.62
+
+- **Two accepts at the same moment** (a double click, two tabs, Approve selected while another tab accepts) are carried out one after
+  the other: a proposal runs once, and an operation reads the model files again when it is its turn to write — a change accepted in
+  between is never lost (#49). **Every waiting request is kept**, however many; of the closed ones the last hundred (#47).
+- **Another project open on the same dashboard** with proposals waiting is named on every page, with a link to its Requests; the code of
+  the project comes first in the tab and on the page Requests (#47).
+- **`connect` of a signal** takes `type`, `cable` and `note`; without a type it comes from the channel (AI / AO 4-20mA, DI / DO 24 VDC),
+  so the I/O list says AI / DI / AO / DO (#47).
+- **One more branch into a line** (#34): `connect` with a line as one end (`to` = `L0119`, `before` / `after` an element of it) places a
+  tee there, cuts the line with its objects and taps on their side, gives the new piece the data of the line and joins the branch — one
+  operation, one proposal. An inlet in use says so. **A tee born on a line that is drawn** (#35) sits on the route of the old line at
+  the next Generate, between its neighbours, and the pieces of the line are drawn — no more parking. **A new object of a typical** not
+  mounted yet waits in the parking without moving the instance blocks of a sheet, so the routes at their ports stay (#30).
+- **Mount elsewhere** removes the tap it leaves empty when it was made for the object (`keep_tap` keeps it; drain, vent, sample and flush
+  taps stay); **`tap_delete`** removes an empty tap (#50).
+- **`battery_limit_delete`** and **`bfd_stream_delete`**: unused battery limits and BFD streams removed in one request, approved by a
+  person; refused while something still names them (#33).
+- **A diagram whose code changed** in the model (a fork) leaves the database at the Load and is not drawn again; its drawing stays and,
+  when only the code changed, is copied to the new name with its layout (#51).
+- **Balance values removed from the file** and loaded without prune: the Load and the Check say how many and which; with prune the report
+  names what went. **`openpnid lists [--all]`** (operation `lists_update`) writes the lists older than their models (#38).
+- **Three-way control valve** (#48): `TV` / `PV` / `FV` / `LV` with `valve_type` = `three-way mixing` or `three-way diverting` — inlet,
+  outlet and the third port `outlet_2` (either direction), its own symbol. A second inlet asked as `inlet_2` names the third port.
+- **I/O list**: a motor started direct on line takes `control_signal` (its start command); a motor driven by a VSD is not "not connected"
+  for its power; Check names the outputs of loops and targets of interlocks that nothing commands (#46).
+
+## 0.16.61
+
+- **Import** (page DEXPI, `openpnid cfihos --import FOLDER [--apply] [--create-missing]`, operation `cfihos_import`), preview first:
+  the tag register (required), the property values, the line list, the client tags.
+- **The tag of the file is the client tag**; an object that has it (or whose 15P tag it is) is updated, the others are made in an
+  equipment *Imported from CFIHOS* of their unit, with their class read back by name and their standard nozzles. Every value proposed.
+- **Never guessed, never deleted**: an unknown class, a value in another unit, a tag twice are said; lines are updated, not made; the
+  objects of the project not in the file are only counted; units the project has not wait for *create_missing*.
+
+## 0.16.60
+
+- **Connect your AI** (Dashboard and the strip of the assistant): finds the configuration of Claude Desktop on this computer, shows the
+  entry it adds (the other servers stay) and writes it after a copy of the file as it was; the command for Claude Code; the entry for
+  another assistant; when an AI last called the server.
+- **The server follows the project open in the dashboard** (`openpnid mcp --follow`, the entry written; also `openpnid mcp` outside a
+  project folder): every call works on the project of the last page shown, every answer says which; a session stays on its project
+  until it is ended.
+- **The AI proposes, I accept** is on in a new project; a project of before asks once in the strip, the first time an AI works on it.
+
+## 0.16.59
+
+- **Report a problem** at the end of the menu of every page: what happens, what you expected, the area; the page shows what the
+  program adds (version, Python and system, page, object, last command, last Check) before anything is written.
+- **Always a row in ISSUES.md** of the project; an open row that says the same is not written twice.
+- **GitHub only after a yes**: a link to the form of a new issue of the public repository, filled in, with the text you read (no
+  project code, name or tag unless you choose *…with the object*). With a repository in Settings › This computer › *reports of
+  problems* and the GitHub command line signed in, **Send it … now** sends it and writes *reported #N* in the row.
+- `openpnid issue "…" [--expected …] [--area …]`; the operation `issue_report` for an AI (never a proposal, sends nothing).
+
+## 0.16.58
+
+- **One proposal for a group of steps** (`propose_group`: a title and up to 30 steps in order): its preview runs the steps for real on
+  a copy of the project, each on the result of the ones before, and lists them under the title (*step 1 (line_reconnect): …*).
+- **Accept** runs them in order in a session of their own: **Undo the session** takes the whole group back. A step that fails takes
+  back the ones before; the proposal is closed as failed with the step and its error. **Reject** is a no to the whole group;
+  **Approve selected** treats it as one row; in the chat it is one card.
+- An AI's group is always a proposal, even with *The AI proposes, I accept* off. Not in a group: generate, removals, sessions.
+
+## 0.16.57
+
+- **P&ID**: existing objects (symbol, nozzles, tag, name) and existing lines in the colour of the existing objects — grey by default,
+  a setting of the tab Settings › the look of the P&ID; the text **EXISTING** above an existing object (not on instruments and
+  fittings); an entry in the LEGEND. Marking moves nothing: same places, same routes.
+- **Page New or existing** (Tree › *New or existing…*): every equipment, item and line with its scope and where it comes from, a
+  filter all / new / existing, a box on each row, Select all, **Mark existing** / **Mark new**.
+- **AI guide**: the recipe for machines already on site (equipment_split, scope_set, generate; mark, do not delete).
+
+## 0.16.56
+
+- **Out of the purchase**: the equipment list (Items, Groups; quantities count only new objects, a new copy of an existing master is a
+  group of its own), the motor list, the line list, the nozzle list, the datasheets and the RFQ packages (`rfq --all` skips them).
+  Each of the four lists has a sheet **Existing** with what was left out.
+- **On purpose**: a datasheet or an RFQ asked for an existing tag is refused with a message; `--existing` makes it anyway.
+- **Still there, column Scope**: the I/O list (IO, Power), the utility list (an existing equipment still consumes), the interlock list
+  (scope of the target); the database export has `v_scope`.
+
+## 0.16.55
+
+- **Field scope** (`new` / `existing`) on an equipment, a tagged item and a line of the piping model; empty = new. An item takes the
+  scope of its equipment unless it has its own, which wins both ways. One instance of a typical can be existing: its objects and the
+  lines of the instance follow it. A line between new and existing stays new unless marked.
+- **How**: the field in the forms of the equipment, the item and the line; the operation `scope_set` (tags, `equipment:<id>`,
+  `line:<number>`) with preview, also for an AI; `describe` tells the scope of an item and where it comes from; the view `v_scope`.
+- **Check**: one line for information with how many equipment, items and lines are existing.
+- Projects without the field work as before (and documents marked completed do not turn red).
+
+## 0.16.54
+
+- **Turned stays turned**: a connector, a battery limit or a port turned in draw.io (*Arrange › Rotate*, or the rotation handle) keeps
+  its turn at every Generate, with its flip and its place.
+- **On every instance**: a port turned on the TYP page is turned on the pages of all the instances, as its flip.
+
+## 0.16.53
+
+- **Clear of texts and lines**: an object mounted on a nozzle or on a tap, and one born out of the nozzle of its only line, goes on the
+  first place that covers no symbol, no text (tags, names, reducer sizes, notes, your own texts) and no line (lines, signal lines,
+  your own lines) of the drawing.
+- **Never the parking for that**: when every place there covers a text or a line, the first that covers no symbol, as before.
+
+## 0.16.52
+
+- **References instead of repeated numbers**: the value and the delay of a threshold and the starting output of a setpoint can name a
+  parameter of the object (`MOIST_DB`), its setpoint (`SP`), the setpoint or a parameter of another object (`30010TIC001.SP`), joined
+  by + or − with numbers (`SP - MOIST_DB`). The number is worked out at every Load: change the parameter and the threshold follows.
+- **Said when it names nothing**: the Load and the Check say which reference is wrong; the lists show the reference and its number.
+
+## 0.16.51
+
+- **`calc_set`**: the formula, the inputs (alias, signal or parameter, source, unit) and the output of a CALC, by tag or by CODE.role of a
+  typical — checked before it is written, as the form does; a wrong formula writes nothing. Asked by an AI with *The AI proposes,
+  I accept* on, it waits as a proposal whose preview shows the old and the new formula.
+
+## 0.16.50
+
+- **Replace an object of a typical**: `replace_item` with `CODE.role` (or the tag of one of its instances) gives the object of the typical
+  the new class in its place; the lines and mounts of the typical pass to the nozzles of the same role (refused, with the list, when one
+  has no match); at the Load every instance gets a new object with a new tag, the old tags retired. Attributes are not passed (listed).
+
+## 0.16.49
+
+- **Utilities in series**: the Check follows a utility through a consumer whose utility lines are of the same family (chilled water,
+  steam…), so the line between two consumers in series is no longer reported. A utility line that really leads nowhere still is.
+
+## 0.16.48
+
+- **Hand switches in the interlocks**: an `HS` is now a digital contact like a level switch — behaviour *switch*, its signal to the PLC
+  an output — and its tag alone is a term of an interlock (operator consent, local/remote selector, emergency stop). An HS loaded
+  before takes the new behaviour at its next Load unless its form gives one.
+- **`item_set` with `behaviour`**: another behaviour than the default of the class, for an AI too; empty goes back to the default.
+
+## 0.16.47
+
+- **New in-line objects on a free place of their line**: the middle of the longest stretch unless a symbol is drawn there, then other
+  places along the route; nowhere free, the parking. The same for a line never drawn before.
+- **Mounted objects next to their nozzle**: out from the side of the host the nozzle is on (under a tank for a valve on its bottom
+  outlet), not above the host.
+
+## 0.16.46
+
+- **Only the pieces that reach a parked object wait**: the other pieces of the same line (between objects already placed) stay drawn.
+- **A dashed stub where a piece waits**: on the side that is drawn, a short dashed stub with the tag of the parked object
+  (`→ 30010PU002`); gone when the object leaves the parking. The summary of Generate names the lines that wait, as before.
+
+## 0.16.45
+
+- **Rotations are kept**: a symbol turned in draw.io (Arrange › Rotate, or its handle) keeps its turn at every Generate, like a flip; on
+  the page of a typical the turn goes to every instance. Its nozzles turn with it; a nozzle dragged by hand stays where it was put.
+
+## 0.16.44
+
+- **Update all** on the Dashboard (beside Check): the Load of every model in the order of the chain, then the BFD, PFD, P&ID and
+  interlock drawings, every list and the datasheets, then the Check — one background job with one summary at the end. A Load that
+  fails stops it; a drawing or a list that fails does not stop the others. Not included: RFQ packages and Export views.
+- The same from the command line, `openpnid update-all`, and for an AI, the operation `update_all` (preview lists the steps).
+
+## 0.16.43
+
+- **Small reducers**: 14 × 14 (the eccentric 14 × 10) instead of 30 × 30, times the factor of the fittings; no tag and no name on the
+  P&ID (the tag stays in the tooltip). A drawing made before takes the new size on the centre of the reducer at the next Generate.
+- **The two sizes, small**: `100x80` above the reducer when both sides have a DN, on a layer *Reducer sizes* that can be hidden.
+- **The large end on the larger DN** (issue #27): the shape is mirrored when the line on the outlet is larger; the nozzles stay on their
+  lines, and a mirror made by hand in draw.io is still kept.
+
+## 0.16.42
+
+- **Client tags in the CFIHOS export**: a fifth file `tag_alias.csv` lists the client tag of every object and every line that has one
+  (tag name, client tag name). Its layout is OpenPnID's, said in the report.
+
+## 0.16.41
+
+- **CFIHOS 2.0 tables**: the page DEXPI › *Export CFIHOS 2.0 tables* (or `openpnid cfihos`) writes in `04_lists/cfihos/` the tag
+  register (tag, plant, area, process unit, parent, description, tag class name, manufacturer, model), the line list (from and to tag,
+  piping class, service, DN, design pressure and temperature) and the values that have a CFIHOS property name, as CSV.
+- **By name only**: no code of the CFIHOS library is written; what has no CFIHOS name is left empty or out and counted in
+  `cfihos_report.txt`, with the values not confirmed yet.
+
+## 0.16.40
+
+- **Role of the tap in + tap with an object…**: empty (an instrument, a cap), drain, vent, sample or flush — for a new tap, an open tap
+  or an empty tap, on a plain line and on a line of a typical.
+
+## 0.16.39
+
+- **Export of the drawings on or off** (Settings › This computer): off writes the drawings and never starts draw.io — no SVG, no PDF;
+  the messages say it is switched off, not "not found". For a draw.io that cannot work on this computer, or a slow one.
+
+## 0.16.38
+
+- **The review reads the outlet line of a relief valve**: `relief-discharge-safe` asks `discharge_to` only while the outlet of the PSV
+  has no line; with a line, the line says where it goes.
+
+## 0.16.37
+
+- **A machine or a vessel with a free process nozzle is named by the Check**: every suction, discharge, inlet or outlet with no line,
+  no mounted object and no cap gives one warning per object with its free nozzles ("30010PU001 (PU): process nozzle(s) N1 (suction),
+  N2 (discharge) …"). An object of a typical is named once for the typical, with the tags of its instances.
+
+## 0.16.36
+
+- **The proposals and requests of an AI come in the order they were made**: the oldest on top, so the next to accept is always the first.
+  The ones that can no longer be carried out come after them.
+- **Approve many at once**: with two or more waiting, each has a box; **Select all**, **Approve selected** (carried out in the order of the
+  list, one at a time, each checked as its own Accept; one that fails stays there with its reason and the others go on; a summary at the
+  end) and **Discard selected** (one confirmation, nothing changed) — in the assistant strip and on the page Requests.
+
+## 0.16.35
+
+- **An open line no longer makes the Load look failed**: a line connected up to a valve and waiting for its downstream end is said as a
+  warning that names it ("open line from 30010TK001:N2 through 30010XV001"); everything else loads as usual.
+- **Errors in the lines say which line**: a wrong record of the piping model is named by its number, or by its ends when it has none yet.
+
+## 0.16.34
+
+- **No more false warning on drain and flush valves**: an assistant mounting a valve on a tap can say what the tap is — drain, vent,
+  sample or flush — and the Check no longer asks to put that valve in the line. A flush point counts like a drain.
+
+## 0.16.33
+
+- **Proposals no longer show tags that will change**: with *The AI proposes, I accept* on, a proposal that adds objects says "tag given on
+  acceptance"; the tags appear when you accept it. A preview of your own, carried out at once, still lists them.
+
+## 0.16.32
+
+- **An assistant can no longer write an interlock the Check would reject**: a switch written with `.on`, an alarm on a pump, `.on` on a
+  transmitter are refused at once, with the form to write (a switch: its tag alone). Nothing is written.
+
+## 0.16.31
+
+- **Calculated variables with a division or a product by a large number work**: the value of a formula such as `P/1000` is computed
+  instead of failing. A power too large to compute gives "not a number", like a division by zero.
+
+## 0.16.30
+
+- **Lines at the ports of a typical keep the route you drew**: a line from a port of an instance to an object outside its block no longer
+  loses its bends at every Generate. Arranging the waypoints last is no longer needed.
+
+## 0.16.29
+
+- **The streams of a new PFD do not cross on the way out**: the first time the PFD is drawn, each battery limit is placed at the
+  height of the equipment its streams join, top to bottom as the blocks are. A battery limit you have already moved stays where it is.
+
+## 0.16.28
+
+- **"Every stage has its level transmitter on the evaporator", "a drain valve on the outlet line of each stage"**: the assistant can now
+  mount an object of a typical once, in the typical, and every instance follows — on a nozzle of another object of the typical, or on a tap
+  of a line of the typical. The preview lists the tags of the instances. The same rules as for a plain object: one object per nozzle, a
+  nozzle with a line carries nothing, only drain, vent and sampling valves on a tap, an object in a line is not mounted.
+- Named by the tag of one instance, the object is still refused, but the message now writes the call to make.
+
+## 0.16.27
+
+- **The DEXPI 2.0.1 files are complete for the strictest readers**: each file now carries the time of the export, the program
+  (OpenPnID), its vendor and its version, as the DEXPI 2.0.1 model requires. Nothing to do: export again to have them.
+
+## 0.16.26
+
+- **The P&ID of the example reads better**: on sheet 2 (condensation and vacuum) the cooling water runs straight through the
+  condenser, supply on the left and return on the right; before, the return passed over the air bleed valve, the vacuum pump and
+  the vent line, and the supply met the vapour line.
+
+## 0.16.25
+
+- **One more of the same** ("a second evaporation train", "a third filling line"): the assistant can add an instance of a typical. Its objects,
+  their tags, its lines, setpoints and alarms are there at once; the preview lists the tags. It numbers the instance by itself, or takes the
+  number you say.
+- When a port of the typical has a rule that puts a nozzle or a tee for every instance, the answer says that it is still to be applied.
+
+## 0.16.24
+
+- **An object more in a typical** ("every stage needs a drain valve"): the assistant can add it now, and every instance gets one with a tag
+  of its own. The preview says the tags before anything is written. Same approvals as an object of a plain equipment.
+- **A loop is born wired**: a new loop can be given with its measurement and what it moves in one go, in an equipment or in a typical, so its
+  tag has the right letters from the start (`TIC`, not `LOOP`).
+
+## 0.16.23
+
+- **DEXPI 2.0.1 export**: the files now follow the form the standard asks for, so another DEXPI tool reads every object: ids and model
+  names of letters, digits and `_`, descriptions with their language (the language of the documents of the project), only classes that DEXPI
+  2.0 has. A flow transmitter in the pipe is a flow element of the line, no longer a machine.
+- **Read back**: a file of ours comes back with the same classes (a reactor, a separator, a sample point, a flow transmitter), each object
+  once. The files written before are still read.
+
+## 0.16.22
+
+- **Delete a plant state** in the page *Control*: a page lists what goes with it — setpoints, alarms, thresholds, its place in the states of
+  the equipment — then everything goes into the trash together, and Restore puts it back. Refused while the logic of an interlock
+  reads the state.
+
+## 0.16.21
+
+- **Correct the name or the service** of a tagged item with the operation `item_set` (your assistant can do it now). The tag never changes.
+  An object of a typical is written in the typical, for every instance; the objects of the same equipment that named it by its old name
+  follow.
+
+## 0.16.20
+
+- **Delete a plant state** with the operation `states_delete`: the state goes with its setpoints, alarms and thresholds, and out of the
+  states of the equipment. The preview lists every row; asked by an AI it waits for your approval; *Deleted objects* › Restore puts
+  everything back. Refused while the logic of an interlock reads the state.
+
+## 0.16.19
+
+- **Set up the piping**: `piping_setup` also takes `master_case`, the operating case the line list and the sizing refer to. A case the
+  balance does not have is refused, with the list of the cases.
+
+## 0.16.18
+
+- **Connecting an instrument** (or a cap) and a nozzle mounts it, whichever of the two is written first; it never makes a line. What
+  cannot be a mount — towards a battery limit, a port, another instrument, a nozzle of a typical — is refused, and the message says what to
+  write. The same on the page *Connections*.
+- For an AI: `connect`, `mount` and `mount_by_role` refuse an object that is already mounted elsewhere and name `mount_move`; an object
+  of a typical is refused with its name in the typical.
+
+## 0.16.17
+
+- **Check**: the values *proposed* by an AI, a blueprint or an import are counted on the objects of the plant only; those of a
+  deleted object are no longer in the list of what is to confirm.
+
+## 0.16.16
+
+- **A complete example plant**: `python3 examples/evaporator/build_evaporator.py <folder>` builds a whole project — a sugar
+  evaporator under vacuum: two units, 34 tagged objects, four loops, two interlocks, the balance, 18 lines with their data, the
+  signals to the PLC and the MCC — then the P&ID on two sheets, the lists, the datasheets, the requests for quotation and two
+  decisions of the review. Its README walks through it; the *Worked example* of the help points to it.
+
+## 0.16.15
+
+- **Import from a file**: a new page (linked from the page DEXPI) where an importer of a plugin reads a drawing — a PDF, an image,
+  the file of another tool — written as DEXPI 2.0.1: **Read** shows what it would add, **Import** writes it into a unit and loads
+  it. Every value of a reading is **proposed**, whoever imports it.
+- For an AI: the operations `dexpi_import` (a DEXPI file of the project folder), `importers` and `file_import` (an importer of a
+  plugin), preview first; an AI reads only files inside the project folder.
+- For developers: plugins can offer `importers` (rights `extend` and `data`) — `docs/PLUGINS.md` §8; the example plugin has one.
+
+## 0.16.14
+
+- **Writing a plugin**: a guide step by step, `docs/PLUGINS.md` — the package and its entry point, the manifest, the rights, the
+  context (`read` and `run`, as `plugin:<name>`, every value proposed), each thing a plugin can offer with its code, how to try it
+  without installing, how to give it to others. Linked from the help (*Plugins*), the README and CONTRIBUTING.
+- **An example plugin to copy**, `examples/plugin_example` (`pip install -e examples/plugin_example`): it counts the tagged items
+  per class, with an operation (`example_summary.class_count`), a check, a draft review rule, a chapter of the help, a page and an
+  export to CSV.
+
+## 0.16.13
+
+- For maintainers: the kit of a release (workflow *release-post*) has the notes, the draft of the post in English and the image;
+  no Italian draft any more.
+
+## 0.16.12
+
+- For maintainers: when a release is published on GitHub, the public repository prepares its kit — the notes, a draft of the post
+  in English and in Italian, the image — as an artifact of the workflow *release-post*. Nothing is posted by itself.
+
+## 0.16.11
+
+- A finding of the Check finds its **Fix…** by its code and by the tags it names, not by its words. The roles outside the catalog
+  now show **Fix…** also beside the Check's findings *not expected on class* and *not in the component catalog*.
+- For an AI: the operation `check` gives each finding the ids of its corrections (`fixes`); the operation `fixes` says which codes each
+  correction answers (`codes`).
+
 ## 0.16.10
 
 - For contributors: the tests of the public repository pass when they are run by a normal user (one test wrote outside the temporary folder).

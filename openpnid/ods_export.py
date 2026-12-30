@@ -102,6 +102,7 @@ class UtilityListODS(OdsBook):
         equipment = db.rows("SELECT e.id, e.name, c.code || u.code AS unit FROM equipment e "
                             "JOIN unit u ON u.id = e.unit_id JOIN cell c ON c.id = u.cell_id "
                             "WHERE e.status = 'active' ORDER BY c.code, u.code, e.id")
+        old_eq = db.existing()["equipment"]                  # 0.16.55 (issue #31): an existing equipment still consumes
         cons = {}
         for r in db.rows("SELECT uc.equipment_id, oc.code AS case_code, ut.code AS ucode, uc.value, uc.source "
                          "FROM utility_consumption uc JOIN operating_case oc ON oc.id = uc.case_id "
@@ -118,19 +119,20 @@ class UtilityListODS(OdsBook):
         totals = {}                                           # (case, utility) -> cached total
         case_sheets = []
         for oc in cases:
-            sh = Sheet(oc["code"], [1.8, 1.0, 6.5] + [2.6] * len(utils))
+            sh = Sheet(oc["code"], [1.8, 1.0, 6.5] + [2.6] * len(utils) + [1.6])
             sh.add((title, "title"))
             sh.add((_d("Utility consumptions — case {code}: {name}").format(code=oc["code"], name=oc["name"]), "subtitle"))
             sh.add((oc["description"] or "", "text"))
             sh.add()
             sh.add((_d("Unit"), "head"), ("#", "head"), (_d("Equipment"), "head"),
-                   *[(f"{u['code']} [{u['uom']}]", "head") for u in utils])
+                   *[(f"{u['code']} [{u['uom']}]", "head") for u in utils], (_d("Scope"), "head"))      # 0.16.55 (issue #31)
             first = len(sh.rows) + 1
             for e in equipment:
                 row = [(e["unit"], "text"), (float(e["id"]), "int"), (e["name"], "text")]
                 for u in utils:
                     v = cons.get((e["id"], oc["code"], u["code"]))
                     row.append(None if v is None else (float(v[0]), "num_ass" if v[1] == "assumption" else "num"))
+                row.append((_d("existing") if e["id"] in old_eq else _d("new"), "text"))
                 sh.add(*row)
             last = len(sh.rows)
             tot = [(_d("Total"), "total_text"), None, None]
@@ -251,6 +253,9 @@ class LineListODS(OdsBook):
         today = date.today().isoformat()
         master = db.scalar("SELECT value FROM meta WHERE key = 'master_case'") or ""
         lines = piping.line_rows(db)
+        gone = db.existing()["lines"]                  # 0.16.55 (issue #31): pipes already on site — sheet Existing, not to buy
+        old_lines = [l for l in lines if l["number"] in gone]
+        lines = [l for l in lines if l["number"] not in gone]
         cases = [dict(r) for r in db.rows("SELECT * FROM operating_case ORDER BY sort, code")]
         props = {r["code"]: dict(r) for r in db.rows("SELECT * FROM stream_property")}
         vals = {}
@@ -337,6 +342,15 @@ class LineListODS(OdsBook):
         nw.add()
         nw.add((note, "note"))
         sheets.append(nw)
+        if old_lines:                                  # 0.16.55 (issue #31)
+            ex = Sheet(_d("Existing"), [1.4, 2.0, 4.2, 1.4, 1.6, 3.4, 3.4, 3.4, 1.0, 1.4, 4.0])
+            ex.add((title, "title")); ex.add((_d("Existing lines — pipes already on site: in the P&ID and the networks, not to buy"), "subtitle")); ex.add()
+            ex.add(*[(h, "head") for h in (_d("Line"), _d("Client no."), _d("Name"), _d("Unit"), _d("Service"), _d("From"), _d("To"), _d("In-line items"), "DN", _d("Class"), _d("Note"))])
+            for l in old_lines:
+                ex.add((l["number4"], "text_b"), (l["line_client"] or "", "text"), (l["name"], "text"), (l["unit_full"] or "", "text"), (l["service"] or "", "text"),
+                       (l["from_label"], "text"), (l["to_label"], "text"), (l["inline_items"] or "", "textw"),
+                       (None if l["dn"] is None else (float(l["dn"]), "int")), (l["pipe_class"] or "", "text"), (l["note"] or "", "textw"))
+            sheets.append(ex)
         # --- Taps (0.13.2): the minor nozzles of the lines with the object each carries
         taps = db.rows("SELECT * FROM v_tap")
         if taps:
@@ -506,7 +520,7 @@ VIEW_DOC = {        # English = source text of the catalog (ct("view", name, …
     "v_interlock_missing": "Completeness: interlockable objects (active devices, loops) without any interlock",
     "v_drive_train": "Drive train: one row per machine with its motor (rated power, supply) and the motor's VSD (relation drives)",
     "v_same_as": "Same as: one row per group of identical items — master, quantity, all the tags (one datasheet), copies with linked control rows",
-    "v_equipment_group": "Equipment groups: one row per item to buy — master or standalone item — with quantity and every tag (same as copies included)",
+    "v_equipment_group": "Equipment groups: one row per item to buy — master or standalone item — with quantity and every tag (same as copies included; existing objects left out)",
     "v_nozzle_list": "Nozzle list: every nozzle of an active item with its attributes and the line it is on (number, service, DN, pipe class, other end); rank, the object it carries and, for a mounted object, what it is on",
     "v_connection_row": "Signal and power connections: from, to, type, cable — components of items and channels of control / electrical terminals",
     "v_io": "I/O list: every signal connected to a PLC — tag, component, AI / AO / DI / DO, type, PLC, channel, alarms of the item",
@@ -529,7 +543,26 @@ VIEW_DOC = {        # English = source text of the catalog (ct("view", name, …
     "v_inline_item": "In-line objects (valves, in-line instruments) with the line they belong to and its DN / class",
     "v_network": "Networks: the lines connected through tees, reducers and in-line objects (number = the smallest line of the network)",
     "v_pid_sheet": "Sheets of the P&ID: page, drawing number, format, and what is drawn on each (equipment, or part of an instance)",
+    "v_scope": "New or existing (already on site): every equipment, tagged item and line with its scope and where it comes from (own, equipment, default)",
 }
+
+
+def existing_sheet(db, _d, title: str, items: list) -> list:
+    """0.16.55 (issue #31): sheet Existing of the equipment list — the tagged items already on site, out of the purchase (nothing
+    disappears without a trace); none when nothing is existing."""
+    if not items:
+        return []
+    src = {r["ref"]: r["scope_from"] for r in db.rows("SELECT ref, scope_from FROM v_scope WHERE kind = 'item'")}
+    sh = Sheet(_d("Existing"), [2.2, 2.0, 1.2, 4.0, 3.0, 1.6, 3.6, 3.0, 2.6])
+    sh.add((title, "title"))
+    sh.add((_d("Existing — tagged items already on site: in the model, the P&ID, the I/O list and the interlocks, not to buy"), "subtitle"))
+    sh.add()
+    sh.add(*[(h, "head") for h in (_d("Tag"), _d("Client tag"), _d("Class"), _d("Name"), _d("Service"), _d("Unit"), _d("Equipment"), _d("Maker / model"), _d("Marked on"))])
+    for i in items:
+        sh.add((i["tag15p"], "text_b"), (i["tag_client"] or "", "text"), (i["class_code"], "text"), (i["name"], "text"), (i["service"] or "", "text"),
+               (i["tag15p"][:5], "text"), (f"#{i['equipment_id']} {i['equipment']}", "text"), (i["model"] or "", "text"),
+               ({"own": _d("the item"), "equipment": _d("its equipment")}.get(src.get(i["tag15p"]), ""), "text"))
+    return [sh]
 
 
 class EquipmentListODS(OdsBook):
@@ -545,12 +578,16 @@ class EquipmentListODS(OdsBook):
         _d = for_lang(lang)
         title = f"{p['code']} — {p['name']}"
         today = date.today().isoformat()
-        items = db.equipment_list()
+        every = db.equipment_list()
+        items = [i for i in every if i["scope"] != "existing"]     # 0.16.55 (issue #31): existing objects are not bought — sheet Existing
+        old_items = [i for i in every if i["scope"] == "existing"]
         by_tag = {i["tag15p"]: i for i in items}
         groups = {i["tag15p"]: [] for i in items if not i.get("same_as")}
         for i in items:
             if i.get("same_as") and i["same_as"] in groups:
                 groups[i["same_as"]].append(i["tag15p"])
+            elif i.get("same_as"):                    # its master is existing: this one is bought alone
+                groups[i["tag15p"]] = []
         mark = {"proposed": " ?", "wip": " ~", "confirmed": ""}
 
         def attr_lines(i):
@@ -597,7 +634,7 @@ class EquipmentListODS(OdsBook):
         gs.add()
         gs.add((_d("Objects of a typical are listed per instance (not grouped): a typical is a template, 'same as' is the identity of two items. "
                    "Attributes: ? = proposed, ~ = work in progress, plain = confirmed."), "note"))
-        return [sh, gs] + self.accessories(title, _d)
+        return [sh, gs] + existing_sheet(db, _d, title, old_items) + self.accessories(title, _d)
 
     def accessories(self, title: str, _d) -> list[Sheet]:
         """0.15.12: the accessories — the caps, plugs and blind flanges that close the free nozzles and taps (never in the equipment
@@ -645,7 +682,11 @@ def _fmt(v) -> str:
     return str(int(f)) if f == int(f) else f"{f:.1f}".rstrip("0").rstrip(".") if abs(f) >= 100 else f"{f:g}"
 
 
-def datasheet_content(db: ProjectDB, tags: list[str] | None = None) -> dict:
+class ExistingTag(ValueError):
+    """0.16.55 (issue #31): a datasheet or an RFQ asked for an object marked existing (already on site)."""
+
+
+def datasheet_content(db: ProjectDB, tags: list[str] | None = None, existing: bool = False) -> dict:
     """The datasheets by group (0.11.9 / 0.11.12), format-free: {code, title, note, groups: [{tag, sheet, qty, tags, class_code,
     name, model, title, ident: [(k, v)], attrs: [{name, value, proposed, uom, status, target, min, max, source}], comps: [...],
     setpoints / alarms / thresholds: rows of str}]} — read by DatasheetODS and DatasheetODT so the two say the same."""
@@ -655,11 +696,19 @@ def datasheet_content(db: ProjectDB, tags: list[str] | None = None) -> dict:
     today = date.today().isoformat()
     only = set(tags or [])
     items = db.equipment_list()
+    old = sorted(t for t in only if any(i["tag15p"] == t and i["scope"] == "existing" for i in items))
+    if old and not existing:                    # 0.16.55 (issue #31): nobody buys it again — unless asked on purpose
+        raise ExistingTag(_("{tags}: existing (already on site, scope existing) — no datasheet; ask with --existing to make one anyway")
+                          .format(tags=", ".join(old)))
+    if not existing:
+        items = [i for i in items if i["scope"] != "existing"]
     by_tag = {i["tag15p"]: i for i in items}
     groups = {i["tag15p"]: [] for i in items if not i.get("same_as")}
     for i in items:
         if i.get("same_as") and i["same_as"] in groups:
             groups[i["same_as"]].append(i["tag15p"])
+        elif i.get("same_as"):                       # 0.16.55: its master is existing — this one alone
+            groups[i["tag15p"]] = []
     if only:
         groups = {m: c for m, c in groups.items() if m in only or set(c) & only}
     codes = dict(db.catalog.get("codes", {})) | dict(db.catalog.get("instrument_codes", {}))
@@ -718,9 +767,10 @@ class DatasheetODS(OdsBook):
     `tags` restricts to some groups. The content comes from datasheet_content(), shared with DatasheetODT (0.11.12)."""
     PORTRAIT = True
 
-    def __init__(self, db: ProjectDB, tags: list[str] | None = None):
+    def __init__(self, db: ProjectDB, tags: list[str] | None = None, existing: bool = False):
         super().__init__(db)
         self.only = list(tags or [])
+        self.existing = existing                     # 0.16.55 (issue #31): existing objects only when asked
         from .odt_export import letterhead
         lh = letterhead(db.config, db.root)
         self.HEADER, self.FOOTER = lh["header"], lh["footer"]
@@ -737,7 +787,7 @@ class DatasheetODS(OdsBook):
     def build(self) -> list[Sheet]:
         db = self.db
         _d = for_lang(doc_lang(db.config))
-        c = datasheet_content(db, self.only)
+        c = datasheet_content(db, self.only, self.existing)
 
         def head(sh, title):
             sh.add((c["title"], "title"))
@@ -823,8 +873,13 @@ class NozzleListODS(OdsBook):
         rows = db.rows("SELECT * FROM v_nozzle_list")
         if self.tags:
             rows = [r for r in rows if r["tag15p"] in self.tags]
+        gone = db.existing()["items"]                  # 0.16.55 (issue #31): the nozzles of what is on site — sheet Existing
+        ex = Sheet(_d("Existing"), sh.widths) if any(r["tag15p"] in gone for r in rows) else None
+        if ex is not None:
+            ex.add((title, "title")); ex.add((_d("Nozzles of the existing items — already on site: not to buy, their lines still to connect"), "subtitle")); ex.add()
+            ex.add(*sh.rows[3])
         for r in rows:
-            sh.add((r["tag15p"], "text_b"), (r["item"], "text"), (r["class_code"], "text"), (r["nozzle"], "text_b"), (r["role"] or "", "text"), (r["direction"] or "", "text"),
+            (ex if r["tag15p"] in gone else sh).add((r["tag15p"], "text_b"), (r["item"], "text"), (r["class_code"], "text"), (r["nozzle"], "text_b"), (r["role"] or "", "text"), (r["direction"] or "", "text"),
                    (r["service"] or "", "text"), (r["size"] or "", "text"), (r["rating"] or "", "text"), (r["connection"] or "", "text"), (r["facing"] or "", "text"),
                    (r["position"] or "", "text"), (r["elevation"] or "", "text"), (r["orientation"] or "", "text"), (r["blind"] or "", "text"), (r["material"] or "", "text"),
                    ((r["line"] + (f" ({r['line_service']})" if r["line_service"] else "")) if r["line"] else "", "text"), (str(r["line_dn"] or ""), "text"),
@@ -832,7 +887,7 @@ class NozzleListODS(OdsBook):
         sh.add(); sh.add((_d("Generated {date} by OpenPnID from the database (openpnid nozzles --ods). A nozzle without a line is still to connect (Connections page). "
                              "Carries: the object mounted on the nozzle (an instrument, a valve, a cap); Mounted on: for the connection of a mounted object, the nozzle "
                              "or the tap of a line (L0012:T1) that carries it.").format(date=today), "note"))
-        return [sh]
+        return [sh] + ([ex] if ex is not None else [])
 
 
 class TieInsODS(OdsBook):
@@ -900,6 +955,7 @@ class MotorListODS(OdsBook):
         items = {i["tag15p"]: i for i in db.equipment_list()}
         rel = {r["tag15p"]: dict(r) for r in db.rows("SELECT tag15p, drives, driven_by FROM v_sub_equipment WHERE status = 'active'")}
         mark = {"proposed": _d("proposed"), "wip": _d("work in progress")}
+        old = [i for i in items.values() if i["scope"] == "existing" and i["class_code"] in ("MO", "VSD")]     # 0.16.55 (issue #31)
 
         def val(i, key):
             a = (i.get("attrs") or {}).get(key)
@@ -920,7 +976,7 @@ class MotorListODS(OdsBook):
             sh.add((title, "title")); sh.add((sub, "subtitle")); sh.add()
             sh.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Drives"), _d("Driven by") if cls == "MO" else _d("Fed by"), _d("Unit"), *heads)])
             for tag, i in items.items():
-                if i["class_code"] != cls:
+                if i["class_code"] != cls or i["scope"] == "existing":
                     continue
                 r = rel.get(tag) or {}
                 sh.add((tag, "text_b"), (i["name"] or "", "text"), (name(r.get("drives")), "text"), (name(r.get("driven_by")), "text"), (i["unit"] or "", "text"),
@@ -928,6 +984,15 @@ class MotorListODS(OdsBook):
             sheets.append(sh)
         sheets[0].add(); sheets[0].add((_d("Generated {date} by OpenPnID from the database (openpnid motors --ods). The values are the attributes of the items: "
                                             "change them in the PFD model, not in this sheet.").format(date=today), "note"))
+        if old:                                       # 0.16.55 (issue #31): on site already — still wired, not bought
+            ex = Sheet(_d("Existing"), [2.2, 3.6, 1.2, 3.6, 3.6, 1.4, 1.6, 1.6])
+            ex.add((title, "title")); ex.add((_d("Existing motors and drives — already on site: still fed and wired, not to buy"), "subtitle")); ex.add()
+            ex.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Class"), _d("Drives"), _d("Driven by"), _d("Unit"), _d("Power"), _d("Voltage"))])
+            for i in old:
+                r = rel.get(i["tag15p"]) or {}
+                ex.add((i["tag15p"], "text_b"), (i["name"] or "", "text"), (i["class_code"], "text"), (name(r.get("drives")), "text"),
+                       (name(r.get("driven_by")), "text"), (i["unit"] or "", "text"), val(i, "power_rated"), val(i, "voltage"))
+            sheets.append(ex)
         return sheets
 
 
@@ -942,10 +1007,12 @@ class IOListODS(OdsBook):
         _d = for_lang(doc_lang(db.config))
         title = f"{p['code']} — {p['name']}"
         today = date.today().isoformat()
-        io = Sheet(_d("IO"), [2.2, 4.0, 1.2, 1.8, 1.2, 2.6, 2.0, 1.8, 2.0, 2.0, 1.2, 1.8, 1.6, 3.0])
+        gone = db.existing()["items"]                  # 0.16.55 (issue #31): column Scope — an existing object is still wired
+        scope = lambda tag: (_d("existing") if tag in gone else _d("new"), "text")      # noqa: E731
+        io = Sheet(_d("IO"), [2.2, 4.0, 1.2, 1.8, 1.2, 2.6, 2.0, 1.8, 2.0, 2.0, 1.2, 1.8, 1.6, 3.0, 1.6])
         io.add((title, "title")); io.add((_d("I/O list — every signal connected to a control system (PLC / DCS)"), "subtitle")); io.add()
         io.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Class"), _d("Component"), _d("I/O"), _d("Signal type"), _d("PLC"), _d("Channel"),
-                                       _d("Panel"), _d("Junction box"), _d("Alarms"), _d("Cable"), _d("Unit"), _d("Note"))])
+                                       _d("Panel"), _d("Junction box"), _d("Alarms"), _d("Cable"), _d("Unit"), _d("Note"), _d("Scope"))])
         # 0.15.49 (point 43): the attributes of panel and I/O of the instruments — the panel and the junction box; the I/O type and the
         # channel written on the item before its signal is connected in the control model
         panel = {}
@@ -956,7 +1023,8 @@ class IOListODS(OdsBook):
             at = panel.get(r["tag15p"], {})
             io.add((r["tag15p"], "text_b"), (r["item"], "text"), (r["class_code"], "text"), (r["component"], "text"), (r["io_type"], "text_b"), (r["type"] or "", "text"),
                    (r["plc"] or "", "text"), (r["channel"] or at.get("io_channel") or "", "text"), (at.get("control_panel") or "", "text"),
-                   (at.get("junction_box") or "", "text"), (float(r["alarms"]), "int"), (r["cable"] or "", "text"), (r["unit_full"] or "", "text"), (r["note"] or "", "textw"))
+                   (at.get("junction_box") or "", "text"), (float(r["alarms"]), "int"), (r["cable"] or "", "text"), (r["unit_full"] or "", "text"), (r["note"] or "", "textw"),
+                   scope(r["tag15p"]))
         done = {r["tag15p"] for r in db.rows("SELECT DISTINCT tag15p FROM v_io")}
         for tag, at in sorted(panel.items()):                    # not connected yet, with its I/O written on the item
             if tag in done or not (at.get("io_type") or at.get("io_channel")):
@@ -967,11 +1035,11 @@ class IOListODS(OdsBook):
                 continue
             io.add((tag, "text_b"), (it[0]["name"], "text"), (it[0]["class_code"], "text"), ("", "text"), (short.get(str(at.get("io_type") or "").lower(), at.get("io_type") or ""), "text_b"),
                    ("", "text"), ("", "text"), (at.get("io_channel") or "", "text"), (at.get("control_panel") or "", "text"), (at.get("junction_box") or "", "text"),
-                   (0.0, "int"), ("", "text"), (it[0]["unit_full"] or "", "text"), (_d("signal not connected yet in the control model"), "textw"))
+                   (0.0, "int"), ("", "text"), (it[0]["unit_full"] or "", "text"), (_d("signal not connected yet in the control model"), "textw"), scope(tag))
         io.add(); io.add((_d("Generated {date} by OpenPnID from the database (openpnid io --ods). Edit the control model (connections), not this sheet.").format(date=today), "note"))
-        pw = Sheet(_d("Power"), [2.2, 4.0, 1.2, 1.8, 2.6, 2.0, 1.8, 1.4, 1.6, 2.6, 1.8, 1.6])
+        pw = Sheet(_d("Power"), [2.2, 4.0, 1.2, 1.8, 2.6, 2.0, 1.8, 1.4, 1.6, 2.6, 1.8, 1.6, 1.6])
         pw.add((title, "title")); pw.add((_d("Power list — every electrical connection (consumer ← board / feeder, or item ← item)"), "subtitle")); pw.add()
-        pw.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Class"), _d("Component"), _d("Type"), _d("Board"), _d("Feeder"), _d("kW"), _d("V"), _d("Fed by"), _d("Cable"), _d("Unit"))])
+        pw.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Class"), _d("Component"), _d("Type"), _d("Board"), _d("Feeder"), _d("kW"), _d("V"), _d("Fed by"), _d("Cable"), _d("Unit"), _d("Scope"))])
         for r in db.rows("SELECT * FROM v_power"):
             def num(v):
                 try:
@@ -979,7 +1047,8 @@ class IOListODS(OdsBook):
                 except (TypeError, ValueError):
                     return (str(v or ""), "text")
             pw.add((r["tag15p"], "text_b"), (r["item"], "text"), (r["class_code"], "text"), (r["component"], "text"), (r["type"] or "", "text"), (r["board"] or "", "text"),
-                   (r["feeder"] or "", "text"), num(r["power_kw"]), num(r["voltage"]), (r["fed_by"] or "", "text"), (r["cable"] or "", "text"), (r["unit_full"] or "", "text"))
+                   (r["feeder"] or "", "text"), num(r["power_kw"]), num(r["voltage"]), (r["fed_by"] or "", "text"), (r["cable"] or "", "text"), (r["unit_full"] or "", "text"),
+                   scope(r["tag15p"]))
         cb = Sheet(_d("Cables"), [2.2, 1.4, 4.0, 4.0, 2.6, 3.4])
         cb.add((title, "title")); cb.add((_d("Cable list — one row per connection; a connection without a cable number is still to number"), "subtitle")); cb.add()
         cb.add(*[(h, "head") for h in (_d("Cable"), _d("Kind"), _d("From"), _d("To"), _d("Type"), _d("Note"))])
@@ -1054,18 +1123,20 @@ class InterlockODS(OdsBook):
         ils = [il for u in data for il in u["interlocks"]]
         kind_letter = {"permission": "P", "interlock": "I", "trip": "T", "absolute": "A"}
 
-        lst = Sheet(_d("Interlocks"), [3.2, 1.8, 2.4, 4.0, 2.2, 1.6, 1.6, 1.4, 9.0, 7.0])
+        gone = db.existing()["items"]                  # 0.16.55 (issue #31): column Scope of the target
+        lst = Sheet(_d("Interlocks"), [3.2, 1.8, 2.4, 4.0, 2.2, 1.6, 1.6, 1.4, 9.0, 7.0, 1.6])
         lst.add((title, "title"))
         lst.add((_d("Interlocks — list"), "subtitle"))
         lst.add((_d("Kind: permission = checked at the command; interlock = continuous, automatic return; trip = continuous, latched, "
                     "manual reset; absolute = holds even with the PLC in manual."), "text"))
         lst.add()
         lst.add(*[(h, "head") for h in (_d("Code"), _d("Unit"), _d("Target"), _d("Target name"), _d("Kind"), _d("Safe state"),
-                                        _d("Reset"), _d("Delay [s]"), _d("Logic"), _d("Description"))])
+                                        _d("Reset"), _d("Delay [s]"), _d("Logic"), _d("Description"), _d("Scope"))])
         for il in ils:
             lst.add((il["code"], "text_b"), (il["unit_full"], "text"), (il["target"], "text"), (il["target_name"] or "", "text"),
                     (il["kind"], "text"), (il["safe_state"], "text"), (il["reset"], "text"),
-                    (float(il["delay_s"]), "num") if il["delay_s"] is not None else None, (il["logic"] or "", "textw"), (il["description"] or "", "textw"))
+                    (float(il["delay_s"]), "num") if il["delay_s"] is not None else None, (il["logic"] or "", "textw"), (il["description"] or "", "textw"),
+                    (_d("existing") if il["target"] in gone else _d("new"), "text"))
         lst.add()
         lst.add((note, "note"))
 

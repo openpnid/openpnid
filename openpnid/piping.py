@@ -41,6 +41,7 @@ import sqlite3
 from pathlib import Path
 
 from .db import PKG_DIR, ProjectDB, TAG_RE, ROLE_REF_RE
+from .db import scope_of as _scope_of
 from .i18n import _
 from .project import DATA_DIR
 
@@ -96,6 +97,18 @@ def typical_end_fix(db, typical: str, ref) -> tuple:
     return None, None
 
 
+def is_open_line(ln: dict) -> bool:
+    """0.16.35 (issue #23): a line of the plant left open by connect — from a nozzle or a terminal through in-line objects, no 'to' yet."""
+    return bool(str(ln.get("from") or "").strip() and not str(ln.get("to") or "").strip() and ln.get("inline"))
+
+
+def record_label(i: int, ln: dict) -> str:
+    """0.16.35 (issue #23): how a message of the Load names a record of a plain line: its place in the file, then its number or its ends."""
+    num = ln.get("number")
+    what = f"{int(num):04d}" if str(num or "").isdigit() else f"{ln.get('from') or '?'} → {ln.get('to') or '…'}"
+    return _("line {index} ({what})").format(index=i + 1, what=what)
+
+
 def typ_line_label(ln: dict) -> str:
     """0.15.29 (point 21): how a line of a typical is named where its typical must be said: 'L7 (EVAP_TRAIN)'; before its first
     Load (no L-number yet) by its ends."""
@@ -103,7 +116,9 @@ def typ_line_label(ln: dict) -> str:
         return _("{local} ({typical})").format(local=ln["local"], typical=ln.get("typical") or "?")
     return _("line of {typical} ({frm} → {to})").format(typical=ln.get("typical") or "?", frm=ln.get("from"), to=ln.get("to"))
 DEFAULT_NAME = "DN{dn}-{service}-{number}-{pipe_class}"
+TAP_END_ROLES = ("drain", "vent", "sample", "flush")     # 0.16.34 (issue #5): a tap where the line ends in a valve — no "perhaps in the line"
 SUGGESTION_TOL = 0.05                     # check: manual value against the suggestion
+PROCESS_ROLES = ("suction", "discharge", "inlet", "outlet")   # 0.16.37 (issue #1, I-049): nozzles a machine needs on a line
 CLASS_FIELDS = ("description", "material", "tube_standard", "joining", "connection", "gasket", "surface_finish_ra_um", "rating",
                 "limits", "services", "hygienic", "note")
 
@@ -417,8 +432,13 @@ class PipingLoader:
         self.file_numbers = set()
         self.touched = []
         for i, ln in enumerate(m.get("lines", [])):          # 0.11.7: a wrong line is skipped and keeps its previous version
+            if not ln.get("typical") and is_open_line(ln):    # 0.16.35 (issue #23): left open by connect — a step, not an error
+                self.warn(_("open line from {frm} through {inline}: connect its downstream end — it is loaded when it has one")
+                          .format(frm=ln.get("from"), inline=", ".join(str(x) for x in ln.get("inline") or [])))
+                continue
             fn = self.load_typical_line if ln.get("typical") else (lambda i_, ln_: self.load_line(i_, ln_, None, None))
-            if self.db._guard(_("line {index}").format(index=i + 1), fn, i, ln) is SKIPPED:
+            label = _("line {index}").format(index=i + 1) if ln.get("typical") else record_label(i, ln)
+            if self.db._guard(label, fn, i, ln) is SKIPPED:
                 nums = [ln.get("number")] if ln.get("number") is not None else list((ln.get("numbers") or {}).values())
                 self.file_numbers.update(int(x) for x in nums if str(x).isdigit())
         # --- prune
@@ -601,7 +621,8 @@ class PipingLoader:
                     insulation_thickness=num("insulation_thickness"), tracing=ln.get("tracing") or None,
                     design_pressure=num("design_pressure"), design_temperature=num("design_temperature"), test=ln.get("test") or None,
                     master_case_id=master_id, typical_code=typical, from_typical=1 if typical else 0, note=ln.get("note") or None, sort=i, status="active",
-                    typical_local=(ln.get("local") or None) if typical else None)
+                    typical_local=(ln.get("local") or None) if typical else None,
+                    scope=None if typical else _scope_of(ln.get("scope"), what, self.n["warnings"]))     # 0.16.55 (issue #31)
         lid = None
         if number not in (None, ""):
             number = int(number)
@@ -1002,6 +1023,10 @@ def load_piping(db: ProjectDB, model: dict, prune: bool) -> dict:
 UTILITY_GROUPS = ("steam", "condensate", "cooling_water", "chilled_water", "hot_water", "air", "nitrogen", "vacuum", "water")   # service groups fed by a header
 
 
+UTILITY_THROUGH_ROLES = {"shell_in", "shell_out", "tube_in", "tube_out", "hot_in", "hot_out", "cold_in", "cold_out", "jacket_in", "jacket_out",
+                         "coil_in", "coil_out", "heating_in", "heating_out", "steam_in", "steam_out", "condensate_out"}   # 0.16.49 (issue #29)
+
+
 def utility_services() -> set[str]:
     """Service codes of the utility kind (line_styles.json groups): their lines must lead back to a utility terminal (0.11.10)."""
     return {x["code"] for x in styles().get("services", []) if x.get("group") in UTILITY_GROUPS}
@@ -1042,6 +1067,21 @@ def check_utility_sources(db: ProjectDB, lines: list[dict]) -> list[str]:
             for eid, port in ((raw["from_equipment_id"], raw["from_port"]), (raw["to_equipment_id"], raw["to_port"])):
                 if eid is not None and port:
                     other = by_port.setdefault((eid, port), net)
+                    parent[find(net)] = find(other)
+    # 0.16.49 (issue #29): a utility goes on through a consumer — a utility in series through two exchangers (supply → HE1 → HE2 →
+    # return): the networks of the utility lines of the same family (style group: chilled water, steam…) on one object are joined
+    group_of = {x["code"]: x.get("group") for x in styles().get("services", [])}
+    at_object = {}
+    for net, ls in nets.items():
+        for l in ls:
+            fam = group_of.get(l["service"]) if l["service"] in usvc else None
+            if not fam:
+                continue
+            raw = db.rows("SELECT from_sub_equipment_id AS f, from_nozzle AS fn, to_sub_equipment_id AS t, to_nozzle AS tn FROM line WHERE id = ?", (l["line_id"],))[0]
+            for sid, noz in ((raw["f"], raw["fn"]), (raw["t"], raw["tn"])):
+                role = db.scalar("SELECT role FROM component WHERE sub_equipment_id = ? AND name = ?", (sid, noz)) if sid and noz else None
+                if role in UTILITY_THROUGH_ROLES:          # the utility side of an exchanger, a jacket, a coil — not a vessel full of it
+                    other = at_object.setdefault((sid, fam), net)
                     parent[find(net)] = find(other)
     groups = {}
     for net in nets:
@@ -1224,7 +1264,7 @@ def check(db: ProjectDB) -> list[str]:
                          "WHERE l.status = 'active' AND se.status = 'active' AND se.class_code IN (%s) ORDER BY l.number, lt.sort"
                          % ",".join("?" * len(inline)), tuple(sorted(inline))):
             if r["class_code"] in allowed:
-                if (r["tap_role"] or "") in ("drain", "vent", "sample") or r["class_code"] in ends_here:
+                if (r["tap_role"] or "") in TAP_END_ROLES or r["class_code"] in ends_here:
                     continue
                 busy = db.scalar("SELECT COUNT(*) FROM line WHERE status = 'active' AND (from_sub_equipment_id = ? OR to_sub_equipment_id = ?)", (r["sid"], r["sid"]))
                 busy = busy or db.scalar("SELECT COUNT(*) FROM sub_equipment WHERE mounted_on_id = ? AND status = 'active'", (r["sid"],))
@@ -1301,6 +1341,7 @@ def check(db: ProjectDB) -> list[str]:
         need = 3 if r["class_code"] == "TEE" else 2
         if n < need:
             issues.append("warn: " + _("{tag} ({cls}): {n} of {need} nozzles connected").format(tag=r["tag15p"], cls=r["class_code"], n=n, need=need))
+    issues += check_free_process_nozzles(db, inline, functional)     # 0.16.37 (issue #1, I-049)
     # values against the balance (D4)
     for r in db.rows("SELECT l.number, oc.code AS case_code, v.property, v.value, v.suggested, v.status FROM line_value v JOIN line l ON l.id = v.line_id "
                      "JOIN operating_case oc ON oc.id = v.case_id WHERE l.status = 'active' AND v.status <> 'suggested' AND v.suggested IS NOT NULL"):
@@ -1411,4 +1452,36 @@ def fitting_data(db: ProjectDB, sid: int) -> dict | None:
         out["line"] = f"{main['number']:04d}"
         out["values"] = {k: main[k] for k in FITTING_KEYS if main[k] not in (None, "")}
         out["note"] = out["note"] or _("from line {number}").format(number=out["line"])
+    return out
+
+
+def check_free_process_nozzles(db: ProjectDB, inline: set, functional: set) -> list[str]:
+    """0.16.37 (issue #1, I-049): a machine or a vessel with a process nozzle (suction, discharge, inlet, outlet) that has no
+    line, no mounted object and no cap — two line_reconnect can leave a pump with both sides free and the Check said nothing.
+    One warning per object with all its free nozzles; an object of a typical once per typical (the instances are identical).
+    Not here: in-line objects (their nozzles are never line ends), fittings (their own warning), objects mounted on a nozzle or
+    on a tap (their free side empties to the open: a drain valve)."""
+    out, typ = [], {}
+    rows = db.rows("SELECT n.tag15p, n.class_code, n.nozzle, n.role, se.id AS sid, se.role AS typ_role, e.typical_code "
+                   "FROM v_nozzle_unconnected n JOIN v_tag t ON t.tag15p = n.tag15p JOIN sub_equipment se ON se.id = t.sub_equipment_id "
+                   "JOIN equipment e ON e.id = se.equipment_id WHERE n.role IN (%s) AND se.mounted_on_id IS NULL "
+                   "AND NOT EXISTS (SELECT 1 FROM line_tap lt WHERE lt.sub_equipment_id = se.id) ORDER BY n.tag15p, n.nozzle"
+                   % ",".join("?" * len(PROCESS_ROLES)), PROCESS_ROLES)
+    plain = {}
+    for r in rows:
+        if r["class_code"] in inline or r["class_code"] in functional:
+            continue
+        what = f"{r['nozzle']} ({r['role']})"
+        if r["typical_code"] and r["typ_role"]:
+            typ.setdefault((r["typical_code"], r["typ_role"], r["class_code"]), {}).setdefault(what, set()).add(r["tag15p"])
+        else:
+            plain.setdefault((r["tag15p"], r["class_code"]), []).append(what)
+    for (tag, cls), free in plain.items():
+        out.append("warn: " + _("{tag} ({cls}): process nozzle(s) {nozzles} with no line, no mounted object and no cap — connect them, "
+                                "or close them with a cap").format(tag=tag, cls=cls, nozzles=", ".join(free)))
+    for (code, role, cls), free in typ.items():
+        tags = sorted({t for ts in free.values() for t in ts})
+        out.append("warn: " + _("typical {code}: {code}.{role} ({cls}) has process nozzle(s) {nozzles} with no line, no mounted object and no cap "
+                                "({tags}) — connect them in the typical, or close them with a cap").format(
+            code=code, role=role, cls=cls, nozzles=", ".join(free), tags=", ".join(tags)))
     return out

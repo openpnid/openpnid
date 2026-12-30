@@ -38,6 +38,7 @@ A tile gets a red dot when its files are older than the models it depends on; th
 | Datasheets as text / PDF | — | `datasheets --odt [--pdf]` | `04_lists/datasheets/<code>-DS-001.odt` (+ `.pdf` with LibreOffice) |
 | RFQ package of a group | *Lists* › **RFQ** (every group) | `rfq --tag TAG… \| --all [--no-pdf]` | `05_procurement/rfq/<code>-RFQ-<tag>/` (datasheet .odt/.ods/.pdf, nozzle list, P&ID pages, README) |
 | Motor list | *Lists* › **Motors** | `motors [--ods]` | `04_lists/motor_list/<code>-ML-001.ods` (sheets Motors, Drives) |
+| The lists older than their models | *Lists* › **Regenerate the red ones** | `lists [--all]` | each list in its folder, as its own button writes it (`--all`: every list; the operation `lists_update` for an assistant) |
 | Items **from** a spreadsheet | tab Project › **Import items** | `import-items FILE [--create] [--existing overwrite\|skip] [--preview]` | into the PFD model ([below](#import-items-from-a-spreadsheet)) |
 | I/O list, power list, cable list | *Lists* › **I/O** | `io [--ods]` | `04_lists/io_list/<code>-IO-001.ods` (sheets IO, Power, Cables) |
 | All database views | *Lists* › **Export** | `export` | `04_lists/db_export/<code>-DB-001.ods` |
@@ -46,6 +47,14 @@ A tile gets a red dot when its files are older than the models it depends on; th
 | Gantt | *Gantt* › **Generate** | `gantt [--start YYYY-MM-DD]` | `00_management/gantt/<code>-PDP-gantt.xml` |
 
 `<code>` is the project code. The dashboard buttons run exactly these commands; the buttons for the equipment list, the I/O list, the nozzle list, the tie-in list, the stream list and the utilities always add `--ods` (the utilities with `--detail`), and the *Interlocks* button adds both `--ods` and `--drawio`. The folders are the names `equipment_list`, `io_list`, `nozzle_list`, `tie_ins`, `rfq`, `stream_list`, `utility_list`, `line_list`, `db_export`, `interlock_list`, `gantt` in `project.json` (see [Files and folders](help:ref-files)).
+
+### Existing objects in the lists
+
+Equipment, items and lines marked **existing** (already on site, field *scope*: [PFD model](help:pfd-model#existing-equipment)) are not bought again:
+
+- **Out of the purchase**: the equipment list (sheets Items and Groups: quantities count only new objects; a new copy of an existing master is a group of its own), the motor list, the line list (and its cases), the nozzle list, the datasheets and the RFQ packages (`rfq --all` skips them). Each of the four lists gets a sheet **Existing** with what was left out, so nothing disappears without a trace.
+- **Asked on purpose**: a datasheet or an RFQ for an existing tag is refused with a message; `datasheets --existing` and `rfq --existing` make it anyway.
+- **Still there, with a column Scope**: the I/O list (sheets IO and Power), the utility list (an existing equipment still consumes), the interlock list (scope of the target). The database export has the view `v_scope`. The stream list does not change (a stream has no scope), nor the cause and effect matrix.
 
 The views `v_sub_equipment`, `v_attr` and `v_component`, the **Download CSV** of the Tree page or the view export give what the lists above do not.
 
@@ -97,11 +106,11 @@ Objects of a typical are listed per instance, not grouped: a typical is a templa
 
 `openpnid io --ods` (the dashboard button *Lists* › **I/O**) writes `04_lists/io_list/<code>-IO-001.ods` from the **connections** of the control model ([Connections](help:connections)):
 
-- sheet **IO**: every signal connected to a system — tag, item, class, component, **AI / AO / DI / DO** (from the component direction and the type: `contact`, `digital`, `24 V` make it digital), signal type, PLC, channel, **panel** and **junction box** (the attributes `control_panel` and `junction_box` of the item), number of alarms of the item, cable, unit, note. An instrument whose signal is not connected yet but has `io_type` (*analog input*, *analog output*, *digital input*, *digital output*) or `io_channel` written on it is listed too, with the note *signal not connected yet in the control model*; the channel of a connection wins over `io_channel`;
+- sheet **IO**: every signal connected to a system — tag, item, class, component, **AI / AO / DI / DO** (from the component direction and the type: `contact`, `digital`, `24 V` make it digital; a connection made without a type gets it from the channel: AI / AO `4-20mA`, DI / DO `24 VDC`), signal type, PLC, channel, **panel** and **junction box** (the attributes `control_panel` and `junction_box` of the item), number of alarms of the item, cable, unit, note. An instrument whose signal is not connected yet but has `io_type` (*analog input*, *analog output*, *digital input*, *digital output*) or `io_channel` written on it is listed too, with the note *signal not connected yet in the control model*; the channel of a connection wins over `io_channel`;
 - sheet **Power**: every electrical connection — consumer, component, type, board and feeder (or the item that feeds it: a VSD its motor), kW and V from the attributes `power` / `voltage`, cable;
 - sheet **Cables**: one row per connection with its cable number first; a connection without a number is still to number (give it in the row's form).
 
-Without `--ods` the command prints the same. The list reads the database: Load the control model after connecting.
+Without `--ods` the command prints the same. The list reads the database: Load the control model after connecting. Check names the outputs of the loops and the targets of the interlocks that nothing commands — no `control_signal` on them nor on the motor or drive that moves them — since their output would be missing from the list; a motor started direct on line takes the component `control_signal` (its start command, a DO), a motor driven by a VSD is fed by it.
 
 ## Import items from a spreadsheet
 

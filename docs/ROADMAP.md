@@ -1,6 +1,6 @@
 # OpenPnID roadmap
 
-One version at a time, each one closing a piece the next ones build on. Status: **0.16** (December 2026), the second public preview.
+One version at a time, each one closing a piece the next ones build on. Status: **0.17** (December 2026), the third public preview.
 
 ## Done
 
@@ -58,9 +58,13 @@ One version at a time, each one closing a piece the next ones build on. Status: 
   for the refusals and the findings of the Check; DEXPI 2.0.1 written as well as read; utilities made inside the plant
   (compressors, boilers, cooling towers) count as their source; the reliability data prepared for fault trees (not used yet).
 
+- **0.17** — the assistant connected in one click and its proposals in groups; its work inside the typicals; new and existing objects;
+  the CFIHOS 2.0 tables written and read; rotations, routes and free places kept on the P&ID; everything updated in one job; problems
+  reported from every page; plugins that read drawings of other tools; a complete example plant.
+
 ## Next
 
-- **0.17** (January 2027): feedback from the first users and from the DEXPI community; the DEXPI fixes found with other tools;
+- **0.18**: feedback from the first users and from the DEXPI community; the DEXPI fixes found with other tools;
   DEXPI 2.0.1 checked against the tools that adopt it.
 - The dashboard on the operations (one set of rules for the forms, the command line and an AI).
 

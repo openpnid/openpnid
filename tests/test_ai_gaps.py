@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import REPO   # noqa: E402
+from support import REPO, ai_writes_directly   # noqa: E402
 
 from openpnid import ops   # noqa: E402
 from openpnid.settings import title_block   # noqa: E402
@@ -29,6 +29,7 @@ class NewProjectByAnAI(unittest.TestCase):
         cls.root = cls.tmp / "demo"
         r = subprocess.run([sys.executable, "-m", "openpnid", "init"], cwd=cls.root, env=env, capture_output=True, text=True, encoding="utf-8")
         assert r.returncode == 0, r.stdout + r.stderr
+        ai_writes_directly(cls.root)
         cls.do("units_add", {"cells": [{"code": "30", "name": "Process"}], "units": [{"cell": "30", "code": "010", "name": "Drying"}]})
         cls.do("equipment_add", {"unit": "30010", "name": "Feed tank"})
         cls.tank = cls.do("item_add", {"equipment": 1, "class": "TK", "name": "Feed tank", "attrs": {"jacket": "full jacket"}})

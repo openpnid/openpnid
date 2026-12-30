@@ -192,6 +192,90 @@ def parse_mount(db, frm: str, to: str) -> dict | None:
     return None
 
 
+def _mount_end(db, pfd: dict, ref: str) -> dict | None:
+    """0.16.18: is this end of a connection an object that is MOUNTED — made to be mounted (an instrument, a cap), given by its tag alone or
+    by its process connection (rank mount)? {ref: how the object is called, tag | None, typical | None, role}; None: an end of a line, a
+    signal, an in-line object, anything else. The object may be a tag or CODE.role of a typical."""
+    head, _sep, noz = (ref or "").strip().partition(":")
+    if TAG_RE.match(head):
+        r = db.rows("SELECT se.id, se.class_code, se.role, se.equipment_id, e.typical_code FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id "
+                    "JOIN equipment e ON e.id = se.equipment_id WHERE t.tag15p = ? AND se.status = 'active'", (head,))
+        if not r:
+            return None
+        if noz:
+            hit = db.scalar("SELECT 1 FROM component WHERE sub_equipment_id = ? AND kind = 'nozzle' AND rank = 'mount' AND (name = ? OR role = ?)", (r[0]["id"], noz, noz))
+        else:
+            hit = db.made_to_mount(r[0]["class_code"], db.variant_of(r[0]["id"]))
+        return {"ref": head, "tag": head, "typical": r[0]["typical_code"], "role": r[0]["role"], "equipment": r[0]["equipment_id"]} if hit else None
+    code, dot, role = head.partition(".")
+    typ = next((t for t in pfd.get("typicals", []) or [] if isinstance(t, dict) and t.get("code") == code), None) if dot else None
+    rec = next((s for s in (typ or {}).get("sub", []) or [] if isinstance(s, dict) and s.get("role") == role), None)
+    if rec is None:
+        return None
+    if noz:
+        master = next((s for s in typ["sub"] if isinstance(s, dict) and s.get("role") == rec.get("same_as")), rec) if rec.get("same_as") else rec
+        hit = any(c.get("kind", "nozzle") == "nozzle" and noz in (c.get("name"), c.get("role")) and db.nozzle_rank(c.get("role")) == "mount"
+                  for c in master.get("components") or [] if isinstance(c, dict))
+    else:
+        hit = db.made_to_mount(str(rec.get("class") or ""), variant_text(rec.get("attrs")))
+    return {"ref": head, "tag": None, "typical": code, "role": role} if hit else None
+
+
+def mount_or_line(db, pfd: dict, frm: str, to: str) -> dict | None:
+    """0.16.18: the mount `from -> to` stands for (as parse_mount), whichever end the instrument is written at; None: a line or a signal,
+    for connect(). An object made to be mounted never becomes the end of a line: what cannot be mounted this way is refused, with
+    what to write instead (OpError not_a_mount / typical_instance).
+    0.16.28 (plan 28/12 §0ter): an object of a typical written CODE.role is mounted inside its typical — on CODE.host:N or on a tap of a
+    line of the typical, CODE:L1 (typ_mount.parse: kind typ_nozzle / typ_tap); an object of an instance is still refused, with what to write."""
+    from . import typ_mount
+    from .core import OpError
+    frm, to = (frm or "").strip(), (to or "").strip()
+    a, b = _mount_end(db, pfd, frm), _mount_end(db, pfd, to)
+    if not a and not b:
+        for x, y in ((frm, to), (to, frm)):               # 0.16.28: a valve of the typical on a tap of a line of the typical
+            if typ_mount.is_typ_line(pfd, y) and typ_mount.item_of(pfd, x):
+                return typ_mount.parse(db, pfd, x, y)
+        return parse_mount(db, frm, to)                 # a valve on a tap, or an ordinary connection
+    if a and b:
+        raise OpError("not_a_mount", _("{frm} -> {to}: both are objects that are mounted — each goes on a nozzle of its host (HOST:nozzle) or on a tap of a line (L0012)")
+                      .format(frm=frm, to=to))
+    it, host = (a, to) if a else (b, frm)
+    if ":" not in (frm if a else to) and db.scalar("SELECT 1 FROM terminal WHERE code = ? AND kind IN ('control', 'electrical')", (host.partition(":")[0],)):
+        return None                                     # the bare tag to a PLC or an MCC: a signal, connect() asks for its component
+    if it["typical"] and it["tag"] is None:             # 0.16.28: CODE.role, mounted inside the typical
+        return typ_mount.parse(db, pfd, it["ref"], host)
+    if it["typical"]:
+        raise typical_mount_refused(it, host, db)
+    code, dot, role = host.partition(":")[0].partition(".")
+    if dot and any(isinstance(t, dict) and t.get("code") == code for t in pfd.get("typicals", []) or []):
+        raise OpError("not_a_mount", _("{host} is a nozzle of the typical {code}, the same in every instance, and {tag} is one object of the plant: mount it on the "
+                                       "nozzle of one instance (the tag of its {role}, then the nozzle)").format(host=host, code=code, tag=it["ref"], role=role))
+    m = parse_mount(db, frm if a else to, host)
+    if m:
+        return m
+    if TAG_RE.match(host):
+        raise OpError("not_a_mount", _("{tag} is mounted on a nozzle: write it, {host}:nozzle (describe lists the nozzles), or use mount_by_role").format(tag=it["ref"], host=host))
+    raise OpError("not_a_mount", _("{tag} cannot be joined to {host}: its process connection is mounted on a nozzle (HOST:nozzle) or on a tap of a line (L0012), "
+                                   "never the end of a line").format(tag=it["ref"], host=host))
+
+
+def typical_mount_refused(it: dict, host: str | None = None, db=None):
+    """The refusal of a mount for an object of an instance of a typical ({ref, typical, role[, equipment]}): it is mounted in the typical,
+    for every instance. 0.16.28: the message writes the call to make — mount with CODE.role, and the host in the typical when it is an
+    object of the same instance (CODE.host:N) or one of its lines."""
+    from .core import OpError
+    name = f"{it['typical']}.{it['role']}"
+    on = f"{it['typical']}.host:N | {it['typical']}:L1"
+    head, _sep, noz = (host or "").partition(":")
+    if db is not None and it.get("equipment") and TAG_RE.match(head) and noz:
+        r = db.rows("SELECT se.role FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE t.tag15p = ? AND se.equipment_id = ? AND se.status = 'active'",
+                    (head, it["equipment"]))
+        if r and r[0]["role"]:
+            on = f"{it['typical']}.{r[0]['role']}:{noz}"
+    return OpError("typical_instance", _("{ref} belongs to the typical {code}: no line is made — it is mounted once in the typical, for every instance: "
+                                         "mount item={name} on={on}").format(ref=it["ref"], code=it["typical"], name=name, on=on))
+
+
 def _item_place(db, piping: dict, item: dict, skip_line: int | None = None) -> str | None:
     """Where the object already is, as the files say it: a tap of a line or the 'inline' of a line (None: nowhere)."""
     for ln in piping.get("lines", []) or []:
@@ -282,10 +366,19 @@ def in_line_refused(db, piping: dict, item: dict) -> None:
                                             "one of them first").format(tag=item["tag"], list=", ".join(f"{k} {v[1]}" for k, v in use["ends"].items())))
 
 
-def mount(db, pfd: dict, piping: dict, m: dict) -> dict:
+def mount(db, pfd: dict, piping: dict, m: dict, after: str | None = None, tap_role: str | None = None) -> dict:
     """Write the mount into the model that owns it: 'mounted_on' of the item (PFD model) for a nozzle, the tap of the line
     (piping model) for a line. Returns {model, message, index, pfd_changed}; the caller saves and loads that model — and first the
-    PFD model when pfd_changed (0.15.15: the components the mounted object was missing were added to it)."""
+    PFD model when pfd_changed (0.15.15: the components the mounted object was missing were added to it).
+    0.16.28: an object of a typical (kind typ_nozzle / typ_tap) goes to typ_mount.mount; `after` (an element of the line: an in-line
+    object, a tap by its name or by what it carries) places a NEW tap along the line — without it, at the end. 0.16.34 (issue #5):
+    tap_role (piping.TAP_END_ROLES: drain, vent, sample, flush) is the role of the tap — the new one, or the open one named."""
+    if tap_role and m["kind"] in ("nozzle", "typ_nozzle"):
+        from .core import OpError
+        raise OpError("bad_option", _("tap_role is the role of a tap of a line: {ref} is a nozzle").format(ref=m.get("nozzle") or "?"))
+    if m["kind"] in ("typ_nozzle", "typ_tap"):
+        from . import typ_mount
+        return typ_mount.mount(db, pfd, piping, m, after, tap_role)
     item = m["item"]
     in_line_refused(db, piping, item)               # 0.15.59 (point 56): an in-line object is not mounted
     if m["kind"] == "nozzle":
@@ -336,11 +429,24 @@ def mount(db, pfd: dict, piping: dict, m: dict) -> dict:
         if str(tp.get("item") or "").strip() not in ("", "-"):
             raise ValueError(_("tap L{line}:{tap} already carries {other}: one object per tap").format(line=_line_label(ln), tap=m["tap"], other=tp["item"]))
         tp["item"] = item["tag"]
+        if tap_role:
+            tp["role"] = tap_role
         added = complete_for_mount(db, _plain_rec(pfd, item["tag"]), item["class"])
         return {"model": "piping", "index": idx, "pfd_changed": bool(added), "added": added,
                 "message": _("{tag} mounted on the tap L{line}:{tap}").format(tag=item["tag"], line=_line_label(ln), tap=m["tap"]) + _added_text(added)}
-    role = "instrument" if item["class"] in db.catalog.get("instrument_codes", {}) else "spare" if item["class"] == "CAP" else None
+    k_after = None
+    if after:                                           # 0.16.28: where along the line
+        from .. import piping_order as po
+        seq = po.sequence(ln)
+        k_after = next((k for k, e in enumerate(seq) if (e["kind"] == "inline" and str(e["ref"]) == after) or (e["kind"] == "tap" and isinstance(e["ref"], dict)
+                        and after in (e["ref"].get("name"), f"tap:{e['ref'].get('name')}", str(e["ref"].get("item") or "")))), None)
+        if k_after is None:
+            from .core import OpError
+            raise OpError("not_same_line", _("{other} is not on that line").format(other=after))
+    role = tap_role or ("instrument" if item["class"] in db.catalog.get("instrument_codes", {}) else "spare" if item["class"] == "CAP" else None)
     taps.append({k: v for k, v in (("role", role), ("item", item["tag"])) if v})
+    if after:
+        po.place(ln, "tap", len(taps) - 1, k_after)
     added = complete_for_mount(db, _plain_rec(pfd, item["tag"]), item["class"])
     return {"model": "piping", "index": idx, "pfd_changed": bool(added), "added": added,
             "message": _("a new tap on line {line} carries {tag} — its name (T1, T2…) comes with the Load; role and place along the line in the line form")
@@ -387,6 +493,38 @@ def prepare_tee(db, pfd: dict, piping: dict, a: dict) -> dict | None:
     return {"equipment_index": idx, "equipment_id": int(eid), "name": name}
 
 
+LINE_REF_RE = re.compile(r"^L(\d{1,5})$", re.I)
+SPLIT_KEEP = ("number", "to", "inline", "taps", "tap_next", "values", "stream", "fraction", "utility")
+BRANCH_DATA = ("fluid", "pipe_class", "insulation", "insulation_thickness", "tracing", "design_pressure", "design_temperature", "test")
+
+
+def split_with_tee(piping: dict, li: int, k: int, tee: str) -> tuple[dict, dict]:
+    """0.16.62 (#34): line li cut at place k of its sequence (0 = right after its start, len = right before its end) by the tee `tee`:
+    the elements before k stay before the tee, those after go after it, each where it was. The number stays on the piece that keeps
+    elements before the tee (on the piece after it when the tee is at the start, as for the tee of an outlet); the other piece is new
+    (its number at the Load) and has the same data (service, class, DN, insulation, design). Returns (piece before, piece after)."""
+    from .. import piping_order as po
+    lines = piping["lines"]
+    ln = lines[li]
+    seq = po.sequence(ln)
+    first, second = seq[:k], seq[k:]
+    other = {key: v for key, v in ln.items() if key not in SPLIT_KEEP}
+    if k == 0:                                   # the number goes after the tee (the outlet case)
+        before, after = other, ln
+        before["from"], before["to"] = ln["from"], f"{tee}:N1"
+        after["from"] = f"{tee}:N2"
+        po.write(after, second)
+        lines.insert(li, before)
+    else:
+        before, after = ln, other
+        after["from"], after["to"] = f"{tee}:N2", ln.get("to")
+        before["to"] = f"{tee}:N1"
+        po.write(before, first)
+        po.write(after, second)
+        lines.insert(li + 1, after)
+    return before, after
+
+
 def tee_tag(db, tee: dict) -> str | None:
     return db.scalar("SELECT t.tag15p FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE se.equipment_id = ? "
                      "AND se.class_code = 'TEE' AND se.name = ? AND se.status = 'active'", (tee["equipment_id"], tee["name"]))
@@ -428,7 +566,8 @@ def connect(db, piping: dict, a: dict, b: dict, service: str | None = None, tee_
             return {"action": "extend", "index": di, "message": _("{tag} added to the open line from {frm} ({n} in-line objects) — connect its downstream end to close it")
                     .format(tag=b["tag"], frm=ln["from"], n=len(ln["inline"]))}
         if _taken(piping, b["ref"]) is not None and b["kind"] == "nozzle":
-            raise ValueError(_("{ref} is already on line {other}: an inlet takes one line (a tee splits a flow at the outlet side)").format(ref=b["ref"], other=_line_label(lines[_taken(piping, b['ref'])])))
+            raise ValueError(_("{ref} is already on line {other}: an inlet takes one line — to join one more branch into it, connect to the line: "
+                               "to = L{other} (before / after an element of it); a tee is placed there").format(ref=b["ref"], other=_line_label(lines[_taken(piping, b['ref'])])))
         ln["to"] = b["ref"]
         if svc and not ln.get("service"):
             ln["service"] = svc
@@ -440,7 +579,8 @@ def connect(db, piping: dict, a: dict, b: dict, service: str | None = None, tee_
     if b["kind"] == "nozzle" and b.get("direction") == "out" and a["kind"] == "nozzle":
         raise ValueError(_("{ref} is an outlet: a line ends at an inlet, an in-line object or a terminal").format(ref=b["ref"]))
     if b["kind"] != "inline" and _taken(piping, b["ref"]) is not None:
-        raise ValueError(_("{ref} is already on line {other}").format(ref=b["ref"], other=_line_label(lines[_taken(piping, b['ref'])])))
+        raise ValueError(_("{ref} is already on line {other} — to join one more branch into it, connect to the line: to = L{other} (before / after "
+                           "an element of it); a tee is placed there").format(ref=b["ref"], other=_line_label(lines[_taken(piping, b['ref'])])))
     ti = _taken(piping, a["ref"])
     start = a["ref"]
     message_tee = ""
@@ -476,7 +616,18 @@ def connect(db, piping: dict, a: dict, b: dict, service: str | None = None, tee_
             .format(frm=start, to=b["ref"], svc=(" (" + svc + ")") if svc else "")}
 
 
-def connect_signal(db, ctrl: dict, a: dict, b: dict, type_: str | None = None) -> dict:
+def channel_type(ref: str) -> str:
+    """0.16.62 (#47): the type of a signal proposed from the channel of a PLC — AI / AO: '4-20mA', DI / DO: '24 VDC' (digital in the I/O
+    list); '' when the channel says nothing."""
+    ch = str(ref or "").rpartition(":")[2].strip().upper()
+    if ch.startswith(("AI", "AO")):
+        return "4-20mA"
+    if ch.startswith(("DI", "DO")):
+        return "24 VDC"
+    return ""
+
+
+def connect_signal(db, ctrl: dict, a: dict, b: dict, type_: str | None = None, cable: str | None = None, note: str | None = None) -> dict:
     """0.11.11: a signal / power connection in the control model (section 'connections'). Both ends signal, or both electrical
     (a control terminal counts as signal, an electrical one as electrical); not two terminals; not two inputs / two outputs."""
     if a["kind"] != b["kind"]:
@@ -500,13 +651,21 @@ def connect_signal(db, ctrl: dict, a: dict, b: dict, type_: str | None = None) -
             if other and end["kind"] == "signal" and end.get("direction") == "in":
                 raise ValueError(_("{ref} is already fed by {frm} -> {to}: an input takes one signal").format(ref=end["ref"], frm=other.get("from"), to=other.get("to")))
     typ = (type_ or "").strip() or a.get("service") or b.get("service") or ""
+    proposed = False
+    if not typ and kind == "signal":                 # 0.16.62 (#47): from the kind of channel, so that the I/O list has its type
+        typ = channel_type(a["ref"] if a.get("system") else b["ref"] if b.get("system") else "")
+        proposed = bool(typ)
     new = {"from": a["ref"], "to": b["ref"]}
     if typ:
         new["type"] = typ
+    for k, v in (("cable", cable), ("note", note)):
+        if str(v or "").strip():
+            new[k] = str(v).strip()
     rows.append(new)
     return {"action": "signal" if kind == "signal" else "power", "index": len(rows) - 1,
             "message": _("{kind} connection {frm} → {to} written to the control model{typ} — Load the control model; cable and note in its form")
-            .format(kind=_("signal") if kind == "signal" else _("power"), frm=a["ref"], to=b["ref"], typ=(" (" + typ + ")") if typ else "")}
+            .format(kind=_("signal") if kind == "signal" else _("power"), frm=a["ref"], to=b["ref"],
+                    typ=(" (" + typ + (", " + _("type from the channel") if proposed else "") + ")") if typ else "")}
 
 
 def line_use(piping: dict, nozzles: list, ref: str, typical: str | None = None) -> dict:

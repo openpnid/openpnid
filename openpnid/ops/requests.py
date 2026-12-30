@@ -27,10 +27,20 @@ def _read(root: Path) -> list[dict]:
     return data.get("requests", []) if isinstance(data, dict) else []
 
 
+def _kept(reqs: list[dict]) -> list[dict]:
+    """0.16.62 (#47): the requests kept in the file — every waiting or failed one, whatever their number; of the closed ones (done,
+    rejected) the last KEEP. Before, the last KEEP of all were kept, and the oldest waiting ones went in silence."""
+    closed = [i for i, r in enumerate(reqs) if r.get("status") not in ("pending", "failed")]
+    drop = set(closed[:-KEEP]) if len(closed) > KEEP else set()
+    return [r for i, r in enumerate(reqs) if i not in drop]
+
+
 def _write(root: Path, reqs: list[dict]) -> None:
     f = Path(root) / FILE
     f.parent.mkdir(parents=True, exist_ok=True)
-    f.write_text(json.dumps({"requests": reqs[-KEEP:]}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp = f.with_name(f.name + ".tmp")
+    tmp.write_text(json.dumps({"requests": _kept(reqs)}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    tmp.replace(f)                                   # 0.16.62 (#49): never a half-written file for a reader at the same moment
 
 
 def all_requests(root: Path) -> list[dict]:

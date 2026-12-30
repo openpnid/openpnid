@@ -14,7 +14,7 @@ Views have the JOINs already done and are re-created at every `init`; they are r
 | [`v_equipment`](#v-equipment) | Equipment (PFD blocks) with unit and number of tagged objects |
 | [`v_sub_equipment`](#v-sub-equipment) | Tagged objects: class, equipment, unit, model |
 | [`v_same_as`](#v-same-as) | Same as: one row per group of identical items — master, quantity, all the tags (one datasheet), copies with linked control rows |
-| [`v_equipment_group`](#v-equipment-group) | Equipment groups: one row per item to buy — master or standalone item — with quantity and every tag (same as copies included) |
+| [`v_equipment_group`](#v-equipment-group) | Equipment groups: one row per item to buy — master or standalone item — with quantity and every tag (same as copies included; existing objects left out) |
 | [`v_drive_train`](#v-drive-train) | Drive train: one row per machine with its motor (rated power, supply) and the motor's VSD (relation drives) |
 | [`v_component`](#v-component) | Untagged parts (internals, spare parts, nozzles) with their object |
 | [`v_nozzle`](#v-nozzle) | Nozzle schedule: one row per nozzle with size, rating, connection, position (from the component attributes) |
@@ -68,6 +68,7 @@ Views have the JOINs already done and are re-created at every `init`; they are r
 | [`v_mounted`](#v-mounted) | Mounted objects: every object carried by a nozzle of another object or by a tap of a line, with the connection of both sides |
 | [`v_unmounted`](#v-unmounted) | Objects made to be mounted (instruments, caps) that are on no nozzle, no tap and no line yet |
 | [`v_pid_sheet`](#v-pid-sheet) | Sheets of the P&ID: page, drawing number, format, and what is drawn on each (equipment, or part of an instance) |
+| [`v_scope`](#v-scope) | New or existing (already on site): every equipment, tagged item and line with its scope and where it comes from (own, equipment, default) |
 
 ## v_unit
 
@@ -95,7 +96,7 @@ Columns: `master`, `class_code`, `master_name`, `quantity`, `tags`, `linked_ctrl
 
 ## v_equipment_group
 
-Equipment groups: one row per item to buy — master or standalone item — with quantity and every tag (same as copies included)
+Equipment groups: one row per item to buy — master or standalone item — with quantity and every tag (same as copies included; existing objects left out)
 
 Columns: `master`, `class_code`, `name`, `service`, `equipment_id`, `equipment`, `unit_full`, `typical`, `role`, `maker`, `model`, `optional`, `quantity`, `tags`, `linked_ctrl`.
 
@@ -217,7 +218,7 @@ Columns: `equipment_id`, `unit_full`, `equipment`, `state`, `state_name`, `state
 
 Setpoints per object and state (loops: value and mode; actuators: ON/OFF)
 
-Columns: `tag15p`, `item`, `class_code`, `behaviour`, `equipment`, `unit_full`, `state`, `state_sort`, `value`, `uom`, `mode`, `forced`, `starting_output`, `cascade_from`, `note`, `from_typical`, `role`.
+Columns: `tag15p`, `item`, `class_code`, `behaviour`, `equipment`, `unit_full`, `state`, `state_sort`, `value`, `uom`, `mode`, `forced`, `starting_output`, `starting_output_ref`, `cascade_from`, `note`, `from_typical`, `role`.
 
 ## v_alarm
 
@@ -235,7 +236,7 @@ Columns: `tag15p`, `item`, `equipment`, `unit_full`, `state`, `state_sort`, `LL`
 
 Thresholds: conditions per object and state that trigger actions or state changes
 
-Columns: `tag15p`, `item`, `equipment`, `unit_full`, `state`, `state_sort`, `code`, `condition`, `value`, `uom`, `delay_s`, `action`, `next_state`, `note`, `from_typical`, `role`.
+Columns: `tag15p`, `item`, `equipment`, `unit_full`, `state`, `state_sort`, `code`, `condition`, `value`, `value_ref`, `uom`, `delay_s`, `delay_ref`, `action`, `next_state`, `note`, `from_typical`, `role`.
 
 ## v_loop
 
@@ -416,4 +417,10 @@ Columns: `tag15p`, `item`, `class_code`, `equipment`, `unit_full`.
 Sheets of the P&ID: page, drawing number, format, and what is drawn on each (equipment, or part of an instance)
 
 Columns: `page`, `drawing_no`, `format`, `title`, `sheet_id`, `block`, `equipment_id`, `unit_full`, `equipment`, `typical_code`, `instance`, `part`.
+
+## v_scope
+
+New or existing (already on site): every equipment, tagged item and line with its scope and where it comes from (own, equipment, default)
+
+Columns: `kind`, `ref`, `equipment_id`, `sub_equipment_id`, `line_id`, `unit_full`, `name`, `scope`, `scope_from`.
 

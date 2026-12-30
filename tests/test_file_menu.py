@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import REPO   # noqa: E402
+from support import REPO, ai_writes_directly   # noqa: E402
 from openpnid import ops, project as prj   # noqa: E402
 
 
@@ -28,6 +28,7 @@ class FileMenu(unittest.TestCase):
             r = subprocess.run([sys.executable, "-m", "openpnid", *args], cwd=cwd, env=env, capture_output=True, text=True, timeout=300)
             assert r.returncode == 0, r.stderr
         cls.root = cls.tmp / "demo"
+        ai_writes_directly(cls.root)
         (cls.tmp / "place").mkdir()
         from http.server import ThreadingHTTPServer
         from openpnid.webui import server

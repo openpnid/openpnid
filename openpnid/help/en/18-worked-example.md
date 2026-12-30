@@ -216,6 +216,7 @@ Press **Check** on the dashboard. The model is consistent:
 
 ```
   ! warn: terminal BL-STM is not connected
+  ! warn: 2 object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): 30010TV001, 30010XV001 — add the component control_signal (on the object, or on the motor / drive that moves it), then connect it
   ! warn: 8 balance value(s) are assumptions
   ! warn: 3 interlockable object(s) without any interlock (30010PU001, 30010TIC001, 30010TV001) — see view v_interlock_missing
   ! warn: 8 line(s) with missing data (0001: design_pressure design_temperature; 0002: design_pressure design_temperature; 0003: design_pressure design_temperature) — see view v_line_missing
@@ -225,6 +226,7 @@ OK — warnings only
 These are the honest remaining work:
 
 - `BL-STM is not connected` speaks of the **block flow diagram**: no BFD stream uses the steam header (its lines are there). Add a BFD stream of kind `utility` from `BL-STM` to each unit if you want the steam on the block diagram, or leave the warning.
+- the control valve of the loop and the valve of the interlock have no `control_signal` yet, so their outputs would be missing from the I/O list: give each the component (*+ component* in the form, role `control_signal`) and connect it to a channel of the PLC (`PLC-01:AO01`, `PLC-01:DO01`) as in step 9;
 - the assumptions are to be replaced by real values;
 - three objects could have an interlock;
 - the lines have no design pressure and temperature yet: type them in the form of each line, or look at the view `v_line_missing`.
@@ -309,3 +311,4 @@ That is the whole cycle: **edit, Check, Generate** — Generate loads what you c
 - Keep a good typical in the [blueprint](help:blueprints) library for the next project.
 - Make the RFQ package of the pump: `openpnid rfq --tag 30010PU001` ([Lists](help:lists#datasheets-as-a-text-document-and-the-rfq-package)).
 - When something goes wrong, [Troubleshooting](help:troubleshooting) explains the messages.
+- See a larger plant built the same way: the folder `examples/evaporator` of the program has a script that builds a whole forced-recirculation evaporator — two units, three loops, interlocks, balance, lines, signals, the P&ID, the lists, datasheets and requests for quotation — through the operations (`python3 examples/evaporator/build_evaporator.py <folder>`); its README walks through what it does.

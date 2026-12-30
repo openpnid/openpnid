@@ -45,10 +45,12 @@ PLUGIN_API = 1
 RIGHTS = ("read", "propose", "extend", "data", "network", "run_programs", "drawing_engine", "policy")
 SHOWN_RED = ("network", "run_programs")                 # said in red before the activation (P3)
 RESERVED = {"policy": ("corporate",)}                   # P4: the right policy is only for the corporate package of OpenPnID
-OFFERS = ("phase_policy", "parts_costing", "operations", "checks", "help", "review_rules", "pages", "exports")    # 0.15.125–129 (step 2)
+OFFERS = ("phase_policy", "parts_costing", "operations", "checks", "help", "review_rules", "pages", "exports",    # 0.15.125–129 (step 2)
+          "importers")                                  # 0.16.15 (point 89): a file read into a DEXPI 2.0.1 proposal
 OFFER_RIGHT = {"phase_policy": "policy", "parts_costing": "extend", "operations": "extend", "checks": "extend", "help": "extend",
-               "review_rules": "extend", "pages": "extend", "exports": "extend"}
-OFFER_ALSO = {"exports": "data"}                        # 0.15.129: an export writes files — in the folder plugins/<name>/ of the project
+               "review_rules": "extend", "pages": "extend", "exports": "extend", "importers": "extend"}
+OFFER_ALSO = {"exports": "data", "importers": "data"}   # 0.15.129: an export writes files — in the folder plugins/<name>/ of the project
+#                                                         0.16.15: an importer writes its reading (DEXPI) there too
 PAGE_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,40}$")
 OP_NAME_RE = re.compile(r"^[a-z][a-z0-9_]{1,40}$")
 FORBIDDEN_OFFERS = ("classes",)                         # P5: never new classes from a plugin
@@ -463,3 +465,61 @@ def run_export(root, name: str, export: str, user: str = "") -> dict:
     except Exception:                  # noqa: BLE001 — the audit line must not undo the export
         pass
     return {"folder": folder.relative_to(Path(root)).as_posix(), "files": files, "when": datetime.now().isoformat(timespec="seconds")}
+
+
+# ------------------------------------------------------------------------------------------------- step 3: importers (0.16.15, point 89)
+def importers() -> dict:
+    """{plugin name: [{name, title, extensions, fn}]} — the importers the active plugins offer (rights extend and data). An importer
+    READS a file (a PDF, an image, the file of another tool) and writes what it finds as DEXPI 2.0.1 (or 1.3 Proteus) in the folder
+    plugins/<name>/ of the project: fn(context, source, folder) returns the name of that file. OpenPnID reads it as a proposal; what
+    is written in the project goes through the operation dexpi_import, every value proposed (decided on 27/12: \"DEXPI now,
+    the package later\" — an open standard is the border between the tools)."""
+    out: dict = {}
+    for p in active_plugins():
+        specs = _ask(p, "importers") or []
+        rows = []
+        for spec in specs if isinstance(specs, (list, tuple)) else []:
+            n = str((spec or {}).get("name") or "")
+            if not OP_NAME_RE.match(n) or not callable((spec or {}).get("fn")) or any(r["name"] == n for r in rows):
+                p.notes.append(_("importer '{name}' left out: a name of lower case letters, digits and _, once, and its function").format(name=n))
+                continue
+            exts = [str(x).lower() if str(x).startswith(".") else "." + str(x).lower() for x in (spec.get("extensions") or [])]
+            rows.append({"name": n, "title": str(spec.get("title") or n), "extensions": exts, "fn": spec["fn"]})
+        if rows:
+            out[p.name] = rows
+    return out
+
+
+def run_importer(root, name: str, importer: str, source) -> "Path":
+    """Runs an importer of an active plugin on the file `source`: returns the DEXPI file it wrote in <project>/plugins/<name>/.
+    Raises ValueError with a sentence for a person: unknown importer, a missing source, a wrong extension, a failure of the plugin,
+    a file named outside its folder or that is not there. Nothing of the project changes here."""
+    from pathlib import Path
+    p = find(name)
+    spec = next((r for r in (importers().get(name) or []) if r["name"] == importer), None)
+    if p is None or spec is None:
+        raise ValueError(_("the plugin {name} offers no importer {importer} (or it is not active on this computer)").format(name=name, importer=importer))
+    src = Path(source).expanduser()
+    if not src.is_file():
+        raise ValueError(_("{file}: no such file").format(file=source))
+    if spec["extensions"] and src.suffix.lower() not in spec["extensions"]:
+        raise ValueError(_("the importer {importer} of the plugin {name} reads {exts}, not {ext}").format(
+            importer=importer, name=name, exts=", ".join(spec["extensions"]), ext=src.suffix or "?"))
+    ctx = Context(root, p)
+    folder = ctx.folder
+    folder.mkdir(parents=True, exist_ok=True)
+    try:
+        given = spec["fn"](ctx, src, folder)
+    except Exception as exc:           # noqa: BLE001 — isolated
+        raise ValueError(_("the importer {importer} of the plugin {name} failed: {error}").format(importer=importer, name=name, error=f"{type(exc).__name__}: {exc}")) from None
+    out = Path(str(given or "")) if given else None
+    if out is not None and not out.is_absolute():
+        out = folder / out
+    try:
+        ok = out is not None and out.resolve().relative_to(folder.resolve()) is not None and out.is_file()
+    except ValueError:
+        ok = False
+    if not ok:
+        raise ValueError(_("the importer {importer} of the plugin {name} gave no reading inside its folder plugins/{name}/ ({given})").format(
+            importer=importer, name=name, given=given or "—"))
+    return out

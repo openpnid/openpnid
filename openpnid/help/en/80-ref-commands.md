@@ -36,6 +36,10 @@ Global option: `--root PATH` / `--project PATH` = the project folder (default: `
 | [`tags`](#tags) | equipment list: 15P tags, groups, models, attributes |
 | [`rfq`](#rfq) | RFQ package of one group: datasheet .odt/.ods/.pdf, nozzle list, P&ID pages, README — 05_procurement/rfq/<code>-RFQ-<tag>/ |
 | [`dexpi`](#dexpi) | DEXPI P&IDs (Proteus XML 4.1, DEXPI 1.3) — one file per P&ID sheet in 03_schematics/dexpi; --plant: one file |
+| [`issue`](#issue) | report a problem of OpenPnID: a row in ISSUES.md and the link to a new issue on GitHub, filled in (nothing is sent) |
+| [`update-all`](#update-all) | Load every model in the order of the chain, then write every drawing, every list and the datasheets, then Check |
+| [`lists`](#lists) | Write the lists older than their models (as Regenerate the red ones); --all: every list |
+| [`cfihos`](#cfihos) | export as tables of CFIHOS 2.0 (by name only): tag register, line list, property values — CSV in 04_lists/cfihos |
 | [`import-items`](#import-items) | tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes |
 | [`motors`](#motors) | motor list: every motor and drive with the machine it drives and its electrical data — printed, or .ods with --ods |
 | [`nozzles`](#nozzles) | nozzle list: every nozzle with its line — printed, or .ods with --ods |
@@ -203,12 +207,13 @@ openpnid reject [-h] request
 the operations as tools for an AI (Model Context Protocol on standard input / output)
 
 ```
-openpnid mcp [-h] [--actor ACTOR]
+openpnid mcp [-h] [--actor ACTOR] [--follow]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--actor` | name of the AI in the audit trail (default: ai:<name of the client>) |
+| `--follow` | no fixed folder: every call works on the project open in the dashboard of this computer (what Connect your AI writes) |
 
 ## parts
 
@@ -284,7 +289,7 @@ openpnid tags [-h] [--deleted] [--attrs] [--fittings] [--ods]
 RFQ package of one group: datasheet .odt/.ods/.pdf, nozzle list, P&ID pages, README — 05_procurement/rfq/<code>-RFQ-<tag>/
 
 ```
-openpnid rfq [-h] [--tag TAG [TAG ...]] [--all] [--no-pdf]
+openpnid rfq [-h] [--tag TAG [TAG ...]] [--all] [--no-pdf] [--existing]
 ```
 
 | Option | Meaning |
@@ -292,6 +297,7 @@ openpnid rfq [-h] [--tag TAG [TAG ...]] [--all] [--no-pdf]
 | `--tag` | the master tag (or a copy's tag) of each group to package |
 | `--all` | one package for every group of items to buy |
 | `--no-pdf` | do not call LibreOffice for the PDF |
+| `--existing` | also for an object marked existing (already on site): refused otherwise |
 
 ## dexpi
 
@@ -309,6 +315,56 @@ openpnid dexpi [-h] [--plant] [--format {1.3,2.0}] [--import FILE]
 | `--import` | read a DEXPI file (1.3 Proteus or 2.0.1) and propose its objects for the model files |
 | `--apply` | with --import: write the proposal into the model files (as a new unit / equipment) |
 | `--unit` | with --import --apply: the unit (cell + unit, e.g. 30050) that receives the imported equipment |
+
+## issue
+
+report a problem of OpenPnID: a row in ISSUES.md and the link to a new issue on GitHub, filled in (nothing is sent)
+
+```
+openpnid issue [-h] [--expected EXPECTED] [--area AREA] text
+```
+
+| Option | Meaning |
+|---|---|
+| `text` | what happens |
+| `--expected` | what should have happened |
+| `--area` | dashboard \| model \| check \| P&ID \| lists \| AI \| install \| other |
+
+## update-all
+
+Load every model in the order of the chain, then write every drawing, every list and the datasheets, then Check
+
+```
+openpnid update-all [-h]
+```
+
+## lists
+
+Write the lists older than their models (as Regenerate the red ones); --all: every list
+
+```
+openpnid lists [-h] [--all]
+```
+
+| Option | Meaning |
+|---|---|
+| `--all` | every list, also those up to date |
+
+## cfihos
+
+export as tables of CFIHOS 2.0 (by name only): tag register, line list, property values — CSV in 04_lists/cfihos
+
+```
+openpnid cfihos [-h] [--out FOLDER] [--import FOLDER] [--apply]
+                       [--create-missing]
+```
+
+| Option | Meaning |
+|---|---|
+| `--out` | another folder for the CSV files |
+| `--import` | import the CSV tables of this folder (preview; --apply writes, everything proposed) |
+| `--apply` | with --import: write it |
+| `--create-missing` | with --import: create the units the file names |
 
 ## import-items
 
@@ -396,7 +452,7 @@ openpnid io [-h] [--ods]
 datasheets by group: one sheet per item to buy, on the letterhead of the project — 04_lists/datasheets/<code>-DS-001.ods
 
 ```
-openpnid datasheets [-h] [--tag [TAG ...]] [--odt] [--pdf]
+openpnid datasheets [-h] [--tag [TAG ...]] [--odt] [--pdf] [--existing]
 ```
 
 | Option | Meaning |
@@ -404,6 +460,7 @@ openpnid datasheets [-h] [--tag [TAG ...]] [--odt] [--pdf]
 | `--tag` | only the groups of these tags (master or copy) |
 | `--odt` | also the text document: <code>-DS-001.odt, one chapter per item on a letterhead page (project.json › letterhead.background) |
 | `--pdf` | also convert the .odt to PDF with LibreOffice (soffice --headless), when installed |
+| `--existing` | also the objects marked existing (already on site): left out otherwise |
 
 ## lines
 

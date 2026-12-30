@@ -540,6 +540,16 @@ class ModelFile:
                     val = int(raw)
                 elif t == "float":
                     val = float(raw)
+                elif t == "float_or_ref":                    # 0.16.52 (issue #19): a number, or a reference to a parameter or a setpoint
+                    from ..ctrl_refs import RefError, is_ref, parse
+                    if is_ref(raw):
+                        try:
+                            parse(raw)
+                        except RefError as e:
+                            raise ValueError(str(e)) from None
+                        val = " ".join(raw.split())
+                    else:
+                        val = float(raw.replace(",", "."))
                 elif t == "lines":
                     lines = [ln.strip() for ln in raw.splitlines() if ln.strip() and not ln.strip().startswith("#")]
                     val = LINE_FORMATS[f["format"]][1](lines)

@@ -357,19 +357,25 @@ def inline_add(ws, p, preview):
 
 @op("mount_move", "write", "0.15.49: moves a mounted object (an instrument, a drain valve, a cap) from where it is to another nozzle, to a tap of a "
                            "line or from a tap to a nozzle, in one step (before: Disconnect, then Mount). At the next Generate it is placed again "
-                           "next to what carries it now. Plain items (an object of a typical: change mounted_on in the typical).", group="build",
-    params={"item": {"type": "string", "description": "tag of the mounted object"},
-            "on": {"type": "string", "description": "HOST:nozzle | L0012 (a new tap on line 0012) | L0012:T1 (that open tap)"}},
+                           "next to what carries it now. An object of a typical (CODE.role) moves inside its typical, for every instance "
+                           "(CODE.host:N, CODE:L1, CODE:L1:T1). 0.16.62 (#50): a tap without a role that it leaves empty is removed from its "
+                           "line (keep_tap: true keeps it open); a tap with a role of its own (drain, vent, sample, flush) stays.", group="build",
+    params={"item": {"type": "string", "description": "tag of the mounted object; in a typical CODE.role"},
+            "on": {"type": "string", "description": "HOST:nozzle | L0012 (a new tap on line 0012) | L0012:T1 (that open tap); in a typical CODE.host:N | CODE:L1 | CODE:L1:T1"},
+            "keep_tap": {"type": "boolean", "description": "keep the tap the object leaves, open (default: a tap without a role is removed)"}},
     required=("item", "on"))
 def mount_move(ws, p, preview):
     import copy
     from . import connections as cn
+    from . import typ_mount
     tag, on = str(p["item"]).strip(), str(p["on"]).strip()
+    if typ_mount.item_of(ws.data("pfd"), tag):            # 0.16.28 (plan 28/12 §0ter): inside a typical
+        return _typ_mount_move(ws, tag, on, preview)
     r = ws.tag_row(tag)
     if r is None or r["status"] != "active":
         raise OpError("unknown_tag", _("'{tag}' is not the tag of a loaded item").format(tag=tag))
     if r["typical_code"]:
-        raise OpError("instance", _("{tag} is an object of an instance of {code}: change 'mounted_on' of {code}.{role} in the typical").format(
+        raise OpError("instance", _("{tag} is an object of an instance of {code}: it moves in the typical, for every instance — mount_move item={code}.{role}").format(
             tag=tag, code=r["typical_code"], role=r["role"]))
     pfd, piping = (copy.deepcopy(ws.data("pfd")), copy.deepcopy(ws.data("piping"))) if preview else (ws.data("pfd"), ws.data("piping"))
     was = None
@@ -379,6 +385,7 @@ def mount_move(ws, p, preview):
                 was = s.pop("mounted_on")
                 s.pop("mounted_side", None)             # 0.15.55
     keys = {"pfd"} if was else set()
+    left = None                                             # 0.16.62 (#50): the tap left empty, (line, tap)
     if was is None:
         for i, ln in enumerate(piping.get("lines", []) or []):
             for t in (ln.get("taps") or []) if isinstance(ln, dict) else []:
@@ -386,6 +393,7 @@ def mount_move(ws, p, preview):
                     t.pop("item", None)
                     was = _("{line}, tap {tap}").format(line=_line_name(ln, i), tap=t.get("name") or "?")
                     keys.add("piping")
+                    left = (ln, t, _line_name(ln, i))
     if was is None:
         raise OpError("not_mounted", _("{tag} is not mounted on anything: use mount").format(tag=tag))
     m = cn.parse_mount(ws.db, tag, on)
@@ -393,6 +401,22 @@ def mount_move(ws, p, preview):
         raise OpError("not_a_mount", _("{item} on {on} is not a mount: the object is not made to be mounted there").format(item=tag, on=on))
     changes = [_("{tag} leaves {was}").format(tag=tag, was=was), _("{tag} mounted on {on}").format(tag=tag, on=on),
                _("in the drawing {tag} is placed again next to what carries it now").format(tag=tag)]
+    if left is not None:
+        ln0, t0, lname = left
+        head, _sep, tail = on.rpartition(":")
+        same = bool(t0.get("name")) and tail.upper() == str(t0.get("name")).upper() and \
+            head.upper().lstrip("L").lstrip("0") == str(ln0.get("number") or "").upper().lstrip("L").lstrip("0")
+        from ..piping import TAP_END_ROLES
+        if t0.get("role") in TAP_END_ROLES:                 # made for a purpose (drain, vent…): it stays; 'instrument'/'spare' came with the object
+            changes.append(_("the tap {tap} of {line} ({role}) stays, open").format(tap=t0.get("name") or "?", line=lname, role=t0["role"]))
+        elif p.get("keep_tap") or same:
+            changes.append(_("the tap {tap} of {line} stays, open").format(tap=t0.get("name") or "?", line=lname))
+        else:
+            from .. import piping_order as po
+            k = next((n for n, e in enumerate(po.sequence(ln0)) if e["kind"] == "tap" and e["ref"] is t0), None)
+            if k is not None:
+                po.remove(ln0, k)
+                changes.append(_("the tap {tap} of {line}, left empty, is removed (keep_tap: true keeps it)").format(tap=t0.get("name") or "?", line=lname))
     if preview:
         return {"changes": changes}
     for k in ("pfd", "piping"):
@@ -405,6 +429,65 @@ def mount_move(ws, p, preview):
     ws.save(r2["model"], _("mount {tag}").format(tag=tag))
     ws.load(*sorted({r2["model"]} | ({"pfd"} if r2.get("pfd_changed") else set()), key=LOAD_ORDER.index))
     return {"changes": changes[:1] + [r2["message"]] + changes[2:]}
+
+
+def _typ_mount_move(ws, ref: str, on: str, preview: bool):
+    """0.16.28: an object of a typical leaves where it is mounted in the typical and is mounted on `on`, inside the same typical."""
+    import copy
+    from . import connections as cn
+    from . import typ_mount
+    pfd, piping = copy.deepcopy(ws.data("pfd")), copy.deepcopy(ws.data("piping"))
+    m = typ_mount.parse(ws.db, pfd, ref, on)
+    item = m["item"]
+    was, keys = typ_mount.take_off(pfd, piping, item["typical"], item["role"])
+    if was is None:
+        raise OpError("not_mounted", _("{tag} is not mounted on anything: use mount").format(tag=item["tag"]))
+    r = cn.mount(ws.db, pfd, piping, m)                       # on a copy first: a refusal writes nothing
+    changes = [_("{tag} leaves {was}").format(tag=item["tag"], was=was), r["message"],
+               _("in the drawing {tag} is placed again next to what carries it now").format(tag=item["tag"])]
+    if preview:
+        return {"changes": changes}
+    typ_mount.take_off(ws.data("pfd"), ws.data("piping"), item["typical"], item["role"])      # as a plain object: off, loaded, then on
+    for k in sorted(keys, key=LOAD_ORDER.index):
+        ws.save(k, _("{tag} taken off {was}").format(tag=item["tag"], was=was))
+    ws.load(*sorted(keys, key=LOAD_ORDER.index))
+    r = cn.mount(ws.db, ws.data("pfd"), ws.data("piping"), m)
+    keys2 = {r["model"]} | ({"pfd"} if r.get("pfd_changed") else set())
+    for k in sorted(keys2, key=LOAD_ORDER.index):
+        ws.save(k, _("mount {tag}").format(tag=item["tag"]))
+    ws.load(*sorted(keys2, key=LOAD_ORDER.index))
+    return {"changes": changes}
+
+
+@op("tap_delete", "write", "0.16.62 (#50): removes an empty tap from a line (nothing mounted on it); its name is not given again. At the next "
+                           "Generate the dot goes and the rest of the line stays where it is. A tap that carries an object is refused: mount_move or "
+                           "Disconnect it first.", group="remove",
+    params={"line": {"type": "string", "description": "number (12, L0012) or, in a typical, CODE:L1"},
+            "tap": {"type": "string", "description": "name of the tap (T2)"}},
+    required=("line", "tap"))
+def tap_delete(ws, p, preview):
+    from .. import piping_order as po
+    j, ln = _line_by_name(ws, p["line"])
+    name = _line_name(ln, j)
+    want = str(p["tap"]).strip().upper()
+    seq = po.sequence(ln)
+    k = next((n for n, e in enumerate(seq) if e["kind"] == "tap" and isinstance(e["ref"], dict)
+              and str(e["ref"].get("name") or "").upper() == want), None)
+    if k is None:
+        names = [str(e["ref"].get("name")) for e in seq if e["kind"] == "tap" and isinstance(e["ref"], dict) and e["ref"].get("name")]
+        raise OpError("unknown_tap", _("{line} has no tap {tap} (taps: {taps})").format(line=name, tap=p["tap"], taps=", ".join(names) or "-"))
+    t = seq[k]["ref"]
+    if str(t.get("item") or "").strip() not in ("", "-"):
+        raise OpError("tap_in_use", _("{object} is mounted on the tap {tap} of {line}: mount_move it elsewhere or Disconnect it first").format(
+            object=t["item"], tap=t.get("name"), line=name))
+    changes = [_("the tap {tap} of {line} is removed{role}").format(tap=t.get("name"), line=name, role=f" ({t['role']})" if t.get("role") else ""),
+               _("in the drawing the dot goes; the rest of the line keeps its route")]
+    if preview:
+        return {"changes": changes}
+    po.remove(ln, k)
+    ws.save("piping", _("tap {tap} of {line} removed").format(tap=t.get("name"), line=name))
+    ws.load("piping")
+    return {"changes": changes}
 
 
 @op("line_reconnect", "write", "0.15.49: moves the 'from' or the 'to' end of a line to another nozzle (free: no line, no mounted object) — of the same "
@@ -533,20 +616,110 @@ def _replace_plan(ws, tag: str, new_cls: str) -> dict:
     return {"row": r, "rec": rec, "parent": parent, "new_comps": new_comps, "mapping": mapping, "used": used, "redo": redo, "attrs": attrs}
 
 
+def _replace_in_typical(ws, ref: str, new_cls: str, p: dict, preview: bool) -> dict:
+    """0.16.50 (issue #22): replace_item on an object of a typical (CODE.role, or the tag of one of its instances) — the object of the
+    typical takes the new class in the same place (its role stays: the lines, taps and mounts of the typical name it by role), its
+    nozzles go to the nozzles of the same role of the new class; at the Load every instance gets a new object with a new tag (a class
+    changed is a new object), the old tags retired. Refused when a line or a mount of the typical is on a nozzle whose role the new class
+    has not: connect it differently first."""
+    from .write import _typ_or_tag
+    db = ws.db
+    rec, typ, _in = _typ_or_tag(ws, ref)
+    code, role, old_cls = typ.get("code"), rec.get("role"), str(rec.get("class") or "")
+    if not db.class_known(new_cls):
+        raise OpError("unknown_class", _("'{code}' is not a class of the catalog (operation classes lists them)").format(code=new_cls))
+    if new_cls == old_cls:
+        raise OpError("same_class", _("{tag} is a {cls} already: change its attributes (attrs_set) — replacing is for another class").format(tag=ref, cls=new_cls))
+    new_comps = db.standard_components(new_cls, [], ("R",))
+    by_role = {c.get("role"): c["name"] for c in new_comps if c.get("kind", "nozzle") == "nozzle" and c.get("role")}
+    olds = [c for c in rec.get("components") or [] if isinstance(c, dict) and c.get("kind", "nozzle") == "nozzle"]
+    if not olds:                                       # the components of the first instance (the typical takes those of its class)
+        first = next((t for e in ws.data("pfd").get("equipment", []) or [] if e.get("typical") == code and (t := (e.get("tags") or {}).get(role))), None)
+        sid = db.scalar("SELECT sub_equipment_id FROM v_tag WHERE tag15p = ?", (first,)) if first else None
+        olds = [dict(c) for c in db.rows("SELECT name, role FROM component WHERE sub_equipment_id = ? AND kind = 'nozzle' ORDER BY id", (sid,))] if sid else []
+    mapping = {c["name"]: by_role.get(c.get("role")) for c in olds}
+    changes = [_("in the typical {code}: {ref} becomes a {cls} '{name}' in the same place — at the Load every instance gets a new object with a new tag "
+                 "(a class changed is a new object), the old tags are retired").format(code=code, ref=ref, cls=new_cls, name=rec.get("name") or "")]
+    piping, lost, todo = ws.data("piping"), [], []
+    heads = (f"{code}.{role}:", f"{role}:")              # a line of the typical names it CODE.role:N (role:N in a mount of the typical)
+    for i, ln in enumerate(piping.get("lines", []) or []):
+        if not isinstance(ln, dict) or ln.get("typical") != code:
+            continue
+        for side in ("from", "to"):
+            v = str(ln.get(side) or "")
+            pre = next((x for x in heads if v.startswith(x)), None)
+            if pre:
+                noz = v[len(pre):]
+                if mapping.get(noz):
+                    todo.append((ln, side, f"{pre}{mapping[noz]}"))
+                    changes.append(_("{where}: {old} → {new}").format(where=f"{code}:{ln.get('local') or _line_name(ln, i)} · {side}", old=v, new=f"{pre}{mapping[noz]}"))
+                else:
+                    lost.append(f"{code}:{ln.get('local') or _line_name(ln, i)} ({v})")
+        if {role, f"{code}.{role}"} & {str(x) for x in ln.get("inline") or []}:
+            changes.append(_("{where}: in the line, its place kept").format(where=f"{code}:{ln.get('local') or _line_name(ln, i)}"))
+    for s_ in typ.get("sub", []) or []:
+        v = str(s_.get("mounted_on") or "") if isinstance(s_, dict) else ""
+        pre = next((x for x in heads if v.startswith(x)), None)
+        if pre:
+            noz = v[len(pre):]
+            if mapping.get(noz):
+                todo.append((s_, "mounted_on", f"{pre}{mapping[noz]}"))
+            else:
+                lost.append(_("{item} mounted on {ref}").format(item=f"{code}.{s_.get('role')}", ref=v))
+    if lost:
+        raise OpError("nozzle_lost", _("a {cls} has no nozzle of the role these use: {list} — connect them differently first").format(cls=new_cls, list="; ".join(lost)))
+    inst = [t for e in ws.data("pfd").get("equipment", []) or [] if e.get("typical") == code and (t := (e.get("tags") or {}).get(role))]
+    changes.append(_("instances now: {tags} — retired at the Load").format(tags=", ".join(inst) or _("none yet")))
+    ctrl, redo = ws.data("ctrl"), []
+    for sec in ("setpoints", "alarms", "thresholds"):
+        n = sum(1 for x in ctrl.get(sec, []) or [] if isinstance(x, dict) and str(x.get("tag") or "") == ref)
+        if n:
+            redo.append(_("{n} {what}").format(n=n, what=sec))
+    if redo:
+        changes.append(_("to check on the new one: {list}").format(list=", ".join(redo)))
+    dropped = sorted((rec.get("attrs") or {}).keys())
+    if dropped:
+        changes.append(_("attributes not passed (only name and description): {list}").format(list=", ".join(dropped)))
+    if preview:
+        return {"changes": changes, "warnings": [_("{ref} is an object of the typical {code}: every instance changes").format(ref=ref, code=code)]}
+    rec["class"] = new_cls
+    rec["components"] = new_comps
+    if str(p.get("name") or "").strip():
+        rec["name"] = str(p["name"]).strip()
+    for k in ("attrs", "symbol", "behaviour", "model"):
+        rec.pop(k, None)
+    for d, k, v in todo:
+        d[k] = v
+    what = _("{ref} replaced by a {cls}").format(ref=ref, cls=new_cls)
+    ws.save("pfd", what)
+    ws.save("piping", what)
+    ws.load("pfd", "piping")
+    now = [t for e in ws.data("pfd").get("equipment", []) or [] if e.get("typical") == code and (t := (e.get("tags") or {}).get(role))]
+    return {"changes": changes + [_("new tags: {tags}").format(tags=", ".join(now) or _("none yet"))], "data": {"typical": code, "role": role,
+            "old_tags": inst, "new_tags": now}}
+
+
 @op("replace_item", "destructive", "0.15.50: replaces a tagged item with an object of another class in the same place (a manual valve HV by an automatic "
                                    "one XV, say). A class changed is a new object: the new one gets a new tag from the Load, the old one goes to the "
                                    "trash (Restore puts it back). The new one takes its place in the line (or its tap, or its mount) and the line ends "
                                    "on nozzles of the same role; nozzles without a match stay open (listed). Not passed: the attributes (only name and "
                                    "description), the setpoints, alarms, thresholds, loops and interlocks of the old one — listed 'to redo', they stay "
-                                   "with it in the trash. The next Generate puts the new symbol where the old one was. Asked by an AI it waits for a person.",
+                                   "with it in the trash. The next Generate puts the new symbol where the old one was. Asked by an AI it waits for a person. "
+                                   "0.16.50: an object of a typical (CODE.role, or the tag of one of its instances) is replaced in the typical: every "
+                                   "instance gets the new object with a new tag at the Load.",
     group="remove",
-    params={"tag": {"type": "string", "description": "the item to replace"}, "class": {"type": "string", "description": "the class of the new object"},
+    params={"tag": {"type": "string", "description": "the item to replace (CODE.role for an object of a typical)"}, "class": {"type": "string", "description": "the class of the new object"},
             "name": {"type": "string", "description": "default: the name of the old one"}},
     required=("tag", "class"))
 def replace_item(ws, p, preview):
     import time
     from .removal import Removal, Trash
     tag, new_cls = str(p["tag"]).strip(), str(p["class"]).strip().upper()
+    row = None if re.match(r"^[A-Z][A-Z0-9_]*\.[a-z][a-z0-9_]*$", tag) else ws.tag_row(tag)
+    if row is None and re.match(r"^[A-Z][A-Z0-9_]*\.[a-z][a-z0-9_]*$", tag):
+        return _replace_in_typical(ws, tag, new_cls, p, preview)              # 0.16.50 (issue #22)
+    if row is not None and row["status"] == "active" and row["typical_code"]:
+        return _replace_in_typical(ws, f"{row['typical_code']}.{row['role']}", new_cls, p, preview)
     plan = _replace_plan(ws, tag, new_cls)
     rec, parent = plan["rec"], plan["parent"]
     name = str(p.get("name") or "").strip() or rec.get("name") or ""
@@ -613,3 +786,47 @@ def replace_item(ws, p, preview):
         ws.save(k, what)
     ws.load(*[k for k in LOAD_ORDER if k in keys])
     return {"changes": changes + [_("new tag {tag}").format(tag=new_tag)], "data": {"new_tag": new_tag, "old_tag": tag}}
+
+
+@op("lists_update", "write", "0.16.62 (#38): writes again the lists older than their models (what Regenerate the red ones of the tile Lists "
+                             "does), or every list with all: true. No Load and no drawing (update_all does those too). No model file is "
+                             "changed. preview=true names the lists. Write the lists last, after the last Load and the last Generate.", group="build",
+    params={"all": {"type": "boolean", "description": "every list, also those up to date"}})
+def lists_update(ws, p, preview):
+    from .. import update_all as ua
+    todo = ua.stale_lists(ws.db, bool(p.get("all")))
+    changes = [label for label, _cmd in todo] or [_("All the lists are up to date.")]
+    warn = [_("close the lists in LibreOffice before: an open list cannot be written on Windows")] if todo else []
+    if preview or not todo:
+        return {"changes": changes, "warnings": warn}
+    db, lines = ws.db, []
+    ws.close()
+    try:
+        code, results = ua.run_lists(db, bool(p.get("all")), say=lines.append)
+    finally:
+        ws.open()
+    data = {"lists": [{"list": label, "code": rc} for label, _cmd, rc in results], "output": lines[-30:]}
+    return {"changes": changes, "data": data, "warnings": warn + ([lines[-1]] if code else [])}
+
+
+@op("update_all", "write", "0.16.44: what the button Update all of the dashboard does: the Load of every model in the order of the chain, then "
+                           "every drawing (BFD, PFD, P&ID, interlocks), every list and the datasheets, then the Check. A Load that fails stops "
+                           "it; a drawing or a list that fails does not stop the others. No model file is changed. preview=true lists the steps. "
+                           "Tell the user to close the drawings in draw.io and the lists in LibreOffice first.", group="build")
+def update_all(ws, p, preview):
+    from .. import update_all as ua
+    steps = ua.steps(ws.db)
+    changes = [label for label, _cmd in steps] + [ua.check_step()[0]]
+    warn = [_("close the drawings in draw.io and the lists in LibreOffice before: an open draw.io keeps its old copy and saves it over the new one")]
+    if preview:
+        return {"changes": changes, "warnings": warn}
+    db, lines = ws.db, []
+    ws.close()
+    try:
+        code, results = ua.run(db, say=lines.append)
+    finally:
+        ws.open()
+    data = {"steps": [{"step": label, "code": rc} for label, _cmd, rc in results], "summary": ua.summary(results), "output": lines[-40:]}
+    if code == 1 and results and ua.is_load(results[-1][1]) and results[-1][2] not in (0, 2):
+        raise OpError("load_failed", _("{step} failed: nothing was written\n{output}").format(step=results[-1][0], output="\n".join(lines[-12:])), data)
+    return {"changes": changes, "data": data, "warnings": warn + ([" · ".join(ua.summary(results)[1:])] if code else [])}

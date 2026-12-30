@@ -27,7 +27,7 @@ TEXTS = {"type": "array", "items": {"type": "string"}}
 LINES = {"codes": TEXTS, "attrs": OBJ, "dn_table": OBJ, "consumption": OBJ, "limits": {"type": "array"}, "taps": OBJS,
          "outputs": OBJS, "ports": OBJS, "components": OBJS}
 TYPES = {"text": {"type": "string"}, "uom": {"type": "string"}, "formula": {"type": "string"}, "int": {"type": "integer"},
-         "float": {"type": "number"}, "bool": {"type": ["boolean", "integer"]}, "attrs_table": OBJ, "components_table": OBJS,
+         "float": {"type": "number"}, "float_or_ref": {"type": ["number", "string"]}, "bool": {"type": ["boolean", "integer"]}, "attrs_table": OBJ, "components_table": OBJS,
          "ports_table": OBJS, "line_values": OBJ, "calc_inputs": OBJS, "calc_output": OBJ}
 # the values of the balance are not in the forms (page Balance): written here from db.ProjectDB._load_bal
 BAL_VALUES = {

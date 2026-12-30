@@ -15,6 +15,16 @@ Most problems show up in one of three places: the answer of **Check** (the model
 6. Lost a file? Look for `<file>.bak` first (see [Recovery](#recovery)).
 :::
 
+## Report a problem
+
+When OpenPnID does something it should not — a wrong result, a refusal that should not be, a message that does not say what to do — press **Report a problem** at the end of the menu of any page (or `openpnid issue "what happens" [--expected …] [--area …]`; an AI uses the operation `issue_report`).
+
+1. Write **what happens** and **what you expected**, choose the area. The page shows what the program adds: the version, Python and the system, the page you came from, the object, the last command, the result of the last Check.
+2. **Write it in ISSUES.md**: a row of the table in `ISSUES.md` of the project, with the date, the area, the text, those data and *open*. A row still open that says the same is not written twice.
+3. Then you choose. **Open the form on GitHub, filled in** opens the form of a new issue of the public repository in the browser with the text you read on the page (no project code, project name or tag; *…with the object* adds the tag) — change it there if you like, and press *Submit* yourself. With a repository in **Settings › This computer › reports of problems** (`owner/name`) and the GitHub command line `gh` signed in, the button **Send it to … now** sends it directly and writes *reported #N* with the link in the row.
+
+Nothing leaves the computer before your click. An AI that reports a problem gets the link back, sends nothing and tells you.
+
 ## What Check prints
 
 `openpnid check` (the **Check** button) tests the database, which means the model files **as you last loaded them**; a model file never loaded, or changed since its last Load, is its first warning ([Changed since the last load](help:troubleshooting#changed-since-the-last-load)). It ends with one of three answers:
@@ -68,6 +78,7 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `warn: stream {number} case {case}: mass fractions sum to {total}, not 1` | the composition does not add up | Correct the fractions in your balance and record them again |
 | `warn: {n} balance value(s) are assumptions` | values with the source *assumption* | Information; replace them when you have the real value |
 | `stream values: property '{property}' not in stream_property` | an unknown property in the balance | Use a property of the list, or declare it in `properties` of the balance model |
+| `{n} value(s) of the balance are in the database and not in the file ({sample}) — Load with prune to remove them` (a Load) / `warn: … — Load the balance model with prune` (Check) | values removed from the balance file are still counted by the lists (a Load from the command line without `--prune`) | Load the balance model again from the Dashboard (it prunes) or with `openpnid load … --prune`: the report names what went |
 | `warn: {equipment} (#{id}) case {case}: mass in {x} vs out {y} kg/h ({pct} %) — check the recorded flows` | the recorded flows around an equipment do not close | Correct the flows in your balance; the sheet *Closure* of the stream list shows all equipment ([Lists](help:lists)) |
 
 ### Control
@@ -121,6 +132,8 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `interlock {code}: target {tag} cannot be interlocked (behaviour '{behaviour}' has no can_be_interlocked)` | the target is not something that can be switched | Choose an on/off machine or valve |
 | `interlock {code}: {tag}.{ref} — no such {kind} defined (alarms / thresholds of the control model)` | a term that refers to an alarm or threshold that does not exist | Define it in the control model first |
 | `interlock {code}: term {tag} ({kind}) — behaviour '{behaviour}' has no {flag}` | the term object cannot give that signal | Use another object |
+| `{ref}: {obj} is a switch — write the tag alone ({obj}, or NOT {obj}); .on and .off are for pumps, valves and motors` | `interlock_set` with a level, pressure or flow switch written `TAG.on` | Write the tag alone, `NOT 30010LS001` (in a typical `EVAP_STAGE.low_level`) |
+| `{ref}: the behaviour of {obj} has no {flag} — …` | `interlock_set` with a term the object cannot have (an alarm on a pump, `.on` on a transmitter) | An alarm or a threshold of a transmitter (`30010TT001.HH`), a switch alone, `.on` / `.off` of a pump, a valve or a motor; nothing is written |
 | `warn: interlocks form a cycle: {path}` | interlocks that refer to each other | Allowed, but check it is wanted |
 | `warn: {n} interlockable object(s) without any interlock (…)` | information only | See `v_interlock_missing`; ignore what needs none |
 | load errors `interlock '{code}': the code must be IL- followed by uppercase letters, digits, _ or -`, `interlock {code}: code twice`, `interlock {code}: reset must be auto or manual`, `interlock {code}: safe_state must be off or on` | the interlock does not follow the rules | See [Interlocks](help:interlocks) |
@@ -139,7 +152,9 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `warn: piping: no master case — set 'master_case' in the piping model` | the line list does not know which balance case to show | Dashboard › tab *Settings* › *Lines* › `master case` |
+| `warn: open line from {frm} through {inline}: connect its downstream end — it is loaded when it has one` | a line left open by Connect at an in-line object (a valve): a normal step | Connect the in-line object to the nozzle downstream (`30010HV001 → 30010PU001:N1`); the line is loaded and numbered then |
+| `warn: piping: no master case — set 'master_case' in the piping model` | the line list does not know which balance case to show | Dashboard › tab *Settings* › *Lines* › `master case`, or `openpnid do piping_setup master_case=DES` |
+| `'{case}' is not an operating case of the balance — cases: {list} (cases_add adds one)` | `piping_setup` with a case the balance does not have | One of the cases listed; a new one first with `cases_add` (or in the Balance model) |
 | `ERROR: master_case '{code}' is not an operating case of the balance` (a Load error) | the balance was not loaded, or the case was renamed | Load the balance first; or correct the master case |
 | `warn: {n} line(s) with missing data ({sample}) — see view v_line_missing` | lines without service, pipe class, DN, design pressure or temperature | Complete the form of each line; the view lists them all |
 | `line {number}: pipe class {code} is not in the project` | the line names a class that was not copied from the library | *Piping* › *Pipe classes from the library* › **Copy into the project** |
@@ -161,6 +176,8 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `{valve} does not sit between two lines (any more): nothing to join.` | the lines were changed meanwhile (joined, deleted, reconnected) | Nothing; open the lines to see where the valve is |
 | `{gone} and {kept} are one line now, through {valve}: {kept} kept, {gone} deleted (its number is retired)` | the join was made and loaded; `taps renamed: …` and `references moved: …` say what else changed | Check the kept line; the record of the other is in `joined_lines` of the piping model |
 | `warn: {tag} ({class}): {n} of {need} nozzles connected` | a tee or a reducer with a free side | Connect it, or delete the fitting |
+| `warn: {tag} ({class}): process nozzle(s) {nozzles} with no line, no mounted object and no cap` | a suction, discharge, inlet or outlet of a machine or a vessel joined to nothing — often after line_reconnect or Disconnect moved its lines away | Connect it (Connect on the nozzle), or mount a cap (CAP) on it if it stays closed |
+| `warn: typical {code}: {code}.{role} ({class}) has process nozzle(s) … with no line, no mounted object and no cap ({tags})` | the same in a typical: told once, the tags of every instance in brackets | Connect it in the typical (its page) or through a port, or a cap in the typical |
 | `warn: line {number}/{case}: {property} {value} ({status}), the balance suggests {suggested}` | a value typed by hand that the balance now contradicts | Take the suggested value again (empty the cell and Load) or keep yours ([Piping and lines](help:piping#where-the-values-come-from)) |
 | `warn: line {number}: the '{side}' end is open (the object it ended at was deleted)` | the line lost one end with a deletion | *Connections* › *Lines with an open end*, or **Connect** on the nozzle it must reach ([Connections](help:connections#lines-with-an-open-end)) |
 | `line {number}: {side} object {tag} is deleted` / `line {number}: nozzle {tag}:{nozzle} no longer exists` | the line still names something that was removed by hand from the file | *Connections* › **Open these ends**, then attach the line again |
@@ -217,6 +234,11 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `{name}: mounted_side {side} is the end of line {line} — the side on the host must be a free nozzle` / `mounted_side {side} is the end of {line}: …` | The side chosen for a mounted object carries a line | Choose another nozzle in *mounted_side*, or leave it empty for the proposal |
 | `{ref} is mounted on {host} — Disconnect it first, then put it in the line` | `inline_add` of a mounted object | Disconnect it, then put it in the line |
 | `{item} is mounted on {host} and in-line on line {line} — an object is either crossed by a line or mounted` | A model made before: both | **Fix…** takes the mount away (the line stays), or take it out of the line |
+| `{ref} is already on line {other}: an inlet takes one line — to join one more branch into it, connect to the line: to = L{other} …` | `connect` to an inlet that already has its line | `connect` with `to` = the line (`L0119`), `before` / `after` an element of it: the tee is placed there ([Connections](help:connections#tees)) |
+| `two lines: one end of the branch is a nozzle or a battery limit` / `{ref}: a branch into a line starts or ends on a nozzle or a battery limit` / `before / after are for a line as one end of connect (to = L0119)` | `connect` with a line as one end, written the wrong way | One end is the line (`L0119`), the other a free nozzle or a battery limit; `before` / `after` only with a line |
+| `{line} joins no object of the plant: no equipment to put the tee in` / `{line} ends on {tag}, an object of an instance of a typical: add the tee in the typical` | the tee of `connect` to a line goes in the equipment of an object at an end of the line | Add a `TEE` item yourself where it belongs (in the typical), then connect its nozzles |
+| `the tap {tap} of {line}, left empty, is removed (keep_tap: true keeps it)` (`mount_move`) | the object moved away from a tap made for it | Nothing to do; `keep_tap: true` keeps the tap open; a tap with a role of its own (drain, vent, sample, flush) always stays |
+| `{object} is mounted on the tap {tap} of {line}: mount_move it elsewhere or Disconnect it first` (`tap_delete`) | only an empty tap is removed | Move or disconnect the object first |
 | `That element cannot move further: it is already the first or the last along the line.` | ↑ on the first element or ↓ on the last of *Along the line* | The ends `from` and `to` do not move: change them in the fields |
 | `warn: {n} object(s) in the parking of the sheet, their lines not drawn: move them where they belong, then Generate — {tags}` | New objects the P&ID could not place next to what they are connected to | In draw.io drag them out of the dashed frame *Parking* to their place, save, Generate ([P&ID](help:pid#where-a-new-object-is-born)) |
 | `warn: P&ID: {n} object(s) in the parking of the sheet at the last Generate, their lines not drawn — …` | The same, said by Check | The same; Check stops saying it after a Generate with the parking empty |
@@ -242,8 +264,19 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `{tag} ({cls}) is not an in-line class: connect it with its nozzles, or mount it` | `inline_add` of an equipment or an instrument made to be mounted | Connect it, or Mount it |
 | `an object of a typical moves only between lines of the same typical, a plain one between plain lines` | `inline_transfer` across a typical | Change the typical, or the plain lines |
 | `{tag} is not mounted on anything: use mount` | `mount_move` of an object that is free | Mount… |
+| `{tag} is already mounted on {was}: mount_move (item, on) moves it to {on}` | `connect`, `mount` or `mount_by_role` of an object that is mounted elsewhere | `mount_move` if it really goes there; or it was another object |
+| `{tag} cannot be joined to {host}: its process connection is mounted on a nozzle (HOST:nozzle) or on a tap of a line (L0012), never the end of a line` | An instrument or a cap joined to a battery limit or a port | Give a nozzle of its host, or a line |
+| `{tag} is mounted on a nozzle: write it, {host}:nozzle (describe lists the nozzles), or use mount_by_role` | The host without its nozzle | Add the nozzle |
+| `{frm} -> {to}: both are objects that are mounted — …` | Two instruments (or caps) joined to each other | Mount each one on its host |
+| `{ref} belongs to the typical {code}: no line is made — it is mounted once in the typical, for every instance: mount item={name} on=…` | An object of one instance of a typical, mounted by its tag | Mount the object of the typical, as the message writes it (`EVAP_STAGE.level:N1` on `EVAP_STAGE.evaporator:N4`), or the typical › the object › **Mount…**: every instance follows |
+| `{ref} belongs to the typical {code}: it is mounted inside the typical, once for every instance — on a nozzle of another of its objects or on a tap of one of its lines (…) — not on {on}` | An object of a typical (`EVAP_STAGE.role`) mounted on an object of the plant, a port or another typical | One of the places listed: `EVAP_STAGE.evaporator:N4`, or a tap of a line of the typical, `EVAP_STAGE:L1` |
+| `the typical {code} has no line {local} (its lines: …)` | A tap on a line of the typical that is not there (or not loaded yet: its L-name comes with the piping Load) | One of the lines listed; Load the piping model first |
+| `{ref} is an end of line {line}: a nozzle carries a line or a mounted object, not both` / `{ref} already carries {other}: one object per nozzle` | A mount inside a typical on a nozzle that is not free | Another nozzle of the object (`describe` of an instance lists them), or `mount_by_role` |
+| `{host} is a nozzle of the typical {code}, the same in every instance, and {tag} is one object of the plant: …` | An object of the plant on `CODE.role:nozzle` | The nozzle of one instance (`30020TK001:N4`); one for every instance: add the instrument to the typical |
 | `warn: {tag} ({cls}) is on the tap {tap} of line {number}: a tap is a branch, the line does not pass through it — perhaps it belongs in the line …` | A check valve, a sight glass, a flow element… on a tap; or a drain-type valve on a tap with nothing after it | *Along the line* of the line › **put in line**; a real drain: give the tap the role `drain`, `vent` or `sample` |
 | `warn: typical {code}: {code}.{role} ({cls}) is on a tap of a line of the typical: …` | The same in a typical | The same, on the line of the typical |
+| `tap_role '{role}': drain, vent, sample, flush` | `mount` with a role of the tap that is not one of these | One of them, or none (the role can be changed later in the taps of the line) |
+| `tap_role is the role of a tap of a line: {ref} is a nozzle` | `mount` on a nozzle with `tap_role` | Leave `tap_role` out: a nozzle has its own role |
 | `{tag} ({cls}) does not go on a tap: a tap is a branch and the line does not pass through it — put it in the line with + in-line object… (only {classes} go on a tap: drain, vent, sampling)` | A mount on a tap of a class that goes in the line | *+ in-line object…* in the form of the line |
 | `… — a branch: the line does not pass through it (to put it in the line: 'put in line' in the table Along the line)` | A drain-type valve was put on a tap: said so you know | Nothing if it is a drain, vent or sampling point; else **put in line** |
 | `{item} is now in the line, at the place of its tap: the line passes through it` | **put in line** was done and loaded | Generate |
@@ -276,7 +309,9 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 
 | Message | Meaning | What to do |
 |---|---|---|
-| `warn: {n} required signal / power component(s) not connected: {sample} — Connections page` | transmitters without a PLC channel, motors without a feeder | *Connections*: `from` the component, `to` the system and its channel (`PLC-01:AI01`, `MCC-01:F01`) |
+| `warn: {n} required signal / power component(s) not connected: {sample} — Connections page` | transmitters without a PLC channel, motors without a feeder (a motor driven by a VSD is fed by it: not counted) | *Connections*: `from` the component, `to` the system and its channel (`PLC-01:AI01`, `MCC-01:F01`) |
+| `warn: {n} object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): {sample} — …` | the output of a loop or the target of an interlock has no `control_signal`, nor has the motor or drive that moves it | Add the component `control_signal` (on the valve; on the motor of a pump started direct on line; a VSD has it), then connect it to the PLC |
+| `{frm} → {to} … ({type}, type from the channel)` (`connect`) | a signal connected without its type: the type comes from the channel (AI / AO 4-20mA, DI / DO 24 VDC) | Change it in the form of the connection, or give `type` to `connect` |
 | `warn: control terminal {code} has no connection yet` / `electrical terminal {code} has no connection yet` | a PLC or an MCC nothing is connected to | Connect something to it, or delete it from the battery limits |
 | `ERROR: connection {from} -> {to}: '{system}' is not a valid 15P tag` (a Load error of the control model) | the system named after the arrow is not in the database | Add it in *BFD model* › *Battery limits* (kind `control` or `electrical`) and Load the BFD model, then the control model again |
 | `No signal connected to a control terminal yet` (the I/O list) | the list is empty | The same: add the system and connect the signals |
@@ -320,6 +355,14 @@ Several warnings have a view with the full list (`v_setpoint_missing`, `v_alarm_
 | `warn: typical {code}: '{role}' same as '{ref}' — its own attrs… removed from the model file (the data come from the master)` | a copy had data of its own | Nothing: edit the master |
 | `same_as: '{ref}' is not the role of another object of this typical` / `same_as: an object cannot be the same as itself` / `same_as: {ref} is a …, this object is a … — same class only` (form) | the field of the form | Pick one of the list of the field |
 | `{tag}: same_as '{role}' — no such object in its instance` | the master of a copy is missing in that instance (it was not loaded) | Load the PFD model again; see the errors above it |
+| `equipment {id} is an instance of the typical {code}: its items belong to the typical — item_add with typical={code} and a role adds one to every instance` | the operation `item_add` on one instance: instances are identical | Add the object to the typical |
+| `the typical {code} already has an object with the role {role}` | `item_add`: a role is unique in its typical | Another role (`drain_valve_2`), or change the object that is there (`item_set`, `attrs_set`) |
+| `the typical {code} has no object with the role {role} — roles: {list}` | `drives`, `pv` or an output of the new object names a role that is not there | One of the roles listed; a machine before its motor |
+| `loop= gives the number of the loop to one tag: in a typical every instance has its own number — leave it out` | `loop` with `typical` | Leave `loop` out |
+| `{names}: only for a loop (class LOOP; letters also for a CALC)` | `pv`, `outputs` or `letters` given for an object of another class | Leave them out, or give the class `LOOP` |
+| `the number {n} is of the instance '{name}' of {code} already — the next free one is {next}` | `equipment_add` with `typical`: two instances cannot have the same number | Leave `n` out, or use the free one |
+| `n is the number of the instance: 1, 2, 3…` | `n` is zero or negative | A number from 1 |
+| `the port {port} has a rule still to apply on this instance: port_rules_sync makes its nozzle or tee and its line` | a warning: the instance is there, that port is open outside | `port_rules_sync`, or the Fix… of the Check |
 
 ### Sheets of the P&ID
 
@@ -328,6 +371,9 @@ The Load of the piping model puts the sheets of the P&ID in line with the databa
 | Message | Meaning | What to do |
 |---|---|---|
 | `{n} in-line object(s) drawn on the sheet of their line, inside the line (their equipment is on another sheet; equipment and tag unchanged): …` | Generate: an in-line object whose equipment is on another sheet than both ends of its line | Nothing to do: it is drawn once, in its line ([P&ID](help:pid#what-is-regenerated-and-what-is-kept)); to draw it with its equipment, move the equipment to the sheet of the line (tab Sheets) |
+| `no page '{sheet}' in the P&ID — pages: …` / `the P&ID has not been generated yet: generate first` / `{tag} is not drawn on {sheet}` (`sheet_image`) | the page or the object named is not in the drawing | Use an id or a drawing number of the list (`sheets`); Generate first |
+| `no picture: Playwright with Chromium is not installed on this computer …` / `no picture: the browser could not draw it (…)` (`sheet_image`) | the picture needs a browser the program drives | `pip install playwright`, then `playwright install chromium`; the list of overlaps comes anyway |
+| `the page is large: drawn at the scale {scale}` (`sheet_image`) | a large page drawn smaller | Give `tag` and `size` for a closer look |
 | `sheets: {n} sheet(s) of the P&ID made: one per equipment (the first equipment of a unit keeps the page of the unit)` | the first Load with this version: every equipment got a sheet | Group them in the tab Sheets when you want |
 | `Reposition of {sheet}: {n} object(s) placed from the topology (…); crossings {before} → {after}` (a new page: only the crossings after) | `openpnid pid --relayout`, Reposition… in the tab Sheets, or a page drawn for the first time | Look at the sheet; touch it up in draw.io; the version before is in the tab Drawings › versions |
 | `it does not fit its format: {n} object(s) would be outside the frame — choose a larger one (sheets_edit)` (preview of Reposition) | placed from the topology, some objects would fall outside the frame of the format | A larger format, or fewer equipment on that sheet, then Reposition again |
@@ -371,6 +417,8 @@ The Load of the piping model puts the sheets of the P&ID in line with the databa
 | `pipe class '{code}' is not in the library` | a class that none of the libraries has | One of the list of *Pipe classes from the library* (page Piping) |
 | `user '{code}': code must be lowercase (letters, digits, _ . -)` | the code of a user | `fm`, `a.rossi` |
 | `'{code}' is not a user of the team` | the responsible named is not among the users | Add the user in the same call |
+| `plant state {code}: the logic of {list} reads it (state:{code}) and a logic is not rewritten by a program — …` | The × of a plant state, or `states_delete`, when an interlock names the state | Change the logic of those interlocks, or delete them; then the state |
+| `'{code}' is not a plant state of the control model — states: {list}` | `states_delete` of a state that is not there | One of the states listed |
 | `state '*' is reserved (every state): do not define it in the model` | `*` means "in every state" and is always there | Give the state another code |
 | `service '{code}': 1 to 10 uppercase letters, digits, _ or -` | the code of a line service | `SYR`, `VAC`, `CW_2` |
 | `service {code}: group '{group}' not in line_styles.json` | the style group of a service (colour and line style on the P&ID) does not exist | One of the style groups: `process`, `steam`, `cooling_water`, `vacuum`… |
@@ -408,6 +456,9 @@ The Load of the piping model puts the sheets of the P&ID in line with the databa
 | `Proposal or request {n} could not be carried out: {error}. …` / `Could not be carried out: {error}. …` / `It can no longer be carried out: {error}. …` | what the proposal or request names was deleted or changed after it was asked (a line deleted with the tap of the instrument it moves) | **Dismiss**; ask the AI again for what is still needed |
 | `request {n} could not be carried out ({error}): dismiss it` | Accept or Approve of a proposal or request already closed as failed | **Dismiss** |
 | `Proposal or request {n} dismissed.` | Dismiss of a greyed proposal or request | Nothing to do |
+| `Approved {ok} of {all}: {list}.` then `Not carried out ({n}):` and one line each | **Approve selected**: some could not be carried out (the project changed, another one had done it already) | Read each reason: a greyed one is Dismissed; one that "would now do something else" waits again with its new changes — check it and accept it |
+| `Nothing was selected: tick the proposals first.` | **Approve selected** or **Discard selected** with no box ticked | Tick the proposals (or **Select all**) |
+| `{n} rejected or dismissed: {list}. Nothing was changed.` | **Discard selected** done | Nothing to do |
 | `Request {n}: the project changed since it was asked and it would now do something else …` | Approve on the page Requests after the model files changed | Read its new changes on the page; approve again or reject |
 | `waiting proposal {n} names {what} and may no longer apply` / `waiting request {n} names …` | in the list of a delete: a waiting proposal names what is deleted | Reject that proposal, or ask the AI for the right one after the delete |
 | `{item} (tap {tap}) will be left not mounted: mount it again` | in the list of the delete of a line: an object mounted on one of its taps | After the delete, mount it again (Mount…) |
@@ -431,6 +482,7 @@ The tab Settings (and the operation `settings_set`) refuses a value it cannot ta
 
 | Message | Meaning | What to do |
 |---|---|---|
+| `colour '{v}': auto or one of {list}` | a colour that is not in the palette | Choose one of the list, or `auto` |
 | `warn: unit '{unit}' is not in the table of the units ({n} use(s): …) — Settings › Units: add it, or choose a unit of the table` | a unit written by hand or by a project of before | Settings › *Units of measure*: **add to the table** with its quantity, or choose a unit of the table in the forms named |
 | `{unit} is used ({n}: …): it stays in the table.` | Remove of a unit in use | Choose another unit where it is used first |
 | `A unit needs its symbol (20 characters at most) and its quantity.` | Add without symbol or quantity | Fill both |
@@ -465,7 +517,9 @@ The tab Settings (and the operation `settings_set`) refuses a value it cannot ta
 | Message | Meaning | What to do |
 |---|---|---|
 | `BFD: unit {code} {name} has no streams` | a unit that no BFD stream touches | Connect it, or turn off its *in_bfd* flag |
-| `warn: terminal {code} is not connected` | a battery-limit terminal without a stream | Connect it or delete it |
+| `warn: terminal {code} is not connected` | a battery-limit terminal without a stream | Connect it or delete it (`battery_limit_delete`, or *BFD model* › *Battery limits*) |
+| `battery limit(s) still in use, nothing removed: {code} is named by … — disconnect the lines … and remove the streams first` | `battery_limit_delete` of a terminal still used | Reconnect or disconnect the lines, remove the streams (`delete stream:N`, `bfd_stream_delete`), then delete it |
+| `{level} diagram(s) no longer in the model removed from the database: {codes} — they are not drawn again (their drawing stays in the folder …)` | the code of a diagram changed in the model (a forked project) | Nothing to do; delete the old drawing file by hand when it is not needed. When only the code changed, the old drawing was copied to the new name (layout kept) |
 | `{diagram}: unit {code} has no position` | a BFD diagram that places no block for the unit | Generate the BFD drawing: new units are placed by the program; or add the unit to `nodes` of the diagram entry ([Drawings](help:drawings)) |
 | `{diagram}: terminal {code} has no position` | the terminal has no place in the BFD diagram | Add it to `nodes` of the diagram entry |
 | `rasci {id}: user '{user}' not in 'users'` | a code in the RASCI that is not a user (a Load error) | Add the user, or correct the code |
@@ -526,7 +580,7 @@ SKIPPED — 1 record(s) with errors were NOT loaded (the database keeps their pr
   ERROR: interlock IL-TV01-TEMP: interlock term '30010LS999': sub_equipment '30010LS999' not found
 ```
 
-In the dashboard the Last action box shows `FAILED` (or `PARTIAL — records skipped` when only some records were refused) with the full text, the box on top of the page you loaded from shows the errors in red, and the tile stays orange until a Load has no error. A partial Load is possible for every model, the balance and the team included: a skipped stream keeps its previous values, a skipped RASCI row its previous rows. Read the message, correct the model file, Load again. An error of the whole file (broken JSON, unknown level) stops the load with "Nothing was written to the database." Typical causes:
+In the dashboard the Last action box shows `FAILED` (or `PARTIAL — records skipped` when only some records were refused) with the full text, the box on top of the page you loaded from shows the errors in red, and the tile stays orange until a Load has no error. A partial Load is possible for every model, the balance and the team included: a skipped stream keeps its previous values, a skipped RASCI row its previous rows. Read the message, correct the model file, Load again. A record of a plain line is named by its place in the file and by its number, or its ends when it has none yet (`line 4 (30010TK001:N9 → 30010PU001:N1) from: …`). An error of the whole file (broken JSON, unknown level) stops the load with "Nothing was written to the database." Typical causes:
 
 | Message | Cause |
 |---|---|
@@ -626,6 +680,8 @@ The orange banner on every page, `Changed since the last load: pfd — Load in t
 | In draw.io the tag (or the name) does not follow the symbol you drag | tags and names are texts on their own layers (*Tags*, *Names*), so that they can be hidden; a text on another layer cannot be attached to the symbol | Leave it: Generate puts it back against the symbol. Or select the symbol and its texts together and move them as one |
 | `data of N shape(s) changed in draw.io (Edit Data) is not read back …` | a field of *Edit Data* (`name`, `description`, `tag`…) was changed in draw.io; the drawing only shows the data of the database | Change the value in the dashboard (or the model file), Load, Generate. The value typed in draw.io has been replaced already |
 | `the number {n} of the loop {loop} is taken by {tag}: the next free number of the counter is given …` | `item_add` with `loop`: an object of the same class already has the number of the loop in that unit | Decide: keep the number given, or delete the new item; never a suffix A/B |
+| `{equipment} already has a {cls} named '{name}'` | `item_add` or `item_set` with the name of another object of the same class in that equipment | Another name: it says which one it is |
+| `the name has no '{n}': every instance will have the same object name` | `item_set` on an object of a typical with a name without `{n}` | Write `{n}` where the number of the instance goes (`Feed pump {n}`) |
 | `'{tag}' is not the tag of a loop` | `item_add` with `loop` naming something that is not a LOOP | The tag of the loop (`30010TIC003`) |
 | `{title} — not verifiable: {what} missing` (review) | a design rule needs a datum the model does not have yet: a line from the outlet, the set pressure of a PSV, the attribute of a limit | Give the datum (draw the line, fill in the attribute): the rule then checks by itself. It is never counted as passed |
 | `accepting a finding needs its reason (text): what makes it right as it is` | **Accept…** (or `review_decide what=accept`) without a reason | Write why it is right as it is |

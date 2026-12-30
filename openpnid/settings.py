@@ -8,7 +8,7 @@ Where every setting lives:
                                    P&ID — scale, color, text: pid/look.py)
     project.json › toolchain       auto_snapshot, pipe_class_library, blueprints, parts, roles_library  (the program, for this project)
     piping model                   master_case, line_name, line_label             (the lines; loaded with the piping model)
-    user folder › config.json      drawio, update_check (0.15.127: ask | at_start | never — updates.py)
+    user folder › config.json      drawio, update_check (0.15.127: ask | at_start | never — updates.py), drawio_export (0.16.39: on | off)
                                                                                   (this computer: not in the project folder,
                                                                                    which travels between computers)
 The project code is not a setting: it is in the names of the files and in the drawing numbers.
@@ -27,12 +27,12 @@ from .i18n import I18N_DIR, _
 from .pid.sheets import DEFAULT_FORMAT, FORMATS
 
 TITLE_KEYS = ("doc_status", "legal_owner", "company", "company_2", "contacts", "owner_note")
-PROJECT_KEYS = ("name", "client", "language", "start", "revision", "goal", "deliverables", "nozzles")
+PROJECT_KEYS = ("name", "client", "language", "start", "revision", "goal", "deliverables", "nozzles", "colour")
 NOZZLE_DEPTHS = ("implicit", "named", "detailed")         # 0.14.9: how far the nozzles are detailed
 PROGRAM_KEYS = ("auto_snapshot", "pipe_class_library", "blueprints", "parts", "check", "roles_library")
 CHECK_WHEN = ("on_request", "after_load")        # 0.15.49 (point 38): when the Check runs
 LINE_KEYS = ("master_case", "line_name", "line_label")
-COMPUTER_KEYS = ("drawio", "update_check")
+COMPUTER_KEYS = ("drawio", "update_check", "drawio_export", "issue_repo")
 DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
 
@@ -134,7 +134,8 @@ def computer(user_cfg: dict | None = None) -> dict:
     from . import project as prj
     cfg = prj.user_config() if user_cfg is None else user_cfg
     from .updates import choice
-    return {"drawio": cfg.get("drawio", ""), "update_check": choice(cfg)}
+    return {"drawio": cfg.get("drawio", ""), "update_check": choice(cfg), "drawio_export": "off" if str(cfg.get("drawio_export") or "on").lower() == "off" else "on",
+            "issue_repo": cfg.get("issue_repo", "")}
 
 
 def read(root: Path, piping: dict | None = None) -> dict:
@@ -156,7 +157,7 @@ def read(root: Path, piping: dict | None = None) -> dict:
         "project": {"code": p.get("code", ""), "name": p.get("name", ""), "client": p.get("client", ""), "language": (p.get("language") or "en").lower(),
                     "start": p.get("start", ""), "revision": str(p.get("revision", "0") or "0"),
                     "goal": str(p.get("goal") or "complete"), "deliverables": list(p.get("deliverables") or []),
-                    "nozzles": str(p.get("nozzles") or "named")},
+                    "nozzles": str(p.get("nozzles") or "named"), "colour": str(p.get("colour") or "auto")},
         "drawings": {"sheet_format": sheet_format(cfg), "caps": caps_drawn(cfg), "title_block": title_block(cfg), "history_keep": _history_keep(cfg),
                      "first_layout": first_layout(cfg),
                      "own": sorted(k for k in ((cfg.get("drawings") or {}).get("title_block") or {}) if k != "base"), "pid": _pid_look(cfg)},
@@ -246,6 +247,18 @@ def apply(root: Path, values: dict, piping: dict | None, user: str = "", ai: boo
                 else:
                     cfg.setdefault("project", {}).pop("deliverables", None)
                 changes.append(_("documents of the goal: {list}").format(list=", ".join(items) or _("(none)")))
+            continue
+        if k == "colour":                            # 0.16.63 (issue #32): the colour of the project in the dashboard
+            from .webui.project_colour import PALETTE
+            v = v or "auto"
+            if v != "auto" and v not in PALETTE:
+                raise ValueError(_("colour '{v}': auto or one of {list}").format(v=v, list=", ".join(PALETTE)))
+            if v != str(cfg.get("project", {}).get("colour") or "auto"):
+                if v == "auto":
+                    cfg.setdefault("project", {}).pop("colour", None)
+                else:
+                    cfg.setdefault("project", {})["colour"] = v
+                changes.append(_("colour of the project: {v}").format(v=v))
             continue
         if k == "nozzles":                           # 0.14.9: implicit | named | detailed
             v = v or "named"
@@ -470,6 +483,28 @@ def apply(root: Path, values: dict, piping: dict | None, user: str = "", ai: boo
                 else:
                     ucfg["update_check"] = v
                 changes.append(_("updates on this computer: {choice}").format(choice=choice_label(v)))
+            continue
+        if k == "issue_repo":                        # 0.16.59 (LISTA 92): where Report a problem sends directly (with gh signed in)
+            if v and not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", v):
+                raise ValueError(_("repository for the reports '{v}': owner/name, e.g. openpnid/openpnid").format(v=v))
+            if v != (ucfg.get("issue_repo") or ""):
+                if v:
+                    ucfg["issue_repo"] = v
+                else:
+                    ucfg.pop("issue_repo", None)
+                changes.append(_("reports of problems sent to: {v}").format(v=v or _("the form of the public repository, in the browser")))
+            continue
+        if k == "drawio_export":                     # 0.16.39 (issue #9): on | off — off writes the drawings, never starts draw.io
+            v = v or "on"
+            if v not in ("on", "off"):
+                raise ValueError(_("export of the drawings '{v}': on or off").format(v=v))
+            was = "off" if str(ucfg.get("drawio_export") or "on").lower() == "off" else "on"
+            if v != was:
+                if v == "on":
+                    ucfg.pop("drawio_export", None)
+                else:
+                    ucfg["drawio_export"] = "off"
+                changes.append(_("export of the drawings on this computer: {v}").format(v=v))
             continue
         if v and not Path(v).expanduser().is_file():
             raise ValueError(_("draw.io: there is no file {path}").format(path=v))

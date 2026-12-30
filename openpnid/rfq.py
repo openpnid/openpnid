@@ -23,15 +23,20 @@ def _pages(drawing: Path) -> list[str]:
     return [html.unescape(n) for n in re.findall(r'<diagram [^>]*name="([^"]*)"', drawing.read_text(encoding="utf-8"))]
 
 
-def build(db: ProjectDB, tag: str, pdf: bool = True) -> tuple[Path, list[str]]:
+def build(db: ProjectDB, tag: str, pdf: bool = True, existing: bool = False) -> tuple[Path, list[str]]:
     """Write the package of the group that `tag` belongs to; returns (folder, notes). Raises KeyError for an unknown tag."""
     from .ods_export import DatasheetODS, NozzleListODS, datasheet_content
     from .odt_export import DatasheetODT, letterhead, to_pdf
     items = {i["tag15p"]: i for i in db.equipment_list()}
     if tag not in items:
         raise KeyError(_("{tag}: no such tagged item (tees and reducers have no datasheet)").format(tag=tag))
+    if items[tag].get("scope") == "existing" and not existing:       # 0.16.55 (issue #31): nobody buys it again — unless asked on purpose
+        from .ods_export import ExistingTag
+        raise ExistingTag(_("{tag}: existing (already on site, scope existing) — no RFQ; ask with --existing to make one anyway").format(tag=tag))
     master = items[tag].get("same_as") or tag
-    content = datasheet_content(db, [master])
+    if items.get(master, {}).get("scope") == "existing" and not existing:
+        master = tag                                                  # its master is existing: this one alone
+    content = datasheet_content(db, [master], existing)
     group = content["groups"][0]
     tags = group["tags"]
     code = db.scalar("SELECT code FROM project")
@@ -39,8 +44,8 @@ def build(db: ProjectDB, tag: str, pdf: bool = True) -> tuple[Path, list[str]]:
     folder.mkdir(parents=True, exist_ok=True)
     notes, docs = [], []
     # datasheet
-    ods = DatasheetODS(db, [master]).write(folder / f"{code}-DS-{master}.ods")
-    odt = DatasheetODT(db, [master]).write(folder / f"{code}-DS-{master}.odt")
+    ods = DatasheetODS(db, [master], existing).write(folder / f"{code}-DS-{master}.ods")
+    odt = DatasheetODT(db, [master], existing).write(folder / f"{code}-DS-{master}.odt")
     docs += [(odt.name, _("datasheet — identification, attributes, components, control (text document)")), (ods.name, _("the same datasheet as a spreadsheet"))]
     lh = letterhead(db.config, db.root)
     if lh["background_missing"]:

@@ -276,12 +276,25 @@ def main():
     rq.add_argument("--tag", nargs="+", metavar="TAG", help=_("the master tag (or a copy's tag) of each group to package"))
     rq.add_argument("--all", action="store_true", help=_("one package for every group of items to buy"))
     rq.add_argument("--no-pdf", action="store_true", help=_("do not call LibreOffice for the PDF"))
+    rq.add_argument("--existing", action="store_true", help=_("also for an object marked existing (already on site): refused otherwise"))
     dx = sub.add_parser("dexpi", help=_("DEXPI P&IDs (Proteus XML 4.1, DEXPI 1.3) — one file per P&ID sheet in 03_schematics/dexpi; --plant: one file"))
     dx.add_argument("--plant", action="store_true", help=_("the whole plant in one file (no positions)"))
     dx.add_argument("--format", choices=("1.3", "2.0"), default="1.3", help=_("1.3: Proteus XML 4.1 (<sheet>.dexpi.xml); 2.0: DEXPI 2.0.1 XML (<sheet>.dexpi2.xml)"))
     dx.add_argument("--import", dest="import_file", metavar="FILE", help=_("read a DEXPI file (1.3 Proteus or 2.0.1) and propose its objects for the model files"))
     dx.add_argument("--apply", action="store_true", help=_("with --import: write the proposal into the model files (as a new unit / equipment)"))
     dx.add_argument("--unit", help=_("with --import --apply: the unit (cell + unit, e.g. 30050) that receives the imported equipment"))
+    iss = sub.add_parser("issue", help=_("report a problem of OpenPnID: a row in ISSUES.md and the link to a new issue on GitHub, filled in (nothing is sent)"))
+    iss.add_argument("text", help=_("what happens"))
+    iss.add_argument("--expected", default="", help=_("what should have happened"))
+    iss.add_argument("--area", default="other", help=_("dashboard | model | check | P&ID | lists | AI | install | other"))
+    sub.add_parser("update-all", help=_("Load every model in the order of the chain, then write every drawing, every list and the datasheets, then Check"))
+    s = sub.add_parser("lists", help=_("Write the lists older than their models (as Regenerate the red ones); --all: every list"))   # 0.16.62 (#38)
+    s.add_argument("--all", dest="every", action="store_true", help=_("every list, also those up to date"))
+    cf = sub.add_parser("cfihos", help=_("export as tables of CFIHOS 2.0 (by name only): tag register, line list, property values — CSV in 04_lists/cfihos"))
+    cf.add_argument("--out", metavar="FOLDER", help=_("another folder for the CSV files"))
+    cf.add_argument("--import", dest="import_folder", metavar="FOLDER", help=_("import the CSV tables of this folder (preview; --apply writes, everything proposed)"))
+    cf.add_argument("--apply", action="store_true", help=_("with --import: write it"))
+    cf.add_argument("--create-missing", action="store_true", help=_("with --import: create the units the file names"))
     im = sub.add_parser("import-items", help=_("tagged items from a spreadsheet (.csv, .ods, .xlsx): cell, unit, equipment, class, name, client tag, attributes"))
     im.add_argument("file", help=_("the spreadsheet"))
     im.add_argument("--sheet", help=_("the sheet to read (default: the first)"))
@@ -304,6 +317,7 @@ def main():
     ds.add_argument("--tag", nargs="*", metavar="TAG", help=_("only the groups of these tags (master or copy)"))
     ds.add_argument("--odt", action="store_true", help=_("also the text document: <code>-DS-001.odt, one chapter per item on a letterhead page (project.json › letterhead.background)"))
     ds.add_argument("--pdf", action="store_true", help=_("also convert the .odt to PDF with LibreOffice (soffice --headless), when installed"))
+    ds.add_argument("--existing", action="store_true", help=_("also the objects marked existing (already on site): left out otherwise"))
     ln = sub.add_parser("lines", help=_("line list: the lines of the piping model with their values on the master case"))
     ln.add_argument("--ods", action="store_true", help=_("also write the line list as .ods (Lines, Cases, Networks) into 04_lists/line_list"))
     ln.add_argument("--network", help=_("one network only (its number)"))
@@ -620,6 +634,14 @@ def main():
             code = db.scalar("SELECT code FROM project")
             out = db.root / db.config["paths"].get("equipment_list", "04_lists/equipment_list") / f"{code}-EL-001.ods"
             print(_("Written: {file}").format(file=EquipmentListODS(db).write(out).relative_to(db.root).as_posix()))
+    elif a.cmd == "issue":                             # 0.16.59 (LISTA 92)
+        from .ops import run as op_run
+        res = op_run(db.root, "issue_report", {"text": a.text, "expected": a.expected, "area": a.area})
+        if not res.get("ok"):
+            print(_("ERROR: {msg}").format(msg=res["error"]["message"]), file=sys.stderr)
+            sys.exit(1)
+        print("\n".join(res["changes"]))
+        print(_("To send it to the developers, open (you can change the text there): {url}").format(url=res["data"]["github_url"]))
     elif a.cmd == "rfq":                               # 0.11.12
         from . import rfq
         if not a.tag and not a.all:
@@ -629,13 +651,13 @@ def main():
         if a.all:                                      # 0.14.7: every group, by its master (the dashboard button)
             items = db.equipment_list()
             tags += [i["tag15p"] for i in items if not i.get("same_as") and i["tag15p"] not in tags
-                     and i["class_code"] not in ("LOOP", "CALC")]                    # functions of the PLC: nothing to buy
+                     and i["class_code"] not in ("LOOP", "CALC") and (i["scope"] != "existing" or a.existing)]    # functions of the PLC, what is on site: nothing to buy
             if not tags:
                 print(_("Nothing to package: no tagged item to buy yet."))
         for t in tags:
             try:
-                folder, notes = rfq.build(db, t, pdf=not a.no_pdf)
-            except KeyError as e:
+                folder, notes = rfq.build(db, t, pdf=not a.no_pdf, existing=a.existing)
+            except (KeyError, ValueError) as e:
                 print(_("ERROR: {msg}").format(msg=e.args[0]), file=sys.stderr)
                 sys.exit(1)
             print(_("Written: {folder}/ ({n} files)").format(folder=folder.relative_to(db.root).as_posix(), n=len(list(folder.iterdir()))))
@@ -660,6 +682,35 @@ def main():
             print("  " + _("warn: {message}").format(message=w))
         if bad:
             sys.exit(1)
+    elif a.cmd == "lists":                             # 0.16.62 (#38): the lists older than their models, in one go
+        from . import update_all as ua
+        code, _results = ua.run_lists(db, every=a.every, say=lambda line: print(line, flush=True))
+        sys.exit(code)
+    elif a.cmd == "update-all":                        # 0.16.44 (point 96): everything again, in one go
+        from . import update_all as ua
+        code, _results = ua.run(db, say=lambda line: print(line, flush=True))
+        sys.exit(code if code == 1 else 0)
+    elif a.cmd == "cfihos" and a.import_folder:         # 0.16.61 (point 94): the tables in
+        from .ops import run as op_run
+        res = op_run(db.root, "cfihos_import", {"folder": a.import_folder, "create_missing": a.create_missing}, preview=not a.apply)
+        if not res.get("ok"):
+            print(_("ERROR: {msg}").format(msg=res["error"]["message"]), file=sys.stderr)
+            sys.exit(1)
+        print("\n".join(([_("Preview — nothing written (--apply writes it):")] if not a.apply else []) + list(res["changes"])))
+        for w in res.get("warnings", []):
+            print("  " + _("warn: {msg}").format(msg=w))
+    elif a.cmd == "cfihos":                            # 0.16.41 (point 94): CFIHOS 2.0 tables, by name only
+        from . import cfihos_export as cfx
+        folder = Path(a.out).expanduser() if a.out else cfx.default_folder(db)
+        ex = cfx.CfihosExporter(db)
+        for f in ex.write(folder):
+            try:
+                shown = f.relative_to(db.root).as_posix()
+            except ValueError:
+                shown = str(f)
+            print(_("Written: {file}").format(file=shown))
+        print(_("{tags} tagged objects, {lines} lines, {values} property values").format(**ex.counts)
+              + ("" if not ex.unmapped_classes else " — " + _("{n} object(s) without a CFIHOS tag class name: see the report").format(n=sum(ex.unmapped_classes.values()))))
     elif a.cmd == "dexpi":                             # 0.12.2: --import FILE [--apply --unit U]
         from . import dexpi_import as di
         prop = di.read(Path(a.import_file), db.catalog)
@@ -778,8 +829,13 @@ def main():
     elif a.cmd == "datasheets":                        # 0.11.9
         from .ods_export import DatasheetODS
         code = db.scalar("SELECT code FROM project")
-        book = DatasheetODS(db, a.tag)
-        sheets = book.build()
+        from .ods_export import ExistingTag
+        book = DatasheetODS(db, a.tag, a.existing)
+        try:
+            sheets = book.build()
+        except ExistingTag as e:                      # 0.16.55 (issue #31)
+            print(_("ERROR: {msg}").format(msg=e.args[0]), file=sys.stderr)
+            sys.exit(1)
         if len(sheets) < 2:
             print(_("No tagged items (or none of the tags given) — load a PFD model with an 'equipment' section"))
         else:
@@ -792,7 +848,7 @@ def main():
                 lh = letterhead(db.config, db.root)
                 if lh["background_missing"]:
                     print("  " + _("warn: letterhead background {file} not found — the datasheets have header and footer text only").format(file=lh["background_missing"]))
-                odt = DatasheetODT(db, a.tag).write(out.with_suffix(".odt"))
+                odt = DatasheetODT(db, a.tag, a.existing).write(out.with_suffix(".odt"))
                 print(_("Written: {file}").format(file=odt.relative_to(db.root).as_posix()))
                 if a.pdf:
                     pdf = to_pdf(odt)

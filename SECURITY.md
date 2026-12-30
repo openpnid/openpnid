@@ -6,7 +6,9 @@ unless you say yes to the update check: at every start the dashboard asks *Check
 release of OpenPnID on GitHub (`api.github.com`, nothing of your projects is sent — only the name and version of the program).
 **Update** runs only when you press it: a clone of the repository is updated with `git pull`, an unpacked archive only if its
 SHA-256 matches the checksum published with the release; the version of before is kept to go back (Settings › This computer
-chooses *ask at every start*, *check at start without asking* or *never check*). The pictures of the drawings are the SVGs
+chooses *ask at every start*, *check at start without asking* or *never check*). **Report a problem** writes in ISSUES.md of the
+project and sends nothing: it shows the text and a link to the form of GitHub, filled in, which you open yourself; only with a
+repository set in Settings › This computer and the GitHub command line signed in, a button sends it, after you read it. The pictures of the drawings are the SVGs
 exported by draw.io desktop on your computer. It is not
 designed or certified to perform safety functions or to control a plant (see the README).
 

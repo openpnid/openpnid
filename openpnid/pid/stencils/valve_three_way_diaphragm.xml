@@ -1,0 +1,13 @@
+<!-- OpenPnID symbol "valve_three_way_diaphragm": three-way control valve with diaphragm actuator (dome): three bodies meeting in the
+     middle, the third port below (mixing or diverting: the flow says which).
+     Drawn from ISO 14617-8 (valve bodies) and ISA 5.1 (actuators).
+     Units: px of the symbol (40 x 48, the size in pid/symbols.json); the nozzle places of symbols.json are fractions of it. -->
+<shape name="valve_three_way_diaphragm" w="40" h="48" aspect="variable" strokewidth="inherit">
+  <foreground>
+    <path><move x="20" y="10"/><line x="20" y="27.8"/></path><stroke/>
+    <path><move x="8" y="10"/><arc rx="12" ry="6" x-axis-rotation="0" large-arc-flag="0" sweep-flag="1" x="32" y="10"/><close/></path><fillstroke/>
+    <path><move x="0" y="15.6"/><line x="20" y="27.8"/><line x="0" y="40"/><close/></path><fillstroke/>
+    <path><move x="40" y="15.6"/><line x="20" y="27.8"/><line x="40" y="40"/><close/></path><fillstroke/>
+    <path><move x="8" y="48"/><line x="20" y="27.8"/><line x="32" y="48"/><close/></path><fillstroke/>
+  </foreground>
+</shape>

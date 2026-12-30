@@ -332,6 +332,18 @@
               "null"
             ]
           },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "new",
+              "existing",
+              null
+            ],
+            "description": "existing = already on site: it stays in the model, the P&ID (in grey), the I/O list and the interlocks, and leaves the purchasing lists (equipment, motor, line and nozzle lists, datasheets, RFQ). Its items take it unless they have their own. On an instance of a typical: that instance only. Empty = new"
+          },
           "typical": {
             "type": [
               "string",
@@ -490,6 +502,18 @@
                     "null"
                   ],
                   "default": true
+                },
+                "scope": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "enum": [
+                    "new",
+                    "existing",
+                    null
+                  ],
+                  "description": "empty: the one of its equipment. new / existing: its own, it wins over the equipment (an existing pump with a new motor). Existing = already on site, out of the purchasing lists"
                 },
                 "components": {
                   "type": "array",

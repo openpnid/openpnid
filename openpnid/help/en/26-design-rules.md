@@ -114,6 +114,7 @@ The key under `classes` is a class code, or several separated by spaces (`"XV TV
 | `variant` | words of the variant (symbol, type, valve_type…): the rule applies only to it |
 | `where` | `{attribute: [words]}`: the rule applies to the objects whose attribute holds one of the words; an object without the attribute is checked too, with a note — unless `where_filled: true` |
 | `unless` | `{attribute: [words]}`: the object says itself that the rule is met (`{"relief_valve": ["integrated"]}`) |
+| `unless_line` | for `needs_attr`: roles of nozzles — when one of them has a line, the line says it and the attribute is not asked (`relief-discharge-safe` asks `discharge_to` of a PSV only while its outlet has no line) |
 | `fix` | how to act on it through the operations (shown to an AI) |
 | `asks`, `covers` | for `confirm`: the question, and the attributes the confirmation covers |
 | `draft` | written by us, not yet reviewed by an engineer |

@@ -485,6 +485,16 @@
               "type": "bool"
             },
             {
+              "name": "scope",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "new",
+                "existing"
+              ],
+              "help": "existing = already on site: it stays in the model, the P&ID (in grey), the I/O list and the interlocks, and leaves the purchasing lists (equipment, motor, line and nozzle lists, datasheets, RFQ). Its items take it unless they have their own. On an instance of a typical: that instance only. Empty = new"
+            },
+            {
               "name": "typical",
               "type": "choice",
               "source": "section:typicals",
@@ -647,6 +657,16 @@
               "name": "drawn",
               "type": "bool",
               "default": true
+            },
+            {
+              "name": "scope",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "new",
+                "existing"
+              ],
+              "help": "empty: the one of its equipment. new / existing: its own, it wins over the equipment (an existing pump with a new motor). Existing = already on site, out of the purchasing lists"
             },
             {
               "name": "components",
@@ -994,8 +1014,8 @@
             },
             {
               "name": "starting_output",
-              "type": "float",
-              "help": "initial controller output, %"
+              "type": "float_or_ref",
+              "help": "initial controller output, %; or a reference: a parameter of the object, SP, TAG.SP, with + or - (0.16.52)"
             },
             {
               "name": "cascade_from",
@@ -1160,8 +1180,9 @@
             },
             {
               "name": "value",
-              "type": "float",
-              "required": true
+              "type": "float_or_ref",
+              "required": true,
+              "help": "a number, or a reference: a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"
             },
             {
               "name": "uom",
@@ -1169,7 +1190,7 @@
             },
             {
               "name": "delay_s",
-              "type": "float"
+              "type": "float_or_ref"
             },
             {
               "name": "action",
@@ -1608,6 +1629,16 @@
               "help": "thickness of process lines on the P&ID"
             },
             {
+              "name": "scope",
+              "type": "choice",
+              "source": "static",
+              "options": [
+                "new",
+                "existing"
+              ],
+              "help": "existing = a pipe already on site: out of the line list to buy. A line between a new and an existing object is new unless marked. A line of a typical follows its instance. Empty = new"
+            },
+            {
               "name": "stream",
               "type": "choice",
               "source": "section:streams",
@@ -1862,6 +1893,14 @@
         "--plant"
       ],
       "help": "03_schematics/dexpi/<code>-PLANT.dexpi2.xml"
+    },
+    {
+      "id": "cfihos",
+      "label": "CFIHOS 2.0 tables",
+      "cmd": [
+        "cfihos"
+      ],
+      "help": "04_lists/cfihos: master_tag_equipment_register.csv, piping_line_list.csv, tag_property_value.csv, cfihos_report.txt — by name only"
     },
     {
       "id": "lines",

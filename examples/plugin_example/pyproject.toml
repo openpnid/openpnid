@@ -1,0 +1,21 @@
+# The example plugin of OpenPnID — copy this folder to start a plugin of your own (docs/PLUGINS.md walks through it).
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "openpnid-example-summary"
+version = "1.0.0"
+description = "Example plugin of OpenPnID: a summary of the tagged items per class — an operation, a check, a review rule, a chapter of the help, a page and an export"
+requires-python = ">=3.11"
+license = {text = "AGPL-3.0-or-later"}
+dependencies = []                      # OpenPnID itself is not listed: the plugin runs inside the environment where OpenPnID is installed
+
+[project.entry-points."openpnid.plugins"]
+example_summary = "openpnid_example_summary:plugin"
+
+[tool.setuptools]
+packages = ["openpnid_example_summary"]
+
+[tool.setuptools.package-data]
+openpnid_example_summary = ["help/*.md"]

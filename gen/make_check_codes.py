@@ -1,7 +1,7 @@
 """The stable codes of the findings of the Check (0.16.5, decision D11 of 24/12: 'area.what', lower case, stable from 0.16).
 
 Reads the texts (the msgid of `_("…")`) in the functions that make the findings of the Check — ProjectDB.check and its _check_*
-helpers (db.py), piping.check / check_utility_sources / check_ports, units.check — and keeps openpnid/check_codes.json:
+helpers (db.py), piping.check / check_utility_sources / check_ports / check_free_process_nozzles, units.check — and keeps openpnid/check_codes.json:
 {code: template}. A code, once given, never changes: a text that is new gets a new code (area from the function, then the first
 words of the text); a text that is gone keeps its code in "retired" (never given again).
 
@@ -25,8 +25,9 @@ FUNCS = {
     ("db.py", "_check_parts"): "parts", ("db.py", "_check_switches"): "switch", ("db.py", "_check_components"): "component",
     ("db.py", "_check_file_identities"): "identity", ("db.py", "_check_typical"): "typical", ("db.py", "_check_bal"): "balance",
     ("db.py", "_check_ctrl"): "control", ("db.py", "_check_interlock"): "interlock", ("db.py", "_check_team"): "team",
-    ("db.py", "_check_drives"): "drive", ("db.py", "_check_same_as"): "same_as",
+    ("db.py", "_check_drives"): "drive", ("db.py", "_check_same_as"): "same_as", ("db.py", "_check_scope"): "scope",
     ("piping.py", "check"): "piping", ("piping.py", "check_utility_sources"): "utility", ("piping.py", "check_ports"): "port",
+    ("piping.py", "check_free_process_nozzles"): "piping",
     ("units.py", "check"): "units",
 }
 STOP = {"a", "an", "the", "of", "to", "in", "on", "is", "are", "and", "or", "its", "it", "for", "by", "be", "with", "as", "at", "not", "no",

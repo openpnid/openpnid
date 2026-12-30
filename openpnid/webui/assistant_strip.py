@@ -29,13 +29,16 @@ CSS = """
 #p15as tr.as-read td{color:#8a99a4}#p15as tr.as-err td.as-op{color:#a33e03}#p15as .as-note{color:#5a6a75;font-size:12px}
 header a.as-link{border:1px solid rgba(255,255,255,.6);border-radius:3px;padding:0 5px}
 #p15as .as-card.as-failed{border-left-color:#9aa5ad;background:#f3f4f5;color:#6b7780}#p15as .as-card.as-failed .as-why{color:#a33e03}
+.as-batch{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:4px 0 6px}.as-batch .btn{padding:2px 10px}
+.as-sel{margin:0 6px 0 0;vertical-align:middle}
 """
 
 
 def texts() -> dict:
     return {"title": _("AI assistant"), "confirm_undo": _("Undo the whole session? The model files go back as they were when it started — "
                                                           "what you changed meanwhile in the dashboard is lost too."),
-            "confirm_reject": _("Reject this? Nothing is changed.")}
+            "confirm_reject": _("Reject this? Nothing is changed."),
+            "confirm_discard": _("Reject the {n} selected? Nothing is changed."), "none_selected": _("Tick at least one first.")}
 
 
 def _when(ts: str) -> str:
@@ -74,34 +77,95 @@ def failed_card(r: dict, error: str, action: str, ahead: bool = False) -> str:
     else:
         why = _("Could not be carried out: {error}. The project changed after it was proposed.").format(error=error)
     items = "".join(f"<li>{E(c)}</li>" for c in (r.get("summary") or []))
-    return (f"<div class='as-card as-failed' data-request='{n}' data-failed='1'><b>{E(_head(r))}</b>"
+    return (f"<div class='as-card as-failed' data-request='{n}' data-failed='1'>{select_box(n, 'as-batch')}<b>{E(_head(r))}</b>"
             f"<p class='as-note as-why'>{E(why)}</p><ul>{items}</ul>{_dismiss(n, action)}</div>")
 
 
+def select_box(n: int, form: str) -> str:
+    """0.16.36 (point 90bis): the box that puts proposal or request n in Approve selected / Discard selected (the form `form`)."""
+    return (f"<input type='checkbox' class='as-sel' name='sel' value='{int(n)}' form='{E(form)}' data-batch-sel='{E(form)}' "
+            f"aria-label='{E(_('select {n}').format(n=int(n)))}'>")
+
+
+def batch_bar(form: str, action: str, count: int) -> str:
+    """0.16.36 (point 90bis): Select all, Approve selected, Discard selected — above a list of more than one waiting proposal or request.
+    The boxes of the cards belong to this form by their attribute form (the cards have forms of their own)."""
+    if count < 2:
+        return ""
+    return (f"<div class='as-batch'><form id='{E(form)}' class='inline' method='post' action='{E(action)}' data-batch='{E(form)}'>"
+            f"<label style='display:inline;font-weight:normal;margin:0'><input type='checkbox' data-batch-all='{E(form)}'> {E(_('Select all'))}</label> "
+            f"<button class='btn' name='do' value='approve'>{E(_('Approve selected'))}</button> "
+            f"<button class='btn sec' name='do' value='discard'>{E(_('Discard selected'))}</button> "
+            f"<span class='as-note' data-batch-count='{E(form)}'>{E(_('{n} selected').format(n=0))}</span></form></div>")
+
+
 def _waiting(root) -> str:
+    """0.16.36 (point 90): the oldest first — the next to accept is always the first; the ones that failed after those waiting."""
     out = ""
-    for r in reversed(ai_rq.failed(root)):
-        out += failed_card(r, (r.get("error") or {}).get("message") or "?", f"/assistant/reject/{int(r['id'])}")
-    for r in reversed(ai_rq.pending(root)):
+    pending, failed = ai_rq.pending(root), ai_rq.failed(root)
+    out += batch_bar("as-batch", "/assistant/batch", len(pending) + len(failed))
+    later = ""
+    for r in failed:
+        later += failed_card(r, (r.get("error") or {}).get("message") or "?", f"/assistant/reject/{int(r['id'])}")
+    for r in pending:
         n = int(r["id"])
         v = asst.view(root, r)
         if v.get("error"):
-            out += failed_card(r, v["error"], f"/assistant/reject/{n}", ahead=True)
+            later += failed_card(r, v["error"], f"/assistant/reject/{n}", ahead=True)
             continue
         note = ""
         if r.get("refreshed") or v.get("changed"):
             note = "<p class='as-note'>" + E(_("The project changed since it was proposed: these are the changes it makes now. Accept again if they are right.")) + "</p>"
         items = "".join(f"<li>{E(c)}</li>" for c in (v.get("summary") or [])) or f"<li>{E(_('(no change listed)'))}</li>"
         seen = f"<input type='hidden' name='seen' value='{E(v.get('stamp') or '')}'>" if v.get("changed") else ""
-        out += (f"<div class='as-card' data-request='{n}'><b>{E(_head(r))}</b>{note}<ul>{items}</ul>"
+        out += (f"<div class='as-card' data-request='{n}'>{select_box(n, 'as-batch')}<b>{E(_head(r))}</b>{note}<ul>{items}</ul>"
                 f"<form class='inline' method='post' action='/assistant/accept/{n}'>{seen}<button class='btn'>{E(_('Accept'))}</button></form> "
                 f"<form class='inline' method='post' action='/assistant/reject/{n}' data-confirm='reject'><button class='btn sec'>{E(_('Reject'))}</button></form></div>")
-    return out
+    return out + later
+
+
+def batch(root, user: str, what: str, ids) -> tuple[str, bool]:
+    """0.16.36 (point 90bis): Approve selected / Discard selected of the strip and of the page Requests. Approve: in the order of the list
+    (the oldest first), one at a time, each checked first as its own Accept (0.15.99) — one that fails or now does something else stays
+    there with its reason, the others go on; a removal is approved as its own Approve would (a person's approval, never an AI's).
+    Discard: each rejected (a failed one dismissed), nothing changed. (flash text, all well)."""
+    ids = sorted({int(x) for x in ids if str(x).strip().isdigit()})
+    if not ids:
+        return _("Nothing was selected: tick the proposals first."), False
+    known = {int(r["id"]): r for r in ai_rq.all_requests(root)}
+    if what == "discard":
+        done = []
+        for n in ids:
+            r = known.get(n)
+            if r is None or r.get("status") not in ("pending", "failed"):
+                continue
+            ai_rq.reject(root, n, user)
+            done.append(n)
+        return _("{n} rejected or dismissed: {list}. Nothing was changed.").format(n=len(done), list=", ".join(str(x) for x in done) or "-"), True
+    if what != "approve":
+        raise ValueError(_("not found"))
+    ok, lines, bad = [], [], []
+    for n in ids:
+        r = known.get(n)
+        if r is None or r.get("status") != "pending":
+            bad.append(_("{n}: not waiting (failed or closed) — Dismiss it, or leave it").format(n=n))
+            continue
+        res = asst.accept(root, n, user or "user")
+        if res.get("ok"):
+            ok.append(n)
+            lines += list(res.get("changes", []))
+        elif res.get("refreshed"):
+            bad.append(_("{n}: the project changed since it was proposed and it would now do something else — check it and accept it again").format(n=n))
+        else:
+            bad.append(_("{n}: {error}").format(n=n, error=(res.get("error") or {}).get("message") or "?"))
+    head = _("Approved {ok} of {all}: {list}.").format(ok=len(ok), all=len(ids), list=", ".join(str(x) for x in ok) or "-")
+    tail = ([_("Not carried out ({n}):").format(n=len(bad))] + bad) if bad else []
+    return "\n".join([head] + lines + tail), not bad
 
 
 def _suggestions(root) -> str:
     out = ""
-    for s in reversed(asst.open_suggestions(root)):
+    for s in asst.open_suggestions(root):                  # 0.16.36 (point 90): the oldest first
         n = int(s["id"])
         about = f" · {_obj_link('tag=' + s['object'])}" if s.get("object") else ""
         acc = ""
@@ -130,8 +194,8 @@ def _sessions(root) -> str:
 def _feed(root) -> str:
     rows = asst.activity(root, 12)
     if not rows:
-        return "<p class='as-note'>" + E(_("No AI has worked on this project on this computer yet. Give your assistant the guide (openpnid ai-guide) "
-                                             "and the MCP server (openpnid mcp): what it does appears here while it works.")) + "</p>"
+        return ("<p class='as-note'>" + E(_("No AI has worked on this project on this computer yet. Connect your assistant to OpenPnID: what it does "
+                                              "appears here while it works.")) + f" <a class='btn sec' href='/connect-ai'>{E(_('Connect your AI'))}</a></p>")
     trs = ""
     groups: list = []                            # 0.15.99: the same line again and again (the same error, Accept pressed eight times) is one line ×N
     for r in rows:
@@ -174,7 +238,12 @@ def fragment(root) -> str:
     head = (f"<div class='as-head' data-as-toggle='1'><b>{E(_('AI assistant'))}</b>{badge}"
             f"<span class='as-note'>{E(_('what an AI does on this project, live'))}</span>{sw}"
             f"<button type='button' class='btn sec' data-as-close='1' style='padding:0 8px' title='{E(_('close the strip (it stays closed in this browser)'))}'>&times;</button></div>")
-    body = _waiting(root) + _suggestions(root) + _sessions(root) + _feed(root)
+    ask = ""
+    if "propose" not in asst.settings(root) and asst.activity(root, 1):      # 0.16.60 (LISTA 86): a project of before, an AI came
+        ask = (f"<div class='banner' style='background:#fff6e0;border-color:#a33e03'>{E(_('An AI works on this project. Should its changes wait here until you accept them?'))} "
+               f"<form class='inline' method='post' action='/assistant/propose'><input type='hidden' name='on' value='1'><button class='btn'>{E(_('Yes, I accept them one by one'))}</button></form> "
+               f"<form class='inline' method='post' action='/assistant/propose'><input type='hidden' name='on' value='0'><button class='btn sec'>{E(_('No, it changes the project by itself'))}</button></form></div>")
+    body = ask + _waiting(root) + _suggestions(root) + _sessions(root) + _feed(root)
     return f"{head}<div class='as-body'>{body}</div>"
 
 
@@ -200,6 +269,8 @@ def post(app, user: str, path: str, form: dict, body: bytes | None = None):
     """The forms of the strip. Returns (flash or None) — the caller goes back to the page it came from."""
     from ..ops import core
     root = app.root
+    if path == "/assistant/batch":                          # 0.16.36 (point 90bis)
+        return batch(root, user, form.get("do") or "", form.get("sel_list") or ([form["sel"]] if form.get("sel") else []))
     m = re.fullmatch(r"/assistant/(accept|reject)/(\d+)", path)
     if m:
         n = int(m[2])

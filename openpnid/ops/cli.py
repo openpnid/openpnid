@@ -47,6 +47,8 @@ def add_parsers(sub) -> None:
     rj.add_argument("request", type=int)
     mc = sub.add_parser("mcp", help=_("the operations as tools for an AI (Model Context Protocol on standard input / output)"))
     mc.add_argument("--actor", help=_("name of the AI in the audit trail (default: ai:<name of the client>)"))
+    mc.add_argument("--follow", action="store_true", help=_("no fixed folder: every call works on the project open in the dashboard of this computer "
+                                                            "(what Connect your AI writes)"))
     pa = sub.add_parser("parts", help=_("the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; "
                                         "the actions are the operations of the group parts, the result is JSON"))
     pa.add_argument("action", help=_("catalogs, tree, search, show, suppliers, fields, new-catalog, group, add, edit, duplicate, obsolete, delete, "
@@ -218,6 +220,16 @@ def handle(a) -> int | None:
         else:
             print(text)
         return 0
+    if a.cmd == "mcp" and (a.follow or not a.root):      # 0.16.60 (LISTA 86): the project open in the dashboard, or the folder
+        try:
+            fixed = None if a.follow else prj.find_root(None)
+        except FileNotFoundError:
+            fixed = None
+        if fixed is None:
+            from .mcp import Server
+            _english()
+            Server(None, a.actor, follow=True).serve()
+            return 0
     root = prj.find_root(a.root)
     _prepare(root)
     if a.cmd == "mcp":

@@ -103,11 +103,13 @@ def wait_idle(root, limit: float = JOB_TIMEOUT + 30) -> None:
 
 
 def start(root, label: str, cmd: list[str], model_paths: dict, on_done=None, argv: list[str] | None = None,
-          timeout: float = JOB_TIMEOUT, before: list[tuple[str, list[str]]] | None = None) -> "Job | None":
+          timeout: float = JOB_TIMEOUT, before: list[tuple[str, list[str]]] | None = None, keep_going: bool = False) -> "Job | None":
     """Starts the command in the background and returns its Job at once; None when the project already has a job running.
     on_done(job) is called from the worker thread when it ends. 'argv' replaces the command line (tests only).
     before (0.13.13): [(label, cmd)] run first, in order — the Loads of the models that changed. One that fails (exit 1) stops
-    everything; one that skips records (exit 2) lets the command run and the job ends with code 2."""
+    everything; one that skips records (exit 2) lets the command run and the job ends with code 2.
+    keep_going (0.16.44, Update all): a step that is not a Load and fails does not stop the others; the job ends with code 1 and a
+    summary of the steps."""
     root = Path(root)
     with _jobs_lock:
         old = _jobs.get(str(root))
@@ -150,19 +152,28 @@ def start(root, label: str, cmd: list[str], model_paths: dict, on_done=None, arg
     def work():
         partial = False
         try:
-            rc = 0
+            rc, failed, done = 0, False, []
             for lb, av in steps:
                 if lb:
                     job.add(f"== {lb}")
                 rc = one(av)
+                done.append((lb or label, av[3:], rc))
                 if lb and rc == 2:
                     partial = True                        # records skipped: said at the end, the command still runs
                 elif lb and rc != 0:
-                    job.add(_("{step} failed: {label} was not run").format(step=lb, label=label))
-                    break
+                    if keep_going and av[3:4] != ["load"]:       # 0.16.44: a drawing or a list that fails, the others go on
+                        failed = True
+                        job.add(_("{step} failed").format(step=lb))
+                    else:
+                        job.add(_("{step} failed: {label} was not run").format(step=lb, label=label))
+                        break
                 if lb:
                     job.add("")
-            job.code = 2 if (rc == 0 and partial) else rc
+            if keep_going:
+                from .. import update_all as ua
+                for line in ua.summary(done):
+                    job.add(line)
+            job.code = 1 if failed and rc in (0, 2) else (2 if (rc == 0 and partial) else rc)
             if partial:
                 job.add(_("NOTE: a Load skipped some records (see above): what was generated does not contain them. Correct the model and generate again."))
         except OSError as e:

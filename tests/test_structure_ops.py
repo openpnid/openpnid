@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import REPO   # noqa: E402
+from support import REPO, ai_writes_directly   # noqa: E402
 from openpnid import ops   # noqa: E402
 
 AI, ME = "ai:test", "engineer"
@@ -26,6 +26,7 @@ class StructureOps(unittest.TestCase):
         for args, cwd in ((["new", "s", "--code", "15P-DRY", "--name", "Structure demo"], cls.tmp), (["init"], cls.tmp / "s")):
             r = subprocess.run([sys.executable, "-m", "openpnid", *args], cwd=cwd, env=env, capture_output=True, text=True, encoding="utf-8")
             assert r.returncode == 0, r.stdout + r.stderr
+        ai_writes_directly(cls.tmp / "s")
         cls.root = cls.tmp / "s"
         cls.ok("units_add", {"cells": [{"code": "30", "name": "Drying"}],
                              "units": [{"cell": "30", "code": "010", "name": "Feed"}, {"cell": "30", "code": "020", "name": "Evaporation"}]})

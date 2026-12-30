@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import sys
+from pathlib import Path
 
 from .. import __version__
 from . import core, mcp_apps
@@ -23,6 +24,8 @@ INSTRUCTIONS = (
     "confirms them; so are the control rows, line values and nozzle attributes you write, and the logic of an interlock is "
     "written as structured groups. Balance values without a document keep the source 'assumption'. What removes something waits for the approval of a person: say so, and what the request does. "
     "The review gives observations for the user: present them, do not act on them unasked. "
+    "When a change needs steps that depend on each other (free a nozzle, then connect it; take a line away, then make it again; add a "
+    "tap, then mount on it), send them as one propose_group, not as separate proposals. "
     "The hierarchy cell > unit > equipment > item is fixed: fill it, never add, remove or change a level, never change the structure "
     "of the model files or the tag format; if the plant does not seem to fit, tell the user (the guide, section 2)."
 )
@@ -47,12 +50,34 @@ def tools(apps: bool = False) -> list[dict]:
 
 
 class Server:
-    def __init__(self, root, actor: str | None = None, stdin=None, stdout=None):
+    def __init__(self, root, actor: str | None = None, stdin=None, stdout=None, follow: bool = False):
         self.root = root
+        self.follow = follow          # 0.16.60 (LISTA 86): no fixed folder — the project open in the dashboard, at every call
         self.actor = actor
         self.stdin = stdin or sys.stdin
         self.stdout = stdout or sys.stdout
         self.apps = False             # 0.15.93: the client shows MCP Apps (ops/mcp_apps.py)
+
+    def project_root(self):
+        """0.16.60 (LISTA 86): the project of this call. Fixed (--root, the folder) or, with --follow, the project of the last page the
+        dashboard showed on this computer — except while a session of the AI is open on the project it was working on: it stays there
+        until the session is ended (self.stayed says so)."""
+        self.stayed = None
+        if not self.follow:
+            return self.root
+        from .. import connect_ai as ca
+        from . import session as ses
+        cur = ca.current()
+        if self.root and cur and Path(cur).resolve() != Path(self.root).resolve() and (Path(self.root) / "project.json").exists():
+            if any(r.get("state") == "open" for r in ses._index_at(self.root)):
+                self.stayed = cur
+                return self.root
+        if cur:
+            if self.root is None or Path(cur).resolve() != Path(self.root).resolve():
+                from .cli import _prepare
+                _prepare(Path(cur))
+            self.root = cur
+        return self.root
 
     def _send(self, msg: dict) -> None:
         self.stdout.write(json.dumps(msg, ensure_ascii=False) + "\n")
@@ -92,13 +117,31 @@ class Server:
             actor = self.actor or "ai:assistant"
             if not actor.lower().startswith("ai:"):
                 actor = "ai:" + actor
+            root = self.project_root()
+            if root is None:                          # 0.16.60: --follow and no project shown in the dashboard yet
+                res = {"ok": False, "error": {"code": "no_project", "message": "no project is open in the dashboard of this computer: ask the user to open "
+                                                                                 "it (openpnid web), then call again"}}      # i18n: skip
+                return ok({"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False, indent=1)}], "isError": True})
             if self.apps and name in mcp_apps.APP_NAMES:
-                return ok(mcp_apps.call(self.root, actor, name, args))
+                return ok(mcp_apps.call(root, actor, name, args))
             preview = bool(args.pop("preview", False))
-            res = core.run(self.root, name, args, actor=actor, preview=preview)
+            res = core.run(root, name, args, actor=actor, preview=preview)
+            if self.follow:                           # 0.16.60: every answer says on which project it worked
+                from .. import connect_ai as ca
+                res["project"] = ca.project_label(root)
+                if self.stayed:
+                    res.setdefault("warnings", []).append("the dashboard shows another project now ({other}); this session stays on {here} until "
+                                                          "session_end".format(other=self.stayed, here=root))      # i18n: skip
             out = {"content": [{"type": "text", "text": json.dumps(res, ensure_ascii=False, indent=1)}], "isError": not res.get("ok")}
+            img = (res.get("data") or {}).get("image") if res.get("ok") and name == "sheet_image" else None
+            if img:                                   # 0.16.63 (issue #36): the picture itself, for an AI that can look at it
+                import base64
+                try:
+                    out["content"].append({"type": "image", "mimeType": "image/png", "data": base64.b64encode(Path(img).read_bytes()).decode("ascii")})
+                except OSError:
+                    pass
             if self.apps:
-                sc = mcp_apps.structured(self.root, name, res)
+                sc = mcp_apps.structured(root, name, res)
                 if sc:
                     out["structuredContent"] = sc
             return ok(out)

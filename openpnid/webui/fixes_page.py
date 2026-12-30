@@ -28,10 +28,11 @@ def button(f: dict, label: str | None = None) -> str:
     return f"<a class='btn fixbtn' href='{E(href(f))}' title='{E(f['title'])}'>{E(label or _('Fix…'))}</a>"
 
 
-def buttons_for(fixes: list, text: str) -> str:
-    """The Fix… buttons of the corrections that answer a message ('' when there is none)."""
+def buttons_for(fixes: list, text: str, code: str | None = None) -> str:
+    """The Fix… buttons of the corrections that answer a message ('' when there is none); `code` = its code of the Check when known
+    (0.16.11: '' for a message that has none, e.g. a rule of good practice; None = read it from the text)."""
     from ..ops.fixes import for_message
-    return " ".join(button(f) for f in for_message(fixes, text))
+    return " ".join(button(f) for f in for_message(fixes, text, code))
 
 
 def for_output(fixes: list, output: str) -> str:

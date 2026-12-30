@@ -57,7 +57,8 @@
   },
   "files": {
     "README.md": "# {name}\n\n- **Project code:** {code}\n- **Client:** {client}\n- **Created:** {date}\n\n## Structure\n\n| Folder | Content |\n|---|---|\n| `00_management` | gantt, minutes, correspondence |\n| `01_documents` | BOD, URS (process + control description), tech transfer |\n| `02_calculations` | mass/energy balances, sizing |\n| `03_schematics` | BFD, PFD, P&ID (draw.io sources + exports), FreeCAD 3D |\n| `04_lists` | **generated from the project database only** — never edit by hand: fix the DB and regenerate |\n| `05_procurement` | RFQ, quotations, bid tabulations, vendor datasheets |\n\nProject database: `{db}` (single source of truth of the project).\n",
-    "ISSUES.md": "# ISSUES — P&ID toolchain\n\nToolchain gaps and bugs found while running project **{name}**.\nFixes and architecture decisions are handled in the toolchain project.\n\n| Date | Area (editor/DB/lists/3D/...) | Description | Status |\n|---|---|---|---|\n| | | | |\n"
+    "ISSUES.md": "# ISSUES — P&ID toolchain\n\nToolchain gaps and bugs found while running project **{name}**.\nFixes and architecture decisions are handled in the toolchain project.\n\n| Date | Area (editor/DB/lists/3D/...) | Description | Status |\n|---|---|---|---|\n| | | | |\n",
+    "00_management/assistant.json": "{{\n  \"propose\": true\n}}\n"
   },
   "_doc": "Standard 15P project tree created by `openpnid new` (same content as scripts/init_project_config.json of the script library). Folders, project.json paths and the starting files."
 }

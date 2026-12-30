@@ -138,6 +138,18 @@ def _row(p: dict, keys: tuple) -> dict:
     return {k: p[k] for k in keys if k in p and p[k] is not None}
 
 
+def _refs_ok(p: dict, keys: tuple) -> None:
+    """0.16.52 (issue #19): a value written as a reference reads (what it names is checked by the Load: the Load says it)."""
+    from ..ctrl_refs import RefError, is_ref, parse
+    for k in keys:
+        if is_ref(p.get(k)):
+            try:
+                parse(p[k])
+            except RefError as e:
+                raise OpError("bad_reference", _("{name}: {error}").format(name=k, error=e)) from None
+            p[k] = " ".join(str(p[k]).split())
+
+
 @op("setpoint_set", "write", "0.15.139: writes the setpoint of an object (or of TYPICAL.role: every instance) in a plant state — added, or changed "
                              "where tag + state is there already — and loads the control model. Written by an AI the row is proposed until a "
                              "person confirms it.", group="control",
@@ -145,12 +157,13 @@ def _row(p: dict, keys: tuple) -> dict:
             "state": {"type": "string", "description": "a plant state of the control model"},
             "value": {"type": "number", "description": "the value (1/0 with uom ONOFF for an active device)"},
             "uom": {"type": "string"}, "mode": {"type": "string", "description": "auto | fix_output | na | cascade"},
-            "forced": {"type": "boolean"}, "starting_output": {"type": "number"}, "cascade_from": {"type": "string", "description": "the master controller (mode cascade)"},
+            "forced": {"type": "boolean"}, "starting_output": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"}, "cascade_from": {"type": "string", "description": "the master controller (mode cascade)"},
             "note": {"type": "string"}, "status": {"type": "string", "description": "a person only: confirmed"}},
     required=("tag", "state", "value"))
 def setpoint_set(ws, p, preview):
     _check_target(ws, p["tag"], "has_setpoint")
     _check_state(ws, p["state"], False)
+    _refs_ok(p, ("starting_output",))
     row = _row(p, ("tag", "state", "value", "uom", "mode", "forced", "starting_output", "cascade_from", "note"))
     row["status"] = _status(ws, p)
     return _write(ws, "setpoints", row, preview, _("setpoint {tag}/{state}").format(tag=p["tag"], state=p["state"]))
@@ -183,8 +196,8 @@ def alarm_set(ws, p, preview):
     params={"tag": {"type": "string", "description": "15P tag (behaviour with has_threshold) or TYPICAL.role"},
             "state": {"type": "string", "description": "a plant state, or * (every state)"}, "code": {"type": "string", "description": "EMPTY_DONE, TANK_FULL…; a parameter: its alias"},
             "kind": {"type": "string", "description": "threshold (default) | parameter"}, "condition": {"type": "string", "description": "< | <= | > | >= | = (not for a parameter)"},
-            "value": {"type": "number"}, "uom": {"type": "string"}, "delay_s": {"type": "number"}, "action": {"type": "string"},
-            "next_state": {"type": "string", "description": "the state it leads to, when the action is a change of state"},
+            "value": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"}, "uom": {"type": "string"}, "delay_s": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"},
+            "action": {"type": "string"}, "next_state": {"type": "string", "description": "the state it leads to, when the action is a change of state"},
             "note": {"type": "string"}, "status": {"type": "string", "description": "a person only: confirmed"}},
     required=("tag", "state", "code", "value"))
 def threshold_set(ws, p, preview):
@@ -192,6 +205,7 @@ def threshold_set(ws, p, preview):
     _check_state(ws, p["state"], True)
     if p.get("next_state"):
         _check_state(ws, p["next_state"], False)
+    _refs_ok(p, ("value", "delay_s"))
     row = _row(p, ("tag", "state", "code", "kind", "condition", "value", "uom", "delay_s", "action", "next_state", "note"))
     row["status"] = _status(ws, p)
     return _write(ws, "thresholds", row, preview, _("threshold {tag}/{state}/{code}").format(tag=p["tag"], state=p["state"], code=p["code"]))
@@ -378,6 +392,42 @@ def logic_text(groups) -> str:
     return text
 
 
+TERM_FLAGS = {"alarm": "has_alarm", "threshold": "has_threshold", "switch": "is_digital", "onoff": "has_onoff"}     # as the Check (db._check_interlock)
+
+
+def _behaviour_of(ws, obj: str) -> dict | None:
+    """The behaviour flags of a tag outside the typicals or of TYPICAL.role (None: the control model does not know it)."""
+    db = ws.db
+    r = db.rows("SELECT behaviour FROM v_behaviour b JOIN equipment e ON e.id = b.equipment_id WHERE b.tag15p = ? AND e.typical_code IS NULL", (obj,))
+    beh = r[0]["behaviour"] if r else None
+    if beh is None and "." in obj:
+        code, role = obj.split(".", 1)
+        t = db.rows("SELECT class_code, behaviour FROM v_typical WHERE typical = ? AND role = ?", (code, role))
+        beh = (t[0]["behaviour"] or db.default_behaviour(t[0]["class_code"])) if t else None
+    if beh is None:
+        return None
+    row = db.rows("SELECT * FROM behaviour WHERE code = ?", (beh,))
+    return dict(row[0]) if row else None
+
+
+def _check_terms(ws, text: str) -> None:
+    """0.16.32 (issue #25): every term names what its object can have — the rule of the Check (db._check_interlock), before the row is
+    written, so that an approved proposal does not put an error into the project. An object the control model does not know is left to
+    the Load."""
+    from .. import interlock_logic as L
+    for group in L.parse(text):
+        for t in group:
+            flag = TERM_FLAGS.get(t.kind)
+            b = _behaviour_of(ws, t.obj or "") if flag else None
+            if b is None or b.get(flag):
+                continue
+            if t.kind == "onoff" and b.get("is_digital"):
+                raise OpError("bad_logic", _("{ref}: {obj} is a switch — write the tag alone ({obj}, or NOT {obj}); .on and .off are for pumps, valves and motors")
+                              .format(ref=t.ref, obj=t.obj))
+            raise OpError("bad_logic", _("{ref}: the behaviour of {obj} has no {flag} — an alarm or a threshold is written TAG.HH of a transmitter, "
+                                         "a switch with its tag alone, .on / .off on a pump, a valve or a motor").format(ref=t.ref, obj=t.obj, flag=flag))
+
+
 @op("interlock_set", "write", "0.15.142: writes an interlock — code (IL-…), target (tag or TYPICAL.role: one per instance), kind, the logic as "
                               "STRUCTURED groups (ANDed) of terms (ORed), safe state, delay, reset — added, or changed where the code is there, "
                               "and loads the control model. Returns the canonical text and the terms with their ids. Written by an AI it is "
@@ -403,6 +453,7 @@ def interlock_set(ws, p, preview):
             raise OpError("bad_option", _("{key} '{value}': {list}").format(key=k, value=p[k], list=" or ".join(allowed)))
     _check_target(ws, p["target"], "can_be_interlocked")
     text = logic_text(p["groups"])
+    _check_terms(ws, text)
     row = {"code": code, "target": str(p["target"]).strip(), "kind": p["kind"], "logic": text}
     row.update(_row(p, ("safe_state", "delay_s", "reset", "description", "note")))
     row["status"] = _status(ws, p)
@@ -410,6 +461,40 @@ def interlock_set(ws, p, preview):
     out["data"]["logic"] = text
     out["data"]["groups"] = logic_structure(text)
     return out
+
+
+def loop_fields(rec: dict, p: dict) -> list[str]:
+    """The fields of a loop (pv, outputs, letters) given in the parameters `p`, written into its record; returns the changes in words
+    (0.15.142; 0.16.24: also for a LOOP that is born with them, item_add)."""
+    changes = []
+    if p.get("pv") not in (None, ""):
+        rec["pv"] = str(p["pv"]).strip()
+        changes.append(_("pv {pv}").format(pv=rec["pv"]))
+    if p.get("outputs") is not None:
+        outs = []
+        for o in p["outputs"]:
+            if not isinstance(o, dict) or not str(o.get("tag") or "").strip():
+                raise OpError("wrong_type", _("outputs: [{tag, range_low?, range_high?, action?, note?}]"))
+            x = {"tag": str(o["tag"]).strip()}
+            lo, hi = o.get("range_low"), o.get("range_high")
+            if lo is not None or hi is not None:
+                if lo is None or hi is None or not (0 <= float(lo) < float(hi) <= 100):
+                    raise OpError("refused", _("output {tag}: range 0 <= low < high <= 100").format(tag=x["tag"]))
+                if (float(lo), float(hi)) != (0.0, 100.0):
+                    x["range_low"], x["range_high"] = lo, hi
+            if o.get("action") not in (None, "", "direct"):
+                if o["action"] != "reverse":
+                    raise OpError("bad_option", _("action '{action}': direct or reverse").format(action=o["action"]))
+                x["action"] = "reverse"
+            if o.get("note"):
+                x["note"] = str(o["note"])
+            outs.append(x)
+        rec["outputs"] = outs
+        changes.append(_("outputs {list}").format(list=", ".join(o["tag"] for o in outs) or "-"))
+    if p.get("letters") not in (None, ""):
+        rec["letters"] = str(p["letters"]).strip()
+        changes.append(_("letters {letters}").format(letters=rec["letters"]))
+    return changes
 
 
 @op("loop_set", "write", "0.15.142: the process variable and the outputs of a control loop (the LOOP object of the PFD model; of a typical: "
@@ -443,34 +528,7 @@ def loop_set(ws, p, preview):
             rec = copy.deepcopy(rec0)
     if rec.get("class") != "LOOP":
         raise OpError("unknown_loop", _("'{ref}' is not a loop (class LOOP)").format(ref=ref))
-    changes = []
-    if p.get("pv") not in (None, ""):
-        rec["pv"] = str(p["pv"]).strip()
-        changes.append(_("pv {pv}").format(pv=rec["pv"]))
-    if p.get("outputs") is not None:
-        outs = []
-        for o in p["outputs"]:
-            if not isinstance(o, dict) or not str(o.get("tag") or "").strip():
-                raise OpError("wrong_type", _("outputs: [{tag, range_low?, range_high?, action?, note?}]"))
-            x = {"tag": str(o["tag"]).strip()}
-            lo, hi = o.get("range_low"), o.get("range_high")
-            if lo is not None or hi is not None:
-                if lo is None or hi is None or not (0 <= float(lo) < float(hi) <= 100):
-                    raise OpError("refused", _("output {tag}: range 0 <= low < high <= 100").format(tag=x["tag"]))
-                if (float(lo), float(hi)) != (0.0, 100.0):
-                    x["range_low"], x["range_high"] = lo, hi
-            if o.get("action") not in (None, "", "direct"):
-                if o["action"] != "reverse":
-                    raise OpError("bad_option", _("action '{action}': direct or reverse").format(action=o["action"]))
-                x["action"] = "reverse"
-            if o.get("note"):
-                x["note"] = str(o["note"])
-            outs.append(x)
-        rec["outputs"] = outs
-        changes.append(_("outputs {list}").format(list=", ".join(o["tag"] for o in outs) or "-"))
-    if p.get("letters") not in (None, ""):
-        rec["letters"] = str(p["letters"]).strip()
-        changes.append(_("letters {letters}").format(letters=rec["letters"]))
+    changes = loop_fields(rec, p)
     if not changes:
         return {"changes": [_("nothing to change")]}
     changes = [_("loop {ref}: {what}").format(ref=ref, what="; ".join(changes))]

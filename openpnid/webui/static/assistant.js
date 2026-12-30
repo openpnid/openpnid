@@ -8,6 +8,8 @@
  * - What the user has in front of them is sent to the server (POST /assistant/screen): the page, its title and heading, the fields
  *   changed and not saved (static/dirty.js) — when the page opens and a moment after a field changes. It stays on this computer.
  * - The forms of the strip that undo or reject ask first (data-confirm).
+ * - 0.16.36 (point 90bis): the boxes of the waiting proposals (strip and page Requests): Select all, the count, Discard selected asks once,
+ *   nothing ticked = nothing sent; the boxes ticked stay ticked when the strip is asked again.
  */
 (function () {
   "use strict";
@@ -57,11 +59,45 @@
       if (html !== last) {
         last = html;
         var open = !box.classList.contains("closed");
+        var ticked = {}, old = box.querySelectorAll("input[data-batch-sel]:checked");
+        for (var i = 0; i < old.length; i++) ticked[old[i].value] = true;
         box.innerHTML = html;
+        var now = box.querySelectorAll("input[data-batch-sel]");
+        for (var j = 0; j < now.length; j++) if (ticked[now[j].value]) now[j].checked = true;
+        count("as-batch");
         if (!open) box.classList.add("closed");
       }
     };
     x.send();
+  }
+
+  function boxes(form) { return document.querySelectorAll("input[data-batch-sel='" + form + "']"); }
+
+  function count(form) {
+    var all = boxes(form), n = 0;
+    for (var i = 0; i < all.length; i++) if (all[i].checked) n++;
+    var c = document.querySelector("[data-batch-count='" + form + "']");
+    if (c) c.textContent = c.textContent.replace(/^\d+/, String(n));
+    var head = document.querySelector("input[data-batch-all='" + form + "']");
+    if (head) head.checked = all.length > 0 && n === all.length;
+    return n;
+  }
+
+  function batchEvents() {
+    document.addEventListener("change", function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute) return;
+      var all = t.getAttribute("data-batch-all"), one = t.getAttribute("data-batch-sel");
+      if (all) { var b = boxes(all); for (var i = 0; i < b.length; i++) b[i].checked = t.checked; count(all); }
+      else if (one) count(one);
+    }, true);
+    document.addEventListener("submit", function (ev) {
+      var f = ev.target, form = f && f.getAttribute && f.getAttribute("data-batch");
+      if (!form) return;
+      var n = count(form), s = ev.submitter;
+      if (!n) { window.alert(T.none_selected || "Tick at least one first."); ev.preventDefault(); ev.stopPropagation(); return; }
+      if (s && s.value === "discard" && !window.confirm((T.confirm_discard || "Reject the {n} selected?").replace("{n}", n))) { ev.preventDefault(); ev.stopPropagation(); }
+    }, true);
   }
 
   function startPoll() { if (!timer) timer = setInterval(refresh, POLL); }
@@ -86,6 +122,7 @@
   function later() { if (sendTimer) clearTimeout(sendTimer); sendTimer = setTimeout(sendScreen, 1500); }
 
   function init() {
+    batchEvents();                                     // the page Requests has the same boxes, with or without the strip
     box = document.getElementById("p15as");
     if (!box) return;
     last = box.innerHTML;

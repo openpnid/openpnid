@@ -39,6 +39,7 @@ class PFDRenderer(BFDRenderer):
         # automatic positions start to the right of everything already drawn
         x = max([x0] + [g[0] + g[2] + ugap for cid, g in self.prev_v.items() if cid.startswith("u-")])
         self.right = x0
+        self.eq_y = {}                                                # 0.16.29: middle height of each block, for the battery limits
         for u in units:
             eqs = self.db.rows("SELECT * FROM equipment WHERE unit_id = ? AND status = 'active' ORDER BY id", (u["id"],))
             cid = f"u-{u['cell']}{u['code']}"                        # 0.11.9: cell + unit
@@ -70,6 +71,7 @@ class PFDRenderer(BFDRenderer):
                 self._vertex(f"e-{e['id']}", label, style, ex - cx, ey - cy, ew, eh, parent=cid,   # relative to container
                              p15_type="equipment", p15_ref=str(e["id"]), tooltip=e["description"] or "")
                 self.bottom = max(self.bottom, ey + eh)
+                self.eq_y[e["id"]] = ey + eh / 2
             self.bottom = max(self.bottom, cy + ch)
             self.right = max(self.right, cx + cw)
 
@@ -81,6 +83,7 @@ class PFDRenderer(BFDRenderer):
         terms = self.db.rows(
             "SELECT DISTINCT t.* FROM terminal t JOIN stream s ON s.level = 'PFD' AND "
             "(s.from_terminal_id = t.id OR s.to_terminal_id = t.id) ORDER BY t.code")
+        terms = sorted(terms, key=lambda t: (self._terminal_height(t["id"]), t["code"]))
         n_in = n_out = 0
         for t in terms:
             cid = f"t-{t['code']}"
@@ -97,6 +100,15 @@ class PFDRenderer(BFDRenderer):
             if optional:
                 style.update(self.st["optional_overlay"])
             self._vertex(cid, html.escape(t["name"]), style, *g, p15_type="terminal", p15_ref=t["code"])
+
+    def _terminal_height(self, tid) -> float:
+        """0.16.29: a new battery limit is stacked in the order of the height of the equipment its streams join (the mean of their
+        blocks), not of its code: the concentrate of a lower evaporator no longer climbs over the vent of a condenser drawn above it.
+        A terminal joined to no drawn equipment goes last, by its code."""
+        ys = [self.eq_y[r["eq"]] for r in self.db.rows(
+            "SELECT CASE WHEN from_terminal_id = ? THEN to_equipment_id ELSE from_equipment_id END AS eq FROM stream "
+            "WHERE level = 'PFD' AND (from_terminal_id = ? OR to_terminal_id = ?)", (tid, tid, tid)) if r["eq"] in self.eq_y]
+        return sum(ys) / len(ys) if ys else float("inf")
 
     def _pfd_streams(self):
         q = ("SELECT s.*, ft.code AS ft, tt.code AS tt FROM stream s "

@@ -35,7 +35,8 @@ TYPES = ("along_line", "component_role", "needs_role", "needs_alarm", "needs_att
 SEVERITIES = ("info", "warning", "error")
 FIELDS = ("type", "severity", "title", "why", "variant", "where", "where_filled", "unless", "fix", "draft", "asks", "covers", "class",
           "direction", "expect", "through", "roles", "types", "attrs", "check", "relief", "closing", "attr", "side", "alarm_types",
-          "classes", "max", "min", "limit_attr", "missing", "exceptions", "see", "confidence", "source", "withdrawn")
+          "classes", "max", "min", "limit_attr", "missing", "exceptions", "see", "confidence", "source", "withdrawn",
+          "unless_line")   # 0.16.38 (issue #8): needs_attr met when the nozzle of one of these roles has a line
 TEXTS = ("title", "why", "asks", "exceptions")
 CONFIDENCE = ("high", "medium", "low")         # 0.15.105: medium = the practice changes from company to company
 

@@ -34,6 +34,8 @@ from xml.etree import ElementTree as ET
 
 PARK_W_MM = 62                     # width of the parking column
 MARGIN = 14                        # px kept free around a new object
+MARK_GAP = 4                       # 0.16.53: px kept free between a new object and a text or a line already drawn
+MARK_LAYERS = {"tags", "names", "reducer_sizes", "notes"}     # 0.16.53: layers whose cells are texts (the nozzle descriptions are off)
 
 
 def obj_of(cell: str | None) -> str:
@@ -49,6 +51,28 @@ def obj_of(cell: str | None) -> str:
 
 def _rect_overlap(a, b) -> bool:
     return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def _seg_hits(p, q, r) -> bool:
+    """0.16.53: the segment p-q crosses (or is inside) the rectangle r = (x, y, w, h) — Liang-Barsky clipping."""
+    x0, y0 = p
+    dx, dy = q[0] - p[0], q[1] - p[1]
+    t0, t1 = 0.0, 1.0
+    for pk, qk in ((-dx, x0 - r[0]), (dx, r[0] + r[2] - x0), (-dy, y0 - r[1]), (dy, r[1] + r[3] - y0)):
+        if pk == 0:
+            if qk < 0:
+                return False
+            continue
+        t = qk / pk
+        if pk < 0:
+            if t > t1:
+                return False
+            t0 = max(t0, t)
+        else:
+            if t < t0:
+                return False
+            t1 = min(t1, t)
+    return t0 <= t1
 
 
 class NewPlaces:
@@ -72,6 +96,10 @@ class NewPlaces:
         self.replaced = set()           # 0.15.100: cells left in the parking that get a new place this time (the parking is laid out again)
         self.lines_waiting = []         # 0.15.100: numbers of the lines not drawn because an end or an object of theirs is in the parking
         self.groups_parked = []         # 0.15.100: equipment parked with their objects, one group each
+        self.prev_marks = {}            # 0.16.53: page id -> [(x, y, w, h)] of the texts of the previous drawing
+        self.prev_paths = {}            # 0.16.53: page id -> [(source, target, source point, target point, [waypoints])] of its edges
+        self._paths_now = {}            # 0.16.53: page id -> [[(x, y), ...]] the edges as polylines (worked out once per _place_new)
+        self._marks_on = True           # 0.16.53: _free also asks texts and lines (off for the second try, the rule before 0.16.53)
 
     # ------------------------------------------------------------------ a page with nothing of its old layout (0.15.37)
     def _still_here(self, cid: str) -> bool:
@@ -110,6 +138,75 @@ class NewPlaces:
             self.relaid.add(gid)
             return True
         return False
+
+    # ------------------------------------------------------------------ texts and lines of the previous drawing (0.16.53)
+    def _read_marks(self, page_id: str, root) -> None:
+        """0.16.53 (rest of issue #3, I-051): the texts (tags, names, reducer sizes, notes, any text cell) and the edges (lines, signal
+        lines, hand lines) of a page of the previous drawing, so that a new object is not put on them."""
+        marks, paths = [], []
+        for el in root:
+            c = el if el.tag == "mxCell" else el.find("mxCell")
+            if c is None:
+                continue
+            g = c.find("mxGeometry")
+            if g is None or g.get("relative") == "1" and c.get("edge") != "1":
+                continue
+            if c.get("vertex") == "1":
+                st = c.get("style") or ""
+                if c.get("parent") in MARK_LAYERS or st.startswith("text;") or ";text;" in st:
+                    try:
+                        r = tuple(float(g.get(a, 0)) for a in ("x", "y", "width", "height"))
+                    except ValueError:
+                        continue
+                    if r[2] > 0 and r[3] > 0:
+                        marks.append(r)
+            elif c.get("edge") == "1":
+                def pt(name):
+                    q = g.find(f"./mxPoint[@as='{name}']")
+                    try:
+                        return (float(q.get("x", 0)), float(q.get("y", 0))) if q is not None else None
+                    except ValueError:
+                        return None
+                try:
+                    way = [(float(q.get("x", 0)), float(q.get("y", 0))) for q in g.findall("./Array[@as='points']/mxPoint")]
+                except ValueError:
+                    way = []
+                paths.append((c.get("source") or "", c.get("target") or "", pt("sourcePoint"), pt("targetPoint"), way))
+        self.prev_marks[page_id] = marks
+        self.prev_paths[page_id] = paths
+
+    def _polylines(self, page_id: str) -> list:
+        """The edges of the previous drawing of this page as polylines, their ends where their cells are now."""
+        if page_id not in self._paths_now:
+            out = []
+            for src, tgt, sp, tp, way in self.prev_paths.get(page_id, []):
+                a = (self._abs(page_id, src) if src else None) or sp
+                b = (self._abs(page_id, tgt) if tgt else None) or tp
+                poly = ([a] if a else []) + way + ([b] if b else [])
+                if len(poly) >= 2:
+                    out.append(poly)
+            self._paths_now[page_id] = out
+        return self._paths_now[page_id]
+
+    def _on_marks(self, page_id: str, rect: tuple) -> bool:
+        """A text or a line of the previous drawing under rect (grown by MARK_GAP)."""
+        g = (rect[0] - MARK_GAP, rect[1] - MARK_GAP, rect[2] + 2 * MARK_GAP, rect[3] + 2 * MARK_GAP)
+        if any(_rect_overlap(g, r) for r in self.prev_marks.get(page_id, [])):
+            return True
+        return any(_seg_hits(poly[i], poly[i + 1], g) for poly in self._polylines(page_id) for i in range(len(poly) - 1))
+
+    def _try_places(self, fn, *args):
+        """0.16.53: a rule tried first on places free of symbols, texts and lines; when none is, again on places free of symbols only
+        (the rule before 0.16.53: a text or a line under a new object is better than the parking)."""
+        self._marks_on = True
+        xy = fn(*args)
+        if xy is None:
+            self._marks_on = False
+            try:
+                xy = fn(*args)
+            finally:
+                self._marks_on = True
+        return xy
 
     # ------------------------------------------------------------------ the parking area
     def _park_rect(self, page_id: str) -> tuple:
@@ -168,7 +265,9 @@ class NewPlaces:
         if rect[0] < x1 * k + 10 or rect[1] < y1 * k + 10 or rect[0] + rect[2] > x2 * k - 10 or rect[1] + rect[3] > y2 * k - 10:
             return False
         grown = (rect[0] - MARGIN, rect[1] - MARGIN, rect[2] + 2 * MARGIN, rect[3] + 2 * MARGIN)
-        return not any(_rect_overlap(grown, r) for r in self._occupied(page_id))
+        if any(_rect_overlap(grown, r) for r in self._occupied(page_id)):
+            return False
+        return not (self._marks_on and self._on_marks(page_id, rect))
 
     def _rect_of(self, page_id: str, cell: str):
         """(x, y, w, h) of an object cell: placed this time, else from the drawing."""
@@ -228,6 +327,7 @@ class NewPlaces:
         if not items:
             return
         kind = {d[1][1]["id"]: self._kind_of(d[1][1]["id"]) for d in items}
+        self._paths_now = {}                   # 0.16.53: the ends of the old edges where their objects are now
         self._round = set(kind)
         groups: dict = {}                      # (page id, body sid) -> [deferred]
         order: list = []                       # the group keys in the order they were made
@@ -249,8 +349,13 @@ class NewPlaces:
                 park_group(d)
                 continue
             lines = self._lines_of(sid)
+            if len(lines) >= 2:                              # 0.16.62 (#35): a tee born on a line that was drawn: on its old route
+                xy = self._on_cut_line(page.id, sid, *self._wh(d))
+                if xy is not None:
+                    self._put_new(d, xy)
+                    continue
             if len(lines) == 1 and self._end_drawn(page.id, lines[0], sid):
-                xy = self._near_nozzle(page.id, sid, *self._wh(d))
+                xy = self._try_places(self._near_nozzle, page.id, sid, *self._wh(d))
                 if xy is not None:
                     self._put_new(d, xy)
                     continue
@@ -266,7 +371,7 @@ class NewPlaces:
                 if (page.id, ref) in groups:
                     park_group(d, (page.id, ref))
                     continue
-                xy = self._near_host(page.id, sid, w, h)
+                xy = self._try_places(self._near_host, page.id, sid, w, h)
             else:
                 ln = self._line_row(ref)
                 ends = [e for e in (ln["fs"], ln["ts"]) if e] if ln else []
@@ -275,7 +380,7 @@ class NewPlaces:
                     park_group(d, (page.id, parked_end) if (page.id, parked_end) in groups else None)
                     continue
                 if how == "tap":
-                    xy = self._near_host(page.id, sid, w, h)
+                    xy = self._try_places(self._near_host, page.id, sid, w, h)
                 else:
                     xy = self._near_inline(page.id, sid, it[0], w, h) or self._along_new(page.id, sid, w, h)
             if xy is None:
@@ -395,17 +500,22 @@ class NewPlaces:
         if pa is None and pb is None:
             return None
         n, k = len(inline), inline.index(sid) + 1
-        if pa is not None and pb is not None:
-            dx, dy = pb[0] - pa[0], pb[1] - pa[1]
-            if abs(dx) >= abs(dy):
-                cx, cy = pa[0] + dx * k / (n + 1), pa[1]
+        # 0.16.47 (issue #3, I-051): its place, else a little before or after it along the same way; on a symbol everywhere: none
+        for shift in (0.0, -0.15, 0.15, -0.3, 0.3):
+            if pa is not None and pb is not None:
+                dx, dy = pb[0] - pa[0], pb[1] - pa[1]
+                f = min(0.95, max(0.05, k / (n + 1) + shift / (n + 1)))
+                if abs(dx) >= abs(dy):
+                    cx, cy = pa[0] + dx * f, pa[1]
+                else:
+                    cx, cy = pa[0], pa[1] + dy * f
+            elif pa is not None:
+                cx, cy = pa[0] + (k + shift * 2) * (w + 50), pa[1]
             else:
-                cx, cy = pa[0], pa[1] + dy * k / (n + 1)
-        elif pa is not None:
-            cx, cy = pa[0] + k * (w + 50), pa[1]
-        else:
-            cx, cy = pb[0] - (n + 1 - k) * (w + 50), pb[1]
-        return (cx - w / 2, cy - h / 2)
+                cx, cy = pb[0] - (n + 1 - k - shift * 2) * (w + 50), pb[1]
+            if self._clear(page_id, (cx - w / 2, cy - h / 2, w, h)):
+                return (cx - w / 2, cy - h / 2)
+        return None
 
     def _end_point(self, page_id: str, ln: dict, side: str):
         """The point of a line end on this page: the nozzle of a drawn object, or a terminal drawn before."""
@@ -496,6 +606,50 @@ class NewPlaces:
         if not nb or not nb[0] or not nb[1]:
             return None
         a, b, _ln = nb
+        return self._on_old_route(page_id, sid, a, b, w, h)
+
+    def _line_cells(self, page_id: str, line_id: int) -> list:
+        """0.16.62 (#35): the cells along a line, from its start to its end — the start, its in-line objects and taps in their order, the
+        end (None where a piece is not followed: an open end, a tap of a TYP page)."""
+        r = self.db.rows("SELECT id, number, from_sub_equipment_id AS fs, to_sub_equipment_id AS ts, from_terminal_id AS ft, to_terminal_id AS tt "
+                         "FROM line WHERE id = ?", (line_id,))
+        if not r:
+            return []
+        ln = r[0]
+        typ = (self.page_info.get(page_id) or ("sheet",))[0] == "typical"
+        num4 = f"{ln['number']:04d}"
+        inline = [x["sub_equipment_id"] for x in self.db.rows("SELECT sub_equipment_id FROM line_inline WHERE line_id = ? ORDER BY sort", (ln["id"],))]
+        taps = self.db.rows("SELECT name, after_sub_equipment_id AS after FROM line_tap WHERE line_id = ? ORDER BY sort, name", (ln["id"],))
+        seq = [("tap", t["name"]) for t in taps if t["after"] is None]
+        for x in inline:
+            seq.append(("obj", x))
+            seq += [("tap", t["name"]) for t in taps if t["after"] == x]
+
+        def end(side):
+            s_, term = (ln["fs"], ln["ft"]) if side == "from" else (ln["ts"], ln["tt"])
+            if s_:
+                return self._cell_of(page_id, s_)
+            if term:
+                return f"b:{page_id}:{self.db.scalar('SELECT code FROM terminal WHERE id = ?', (term,))}"
+            return None if typ else f"x:{num4}:{side}"
+        mid = [(None if typ else f"p:{num4}:{e[1]}") if e[0] == "tap" else self._cell_of(page_id, e[1]) for e in seq]
+        return [end("from")] + mid + [end("to")]
+
+    def _on_cut_line(self, page_id: str, sid: int, w: float, h: float):
+        """0.16.62 (#35): a new tee whose run (N1 in, N2 out) sits on two pieces of a line that was drawn as one: on the route of the old
+        line, between its neighbours, as an in-line object (A1); the waypoints of the old line are shared between the two pieces."""
+        lines = self._lines_of(sid)
+        x = next((ln for ln in lines if ln["ts"] == sid and ln["tn"] == "N1"), None)
+        y = next((ln for ln in lines if ln["fs"] == sid and ln["fn"] == "N2"), None)
+        if x is None or y is None:
+            return None
+        cx, cy = self._line_cells(page_id, x["id"]), self._line_cells(page_id, y["id"])
+        if len(cx) < 2 or len(cy) < 2 or not cx[-2] or not cy[1]:
+            return None
+        return self._on_old_route(page_id, sid, cx[-2], cy[1], w, h)
+
+    def _on_old_route(self, page_id: str, sid: int, a: str, b: str, w: float, h: float):
+        """On the route the drawing had from cell a to cell b (A1), at the middle of a straight stretch where nothing is drawn."""
         old = next(((eid, ends) for eid, ends in self.prev_line_edges.get(page_id, {}).items() if obj_of(ends[0]) == a and obj_of(ends[1]) == b), None)
         if old is None or old[0] not in self.prev_edges:
             return None
@@ -513,20 +667,40 @@ class NewPlaces:
                 best, i_best = d, i
         if best < max(w, h) + 20:                        # no room on the line for it
             return None
-        mx, my = (poly[i_best][0] + poly[i_best + 1][0]) / 2, (poly[i_best][1] + poly[i_best + 1][1]) / 2
-        me = self._cell_of(page_id, sid)
-        self.split_plan[(page_id, a, me)] = wps[:i_best]
-        self.split_plan[(page_id, me, b)] = wps[i_best:]
-        return (mx - w / 2, my - h / 2)
+        # 0.16.47 (issue #3, I-051): the middle of the longest stretch, unless something is drawn there — then other places along the
+        # stretches of the route, the longest first; none free: no place here (the next rule, or the parking)
+        order = sorted(range(len(poly) - 1), key=lambda i: -(abs(poly[i + 1][0] - poly[i][0]) + abs(poly[i + 1][1] - poly[i][1])))
+        for i in order:
+            d = abs(poly[i + 1][0] - poly[i][0]) + abs(poly[i + 1][1] - poly[i][1])
+            if d < max(w, h) + 20:
+                break
+            for f in (0.5, 0.35, 0.65, 0.2, 0.8):
+                mx, my = poly[i][0] + (poly[i + 1][0] - poly[i][0]) * f, poly[i][1] + (poly[i + 1][1] - poly[i][1]) * f
+                if not self._clear(page_id, (mx - w / 2, my - h / 2, w, h)):
+                    continue
+                me = self._cell_of(page_id, sid)
+                self.split_plan[(page_id, a, me)] = wps[:i]
+                self.split_plan[(page_id, me, b)] = wps[i:]
+                return (mx - w / 2, my - h / 2)
+        return None
+
+    def _clear(self, page_id: str, rect: tuple) -> bool:
+        """0.16.47 (issue #3): on no symbol already drawn (a line under an in-line object is where it belongs; the margin of _free is
+        not asked: a valve may sit close to its neighbours on the line)."""
+        return not any(_rect_overlap(rect, r) for r in self._occupied(page_id))
 
     # ------------------------------------------------------------------ A2: mounted
     def _near_host(self, page_id: str, sid: int, w: float, h: float):
-        r = self.db.rows("SELECT mounted_on_id AS host FROM sub_equipment WHERE id = ?", (sid,))
+        r = self.db.rows("SELECT mounted_on_id AS host, mounted_on_nozzle AS noz FROM sub_equipment WHERE id = ?", (sid,))
         rect = None
         if r and r[0]["host"]:
             if r[0]["host"] in self.parked.get(page_id, set()):
                 return None
-            rect = self._rect_of(page_id, self._cell_of(page_id, r[0]["host"]))
+            hcell = self._cell_of(page_id, r[0]["host"])
+            rect = self._rect_of(page_id, hcell)
+            beside = self._beside_nozzle(page_id, hcell, rect, r[0]["noz"], w, h) if rect is not None and r[0]["noz"] else None
+            if beside is not None:                     # 0.16.47 (issue #3, I-051): next to its nozzle, on the side the nozzle faces
+                return beside
         else:
             t = self.db.rows("SELECT l.id, l.number, lt.name FROM line_tap lt JOIN line l ON l.id = lt.line_id WHERE lt.sub_equipment_id = ? AND l.status = 'active'", (sid,))
             if t and (self.page_info.get(page_id) or ("sheet",))[0] != "typical":
@@ -547,6 +721,24 @@ class NewPlaces:
             for dx, dy in ((0, -1), (1, 0), (-1, 0), (0, 1), (1, -1), (-1, -1)):
                 x = cx + dx * (rect[2] / 2 + dist + w / 2) - w / 2
                 y = cy + dy * (rect[3] / 2 + dist + h / 2) - h / 2
+                if self._free(page_id, (x, y, w, h)):
+                    return (x, y)
+        return None
+
+    def _beside_nozzle(self, page_id: str, hcell: str, rect: tuple, noz: str, w: float, h: float):
+        """0.16.47 (issue #3, I-051): a place for an object mounted on a nozzle — out from the side of its host the nozzle is on, a little
+        away, then along that side; None when the nozzle is not drawn or nothing there is free."""
+        n = self.prev.get(f"{hcell}:{noz}")
+        if n is None or rect is None:
+            return None
+        nx, ny = rect[0] + n[0] + n[2] / 2, rect[1] + n[1] + n[3] / 2
+        fx, fy = (nx - rect[0]) / max(rect[2], 1), (ny - rect[1]) / max(rect[3], 1)
+        side = min((("left", fx), ("right", 1 - fx), ("top", fy), ("bottom", 1 - fy)), key=lambda t: t[1])[0]
+        dx, dy = {"left": (-1, 0), "right": (1, 0), "top": (0, -1), "bottom": (0, 1)}[side]
+        for dist in (30, 60, 100):
+            for slide in (0, 1, -1, 2, -2):
+                x = nx + dx * (dist + w / 2) - w / 2 + (0 if dx else slide * (w + 16))
+                y = ny + dy * (dist + h / 2) - h / 2 + (0 if dy else slide * (h + 16))
                 if self._free(page_id, (x, y, w, h)):
                     return (x, y)
         return None

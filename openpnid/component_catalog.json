@@ -1138,10 +1138,17 @@
       "direction": "out"
     },
     "outlet_2": {
-      "name": "Second outlet",
-      "description": "Third port of a three-way valve: the second outlet (diverting) or the second inlet (mixing).",
+      "name": "Third port",
+      "description": "Third port of a three-way valve: the second outlet (diverting) or the second inlet (mixing) — the lines say which.",
       "kind": "nozzle",
-      "direction": "bidir"
+      "direction": "bidir",
+      "synonyms": [
+        "inlet_2",
+        "second_inlet",
+        "mixing_inlet",
+        "outlet_2nd",
+        "second_outlet"
+      ]
     },
     "sensing_bulb": {
       "name": "Sensing bulb",
@@ -1988,6 +1995,10 @@
         "level": "R"
       },
       {
+        "role": "control_signal",
+        "level": "O"
+      },
+      {
         "role": "feedback_run",
         "level": "O"
       },
@@ -2260,8 +2271,12 @@
     ],
     "HS": [
       {
-        "role": "control_signal",
+        "role": "sensor_signal",
         "level": "R"
+      },
+      {
+        "role": "control_signal",
+        "level": "O"
       }
     ],
     "TT": [
@@ -5173,6 +5188,42 @@
         },
         {
           "role": "shaft",
+          "level": "O"
+        }
+      ]
+    },
+    "TV": {
+      "three-way": [
+        {
+          "role": "inlet",
+          "level": "R"
+        },
+        {
+          "role": "outlet",
+          "level": "R"
+        },
+        {
+          "role": "outlet_2",
+          "level": "R"
+        },
+        {
+          "role": "actuator_air",
+          "level": "O"
+        },
+        {
+          "role": "control_signal",
+          "level": "D"
+        },
+        {
+          "role": "feedback_signal",
+          "level": "D"
+        },
+        {
+          "role": "feedback_open",
+          "level": "O"
+        },
+        {
+          "role": "feedback_closed",
           "level": "O"
         }
       ]

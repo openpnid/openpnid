@@ -81,8 +81,8 @@
       "where": "check",
       "tag": "30010TK001",
       "contains": "N9",
-      "found": false,
-      "why": "the count of connected nozzles is for the classes whose nozzles are all needed; a spare inlet of a tank is not reported"
+      "found": true,
+      "why": "0.16.37 (issue #1): a process nozzle (suction, discharge, inlet, outlet) with no line, no mounted object and no cap is reported"
     },
     {
       "id": "S10",

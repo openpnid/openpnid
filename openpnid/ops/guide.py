@@ -47,7 +47,9 @@ an audit line with your name. A write whose Load fails is taken back by itself.
 
 Two ways to call them, the same operations:
 
-**As tools (MCP)** — the user adds this server to the assistant, started in the project folder:
+**As tools (MCP)** — the user adds this server to the assistant: the button *Connect your AI* of the dashboard writes it, as
+`openpnid mcp --follow` (the server works on the project open in the dashboard; every answer has `project`: code, name, folder — tell
+the user which project you work on; a session stays on its project until session_end), or by hand with a fixed folder:
 
 ```json
 {{"mcpServers": {{"openpnid": {{"command": "openpnid", "args": ["--root", "/path/to/project", "mcp"]}}}}}}
@@ -218,7 +220,8 @@ what, and propose `workflow_mark` `reviewed` only when the user confirms it is s
 **Set up a new project**: what the dashboard's guide, Virgil, asks — the goal (`settings_set` project.goal), then
 `settings_set` for the name, client, revision and title block. Then the pieces of the plant, which the user makes on their own
 pages: `units_add` (cells of two digits, units of three: `30` + `010`), `cases_add` (`DES`, `NOM`…), `states_add`
-(`OFF`, `RUN`…), `piping_setup` (pipe classes of the library, the project's own line services), `users_add` with the
+(`OFF`, `RUN`…), `piping_setup` (pipe classes of the library, the project's own line services, and `master_case`: the case
+the line list and the sizing refer to — ask which; until it is named the line list has no process values), `users_add` with the
 `responsible`. Each one only adds or renames; ask the user for the codes and names you do not have.
 
 **A new equipment from a description** ("a jacketed buffer tank with a lobe pump on an inverter"):
@@ -228,13 +231,16 @@ you -> `orphans` to see what is still to connect.
 
 **Connect**: `orphans` lists the free nozzles with the reference to use. `connect` from an outlet to an inlet makes a line.
 Through a valve: `connect` tank:N2 -> valve, then valve -> pump:N1 — one line, the valve in line. An outlet that already
-feeds a line gets a tee by itself. An instrument goes on its nozzle with `mount` (or on a line: `on` = `L0012`).
+feeds a line gets a tee by itself. An instrument goes on its nozzle with `mount` (or on a line: `on` = `L0012`); `connect` mounts it
+too, from either end, and never makes a line of it. Mounted elsewhere already: refused (`mounted`) — `mount_move` moves it, if the
+user wants that.
 
 **The control of an equipment** ("the pump runs in RUN and stops in OFF; alarm HH at 80 °C on the tank; stop the pump on
 high temperature"): `control` (what is written already, and what is still proposed) -> `equipment_states_set` (each plant
 state -> the state of each object) -> `setpoint_set`, `alarm_set`, `threshold_set` per state -> `loop_set` (pv -> outputs) ->
 `interlock_set` with the logic as `groups` (structured, never free text) -> `control_validate`. Every row you write is
 `proposed`: tell the user they confirm them in the dashboard (page Control). An interlock is a safety matter: say so.
+A plant state the project does not need goes with `states_delete` (with its rows; the preview lists them): it waits for a person.
 
 **The data of a line** ("line 12 is DN 50 in A1, 6 bar(g) / 90 °C; 500 kg/h at 60 °C in NOM"): `line_set` (service, pipe
 class, DN, design conditions, insulation; several lines at once with `lines`), `line_values_set` for the values of a case
@@ -248,6 +254,37 @@ class, DN, design conditions, insulation; several lines at once with `lines`), `
 **An object to another equipment** ("move the pump with its motor to the transfer group"): `item_move` (its motor, drive and
 mounted objects go with it; to another unit the tags change and the move waits for a person), `equipment_split` (some objects
 into a new equipment), `drives_set` (machine <- motor <- drive).
+
+**One more of the same** ("a second evaporation train"): `equipment_add` with `typical`: a new instance, with its objects, lines and
+control rows. Leave `n` out: it is the next one. Preview first: it lists the tags. If the answer names a port with a rule still to
+apply, run `port_rules_sync`; the other ports are open outside: ask where they go. Never copy the objects one by one.
+
+**An object more in a typical** ("every stage needs a drain valve"): `item_add` with `typical` and `role` instead of `equipment`, and
+`{{n}}` in the name. Preview first: it lists the tag every instance will get. `drives`, `pv` and `outputs` are roles there. A `LOOP` is
+better born with its `pv` and `outputs`: the letters of its tag come from the pv. Then connect or mount it on the typical (`CODE.role`).
+
+**Steps that depend on each other** ("put a filter on the suction of the pump": the line must leave the pump nozzle before the filter
+is connected to it): send them as ONE `propose_group` with a `title` and the `steps` in order (`[{{"op": "line_reconnect", "params": {{…}}}},
+{{"op": "connect", "params": {{…}}}}]`), at most 30, only operations that change the model. Its preview runs them on a copy of the project;
+the user accepts or rejects the group; one Undo takes it back. Separate proposals would be refused one after the other (each is checked
+on the project as it is now). After the group is accepted, `generate`.
+
+**A problem of OpenPnID itself** (an operation refuses what it should do, a wrong result, a message that does not say what to do —
+not a question about the plant): `issue_report` with `text` (what was done, what came out), `expected`, `area`, `object`. It writes a row
+in ISSUES.md of the project and sends nothing: give the user the `github_url` it returns; they decide whether to send it.
+
+**CFIHOS tables of another system** (an owner or a supplier hands over tags and data as CFIHOS 2.0 CSV files): `cfihos_import` with
+`folder` and `preview` first; tell the user what is new, what is updated, what was left out (classes, units, tags twice). Units the
+project has not: `confirm_hierarchy` — create them only after the user agreed (`create_missing`). Then `generate`.
+
+**Machines already on site** ("the two old pumps and the tank stay, the PLC is new"): if they share an equipment with new objects,
+separate them first with `equipment_split` (the tags stay); then mark the whole equipment with `scope_set` (`targets`: `equipment:<id>`,
+`scope`: `existing`) — one item or a line with its own target; an instance of a typical as `equipment:<id>`; then `generate` (they turn
+grey, with EXISTING). Do not delete an existing machine that an interlock or a loop uses: mark it. Mark before writing lists, datasheets
+and RFQs: existing objects leave them.
+
+**A wrong name or service**: `item_set` (tag, or CODE.role of a typical — then every instance gets it, and the name keeps `{{n}}`). The
+tag never changes. Correct what the user asked, not what you would have written.
 
 **Attributes from a supplier's document**: `describe` the item, `class_info` its class, then `attrs_set` with
 `source: "vendor"`. List for the user what differs from what was asked.
@@ -349,6 +386,17 @@ you it is right as it is — propose `review_decide` with the reason (it waits f
 finding names the datum that is missing: ask for it. When the same correction comes back twice, you may propose a new rule for
 the user's library (`design_rule_set level=library`: it waits for a person) — never a number the user did not give.
 
+**One more branch into a line** (a header that gets one more train, an inlet already in use): `connect` with the line as one end
+(`to` = `L0119`, `before` / `after` an element of it) — one operation and one proposal, never four. Say where the tee goes with
+respect to the instruments of the line: a meter or a pressure transmitter that must see the whole flow stays downstream of it.
+Battery limits or BFD streams nobody uses any more: disconnect the lines and remove the streams first, then `battery_limit_delete`
+with all the codes in one request. After the person has accepted a large group, run `check` and compare with what you proposed;
+with two projects open, say at every request in which project (its code) it has to be accepted. Signals to the PLC: give `type`
+to `connect` when the channel does not say it; look first for loop outputs and interlock targets without `control_signal`
+(`check` names them) and add the component (once in a typical). After removing or moving values of the balance, Load with prune;
+write the lists last (`lists_update`). After every Generate that placed something new, look at the sheets that changed with
+`sheet_image` (and its list of overlaps) before telling the user that it is done.
+
 **Diagnose before you change**: when the user reports something odd ("the new stage has no lines", "the tag stayed behind", "my
 valve has a new tag", "the drawing went back"), find the row in section 7 › *When something goes wrong*, check it with `status`,
 `check`, `describe` or `fixes`, explain the cause in one or two sentences, then propose the remedy. Do not repair by trial and error.
@@ -411,7 +459,7 @@ ERRORS = (
     ("unknown_operation / unknown_parameter / missing_parameter / wrong_type", "the call is wrong: `openpnid ops --json` has the exact names"),
     ("actor_missing / unknown_action", "command line: an operation that removes something needs `--actor` (an AI: `--actor ai:<its name>`); `openpnid parts` has the actions the message lists"),
     ("unknown_tag / unknown_equipment / unknown_unit / unknown_class", "what you named does not exist: look it up (`equipment`, `units`, `classes`)"),
-    ("unknown_line / unknown_stream / unknown_loop / unknown_utility / unknown_item / unknown_sheet", "a line, stream, loop, utility, object or sheet of the project that is not there: `describe`, `sheets` and the message give the names"),
+    ("unknown_line / unknown_stream / unknown_loop / unknown_utility / unknown_item / unknown_sheet / unknown_terminal", "a line, stream, loop, utility, object or sheet of the project that is not there: `describe`, `sheets` and the message give the names"),
     ("unknown_index / unknown_session / unknown_request / unknown_fix / unknown_proposal / unknown_rule / no_decision", "a number or key read before is not there any more (or never was): read again (`deleted`, `session_changes`, `requests`, `fixes`, `parts_from_project`, `review_rules`, `review`)"),
     ("unknown_chapter / unknown_section", "help: the message lists the chapters; a query gives the ids of the sections"),
     ("unknown_attribute / bad_option", "the catalog does not have that key or that option: `class_info` lists them"),
@@ -422,8 +470,9 @@ ERRORS = (
     ("needs_person", "a person ticks a step of the workflow or completes a phase: ask the user, then it is run with their approval"),
     ("typical_instance / instance / instance_line", "the object belongs to a typical: the change is made in the typical, for every instance (the message writes CODE.role)"),
     ("class_differs / same_class", "a class does not change this way: `replace_item` gives an object another class; a part of a catalog keeps its own class"),
+    ("nozzle_lost", "replace_item in a typical: a line or a mount of the typical is on a nozzle whose role the new class has not — connect it to another nozzle first (`line_reconnect`, `mount_move`), then replace"),
     ("already_in_line / already_on_a_line / same_line / not_inline / not_on_a_line / not_same_line / several_lines / not_same_typical / same", "in-line objects: the object is not where the manoeuvre expects it; the message names the one that does it (`inline_add`, `inline_move`, `inline_transfer`, `connect`); `describe` shows where it is now; several lines: give line"),
-    ("mounted / not_mounted / not_a_mount / nozzles_on_lines / taken / open / not_a_nozzle / no_tee", "mounting and line ends: a nozzle carries a line or a mounted object, not both; a line ends on a nozzle; the message says what to disconnect first or which operation to use (`mount`, `connect`, `line_disconnect`)"),
+    ("mounted / not_mounted / not_a_mount / nozzles_on_lines / taken / open / not_a_nozzle / no_tee / unknown_tap / tap_in_use", "mounting and line ends: a nozzle carries a line or a mounted object, not both; a tap is removed (`tap_delete`) only when it carries nothing; a line ends on a nozzle; an instrument is never the end of a line; mounted elsewhere already: `mount_move`; the message says what to disconnect first or which operation to use (`mount`, `connect`, `line_disconnect`)"),
     ("no_tag", "the object was written but the Load gave it no tag: read `check` and tell the user"),
     ("goes_with", "moving an object: a driver or a mounted object goes with its machine or host, and an object that names it by name or role needs its tag first — the message says which"),
     ("bad_source", "port_rule_set: the source is not a signal (or power) component of an object of the plant, or not of the kind of the port: read the message, choose TAG:signal again"),
@@ -431,13 +480,19 @@ ERRORS = (
     ("reason_needed / not_to_confirm / no_finding", "review_decide: accepting needs the reason; only a \"checked?\" (rule of type confirm) is confirmed; the key comes from `review`"),
     ("safety_reason_needed / not_marked", "a person changing a safety parameter or removing a mark gives the reason; you never do it (section 3)"),
     ("duplicate", "it is already there"),
+    ("in_use", "what you want to remove is still named by something else (a stream, a line, a control row): the message lists it — remove or reconnect that first, in one group of proposals if you like"),
     ("unknown_service", "a line service nobody knows: the message lists the codes; `services` gives their titles"),
-    ("unknown_role / no_library", "a role the class does not have (the message lists the roles; `class_info`, `roles`), or no folder of the user's roles library is set"),
+    ("unknown_role / no_library", "a role the class (or the typical) does not have (the message lists the roles; `class_info`, `roles`), or no folder of the user's roles library is set"),
     ("unknown_variant / nothing_to_do", "roles: the class has no such variant (the message lists them), or the call writes nothing (give fields of the role, or a class)"),
     ("choose", "more than one candidate (nozzles, tags): ask the user which, then call again with it — nothing is chosen at random"),
     ("confirm_hierarchy", "sheet_import: the sheet names units or equipment the project has not: ask the user, then call again with create_missing"),
     ("needs_approval (ok: true)", "it removes something or writes a shared library: nothing changed, a request waits for the user (already_waiting: asked before)"),
     ("load_failed / load_skipped", "the Load refused what was written; the files are back as before. The message has the reason"),
+    ("too_many_steps / not_in_a_group / group_step_failed", "propose_group: at most 30 steps, only operations that change the model (not generate, not removals); a step that fails says which (step 3 (connect): …) and nothing of the group is changed — correct that step and send the group again"),
+    ("no_project", "the server follows the dashboard (openpnid mcp --follow) and no project was opened in the dashboard of this computer yet: ask the user to open it, then call again"),
+    ("instance_item", "scope_set: an object (or a line) of an instance of a typical follows its instance — mark the instance, equipment:<id>"),
+    ("bad_reference", "setpoint_set / threshold_set: a value written as a reference does not read — a parameter of the object, SP, TAG.SP or TAG.PARAMETER, a number, joined by + or - (SP - MOIST_DB)"),
+    ("bad_formula / bad_input / wrong_class", "calc_set: the formula does not read or names what is not an input (the message says which), an input or the output has a wrong alias or kind, or the object is not a CALC"),
     ("bad_logic", "interlock_set: the logic is a list of groups (ANDed), each a list of terms (ORed); the message says what does not read (a term twice, a reference that is not a tag, TYPICAL.role, state:CODE or IL-…)"),
     ("unknown_state / unknown_row", "the control model: a plant state it does not have (the message lists them; `states_add` adds one), or no row with that key (`control` lists them)"),
     ("no_load / not_in_file", "the database and the files are not in step (a model with no Load, an object in the database but not in the PFD file): ask the user to Load, then try again"),
@@ -453,5 +508,6 @@ ERRORS = (
     ("not_a_part / not_linked / same_as / conflict / nothing", "parts of the project: a group is not a part, the object is not from a catalog, a copy (same as) follows its master, a part that asks less is accepted one by one with the reason, nothing to accept"),
     ("no_right / not_a_read", "a plugin asked for what its rights do not allow: tell the user"),
     ("refused", "the same refusal the dashboard gives; the message says why"),
+    ("outside_project / not_dexpi / importer_failed", "importing a file: you read only files inside the project folder (ask the user to copy it there); the file is not DEXPI 1.3 or 2.0.1; the importer of the plugin failed or gave no reading — the message says why: tell the user"),
     ("incomplete", "class_propose: the proposal misses what the message lists (name, what it does, kind, the field of the user)"),
 )

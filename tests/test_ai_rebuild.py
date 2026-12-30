@@ -15,7 +15,7 @@ import unittest
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import REPO   # noqa: E402
+from support import REPO, ai_writes_directly   # noqa: E402
 from openpnid import ops   # noqa: E402
 
 AI = "ai:test"
@@ -29,6 +29,7 @@ class AIRebuildsTheTutorial(unittest.TestCase):
         for args, cwd in ((["new", "dry", "--code", "15P-DRY", "--name", "Drying demo", "--client", "Demo client"], cls.tmp), (["init"], cls.tmp / "dry")):
             r = subprocess.run([sys.executable, "-m", "openpnid", *args], cwd=cwd, env=cls.env, capture_output=True, text=True, encoding="utf-8")
             assert r.returncode == 0, r.stdout + r.stderr
+        ai_writes_directly(cls.tmp / "dry")
         cls.root = cls.tmp / "dry"
         cls.build()
 

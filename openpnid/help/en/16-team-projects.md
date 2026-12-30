@@ -91,6 +91,7 @@ The lock is on the whole file, not on the record you edit. It does not stop two 
 - Started inside a project folder (or with `--root`, or `OPENPNID_PROJECT` set), it opens that project at `http://127.0.0.1:8015/p/<code>/`, with `<code>` the project code (`15P-DRY`).
 - Started anywhere else, it opens the **Projects** page.
 - Every page of a project lives under `/p/<code>/…`. Two projects can be open in two browser tabs at the same time; each page works on its own project and its own database.
+- Each project has its own **colour** (the bar, the page, the icon of the tab) when two would look the same, and every page says on a line of its own when proposals of an AI wait in **another** open project — approve them in the page Requests of that project, whose code is at the top ([The header](help:dashboard#the-header)).
 
 ### The Projects page
 

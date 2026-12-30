@@ -22,12 +22,13 @@ import unicodedata
 from pathlib import Path
 
 from .i18n import _
+from . import ctrl_refs
 
 PKG_DIR = Path(__file__).resolve().parent
 SCHEMA_FILE = PKG_DIR / "schema.sql"
 VIEWS_FILE = PKG_DIR / "views.sql"
 MIGRATIONS_DIR = PKG_DIR / "migrations"
-SCHEMA_VERSION = "0.16.1"            # the version schema.sql writes into meta: a database with another one is upgraded by init
+SCHEMA_VERSION = "0.16.55"            # the version schema.sql writes into meta: a database with another one is upgraded by init
 CATALOG_FILE = PKG_DIR / "equipment_catalog.json"
 COMPONENT_CATALOG_FILE = PKG_DIR / "component_catalog.json"
 BEHAVIOURS_FILE = PKG_DIR / "behaviours.json"
@@ -143,6 +144,22 @@ MIGRATIONS = {"0.2-bfd": "to_0.4.sql", "0.3-pfd": "to_0.4.sql", "0.4-pfd": "to_0
 SKIPPED = object()                    # 0.11.6: result of ProjectDB._guard when the record had an error (rolled back, reported)
 LOOP_OUTPUT_CLASSES = ("VSD",)        # 0.11.6: actuators whose behaviour has no can_be_output but drive a loop (speed control)
 IDENTITIES_NOTE = "0.12.5: every tag ('tag', 'tags') and every retired object ('retired') is recorded in this file by the Load"
+SCOPES = ("new", "existing")                                    # 0.16.55 (issue #31)
+
+
+def scope_of(value, what: str = "", warnings: list | None = None) -> str | None:
+    """0.16.55 (issue #31): the field scope of a model record — 'new', 'existing' or None (not written). Another word: None, said in
+    warnings."""
+    v = str(value or "").strip().lower()
+    if not v:
+        return None
+    if v in SCOPES:
+        return v
+    if warnings is not None:
+        warnings.append(_("{what}: scope '{value}' is not new or existing — taken as not written").format(what=what, value=value))
+    return None
+
+
 COPY_FROM_MASTER = ("attrs", "components", "behaviour", "model")   # 0.11.5: what a same_as copy takes from its master
 DRIVEN_CLASSES = ("PU", "CP", "FN", "AG", "MX", "CNV", "CF", "DF", "DY", "SCL")    # machines that normally have a motor (warning when none)
 ATTR_STATUS = ("proposed", "wip", "confirmed")
@@ -564,7 +581,13 @@ class ProjectDB:
                    ("alarm", "status", "TEXT"),
                    ("threshold", "status", "TEXT"),
                    ("equipment_state", "status", "TEXT"),
-                   ("interlock", "status", "TEXT"))                                               # 0.15.142
+                   ("interlock", "status", "TEXT"),                                               # 0.15.142
+                   ("setpoint", "starting_output_ref", "TEXT"),                                   # 0.16.52 (issue #19)
+                   ("threshold", "value_ref", "TEXT"),
+                   ("threshold", "delay_ref", "TEXT"),
+                   ("equipment", "scope", "TEXT"),                                                # 0.16.55 (issue #31)
+                   ("sub_equipment", "scope", "TEXT"),
+                   ("line", "scope", "TEXT"))
 
     def _relax_stream_ends(self) -> None:
         """0.15.3: the table stream of an older database requires exactly one end object per side; an open end (the equipment it
@@ -1314,6 +1337,7 @@ class ProjectDB:
                 otype, oid = "unit", self._id("unit", ref)
             c.execute("INSERT OR REPLACE INTO diagram_node (diagram_id, object_type, object_id, x, y, w, h) "
                       "VALUES (?, ?, ?, ?, ?, ?, ?)", (did, otype, oid, x, y, w, h))
+        before = {r[0] for r in c.execute("SELECT code FROM diagram")}
         for d in model.get("diagrams", []):
             c.execute("INSERT INTO diagram (code, type, title) VALUES (?, ?, ?) "
                       "ON CONFLICT(code) DO UPDATE SET type = excluded.type, title = excluded.title",
@@ -1325,6 +1349,10 @@ class ProjectDB:
             for ref, box in d.get("nodes", {}).items():
                 self._guard(_("diagram {code} node {ref}").format(code=d["code"], ref=ref), node_rec, did, bfd_diagram, ref, box)
         n["diagrams"] = len(model.get("diagrams", []))
+        if isinstance(model.get("diagrams"), list):   # 0.16.62 (#51): a code no longer in the model
+            listed = [d for d in model["diagrams"] if isinstance(d, dict) and d.get("code")]
+            for kind in sorted({str(d.get("type", "")).upper() for d in listed} & {"BFD", "PFD"}):
+                self._withdraw_diagrams([d for d in listed if str(d.get("type", "")).upper() == kind], kind, before, n)
         if prune:
             n["pruned"] = self._prune(model, level)
         if level == "PFD":                        # 0.12.5: the file records every decision of the database (tags, retired)
@@ -1333,6 +1361,39 @@ class ProjectDB:
         return n
 
     load_bfd_model = load_model   # backward compatibility
+
+    def _withdraw_diagrams(self, diagrams: list, level: str, before: set, n: dict) -> None:
+        """0.16.62 (#51): the diagrams of a type that the loaded model lists, but not with that code any more, leave the
+        database (with their initial layout), so that `openpnid bfd` / `pfd` do not draw them again. A model that lists
+        no diagram of a type removes nothing of that type. Their drawing file stays
+        in the folder and is named in the report. When only the code changed (one diagram out, one new in), the
+        old drawing is copied to the new name, so that its layout is kept."""
+        c = self.con
+        keep = {str(d.get("code")) for d in diagrams}
+        gone = [r for r in c.execute("SELECT id, code FROM diagram WHERE type = ? ORDER BY code", (level,)) if r[1] not in keep]
+        if not gone:
+            return
+        for did, _code in gone:
+            c.execute("DELETE FROM diagram_node WHERE diagram_id = ?", (did,))
+            c.execute("DELETE FROM diagram WHERE id = ?", (did,))
+        codes = [r[1] for r in gone]
+        n["diagrams_removed"] = codes
+        folder = self.root / str((self.config.get("paths") or {}).get(level.lower(), ""))
+        files = [(folder / f"{code}.drawio") for code in codes]
+        left = [f.relative_to(self.root).as_posix() for f in files if f.is_file()]
+        new_codes = sorted(keep - before)
+        if len(gone) == 1 and len(new_codes) == 1 and files[0].is_file():
+            target = folder / f"{new_codes[0]}.drawio"
+            if not target.exists():
+                import shutil
+                shutil.copy2(files[0], target)
+                n["warnings"].append(_("{level} diagram {old} renamed {new} in the model: its drawing was copied to {file} (layout kept)")
+                                     .format(level=level, old=codes[0], new=new_codes[0], file=target.relative_to(self.root).as_posix()))
+        text = _("{level} diagram(s) no longer in the model removed from the database: {codes} — they are not drawn again")
+        msg = text.format(level=level, codes=", ".join(codes))
+        if left:
+            msg += " " + _("(their drawing stays in the folder, delete it by hand if it is not needed: {files})").format(files=", ".join(left))
+        n["warnings"].append(msg)
 
     def _load_pfd(self, model: dict, warnings: list | None = None) -> dict:
         """Load 'utilities', 'models', 'typicals' and 'equipment' sections.
@@ -1598,6 +1659,7 @@ class ProjectDB:
             subs = []
             for se in typicals[typical].get("sub", []):
                 x = json.loads(json.dumps(se))
+                x.pop("scope", None)          # 0.16.55 (issue #31): an object of an instance takes the scope of its instance
                 x["name"] = x["name"].replace("{n}", str(inst_n))
                 subs.append(x)
             ctx["instance"] = 1
@@ -1607,6 +1669,8 @@ class ProjectDB:
             if e.get("consumption"):
                 warnings.append(_("equipment '{name}': 'consumption' ignored — utility consumptions belong to the balance model (balance_model.json)")
                                 .format(name=e["name"]))
+        escope = scope_of(e.get("scope"), e["name"], warnings)       # 0.16.55 (issue #31): 'existing' or nothing (new)
+        escope = escope if escope == "existing" else None
         if e.get("id") is not None:          # known equipment: update in place (rename/move allowed)
             eid = int(e["id"])
             if self.scalar("SELECT id FROM equipment WHERE id = ?", (eid,)) is None:
@@ -1622,6 +1686,7 @@ class ProjectDB:
             eid = self.scalar("SELECT last_insert_rowid()")
             e["id"] = eid
             ctx["new_eq"].append(f"{eid} {e['name']}")
+        c.execute("UPDATE equipment SET scope = ? WHERE id = ?", (escope, eid))
 
         mine, done = set(), []                # done: (model record, sid) of the items loaded
         for i, se in enumerate(subs):
@@ -2643,6 +2708,7 @@ class ProjectDB:
             is_new = False
         c.execute("UPDATE sub_equipment SET drawn = ? WHERE id = ?", (0 if se.get("drawn") in (0, False, "0", "false", "no") else 1, sid))   # 0.15.49 (point 37)
         c.execute("UPDATE sub_equipment SET part_id = ? WHERE id = ?", (self._part_id(se.get("part")), sid))              # 0.15.67 (point 60)
+        c.execute("UPDATE sub_equipment SET scope = ? WHERE id = ?", (scope_of(se.get("scope")), sid))                    # 0.16.55 (issue #31)
         if keep_data:            # 0.11.5: a same_as copy — attributes and components come from the master afterwards
             return sid, is_new
         comps = se.get("components", [])
@@ -2814,10 +2880,14 @@ class ProjectDB:
             for sid, ft in self._ctrl_targets_copies(sp["tag"]):
                 cf = self._instance_member(sid, sp["cascade_from"], None) if sp.get("cascade_from") else None
                 st = self._state_id(sp["state"], False)
-                c.execute("INSERT OR REPLACE INTO setpoint (sub_equipment_id, state_id, value, uom, mode, forced, starting_output, cascade_from, note, from_typical, status) "
-                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                so = sp.get("starting_output")
+                so_ref = str(so).strip() if ctrl_refs.is_ref(so) else None      # 0.16.52 (issue #19): a reference, worked out after the rows
+                if so_ref:
+                    ctrl_refs.parse(so_ref)
+                c.execute("INSERT OR REPLACE INTO setpoint (sub_equipment_id, state_id, value, uom, mode, forced, starting_output, cascade_from, note, from_typical, status, "
+                          "starting_output_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                           (sid, st, float(sp["value"]), sp.get("uom"), mode,
-                           int(bool(sp.get("forced", 0))), sp.get("starting_output"), cf, sp.get("note"), ft, _row_status(sp)))
+                           int(bool(sp.get("forced", 0))), None if so_ref else so, cf, sp.get("note"), ft, _row_status(sp), so_ref))
                 keys.add((sid, st))
             return keys
 
@@ -2851,11 +2921,16 @@ class ProjectDB:
             keys = set()
             for sid, ft in self._ctrl_targets_copies(th["tag"]):
                 st = self._state_id(th["state"], True)
-                c.execute("INSERT OR REPLACE INTO threshold (sub_equipment_id, state_id, code, kind, condition, value, uom, delay_s, action, next_state_id, note, from_typical, status) "
-                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                          (sid, st, th["code"], kind, cond, float(th["value"]),
-                           th.get("uom"), th.get("delay_s"), th.get("action"),
-                           self._state_id(th["next_state"], False) if th.get("next_state") else None, th.get("note"), ft, _row_status(th)))
+                v_ref = str(th["value"]).strip() if ctrl_refs.is_ref(th.get("value")) else None       # 0.16.52 (issue #19)
+                d_ref = str(th["delay_s"]).strip() if ctrl_refs.is_ref(th.get("delay_s")) else None
+                for ref in (v_ref, d_ref):
+                    if ref:
+                        ctrl_refs.parse(ref)
+                c.execute("INSERT OR REPLACE INTO threshold (sub_equipment_id, state_id, code, kind, condition, value, uom, delay_s, action, next_state_id, note, from_typical, status, "
+                          "value_ref, delay_ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                          (sid, st, th["code"], kind, cond, 0.0 if v_ref else float(th["value"]),
+                           th.get("uom"), None if d_ref else th.get("delay_s"), th.get("action"),
+                           self._state_id(th["next_state"], False) if th.get("next_state") else None, th.get("note"), ft, _row_status(th), v_ref, d_ref))
                 keys.add((sid, st, th["code"]))
             return keys
 
@@ -2869,6 +2944,7 @@ class ProjectDB:
                     continue
                 done[table] |= r
                 n[sec] += 1
+        n["warnings"] = n.get("warnings", []) + ctrl_refs.resolve_all(self)     # 0.16.52 (issue #19): the references
         if model.get("loops"):
             n["warnings"] = n.get("warnings", []) + [_("'loops' in the control model are no longer loaded (0.10.5): pv and outputs are fields of the LOOP "
                                                        "object in the PFD model — run the 0.10.5 patch")]
@@ -3363,17 +3439,25 @@ class ProjectDB:
             else:
                 done_u |= r[1]
                 n["consumptions"] += len(r[1])
+        stale_v = sorted(k for k in before_v - done_v if k[0] not in keep_sids)       # 0.16.62 (#38): in the database, not in the file
+        stale_c = sorted(k for k in before_c - done_c if k[0] not in keep_sids)
+        stale_u = sorted(k for k in before_u - done_u if k[1] is not None and k[0] not in keep_eids)
+        stale = self._bal_stale_text(stale_v, stale_c, stale_u)
+        if not prune and stale:
+            warnings.append(_("{n} value(s) of the balance are in the database and not in the file ({sample}) — Load with prune to remove them "
+                              "(the Dashboard Load does)").format(n=len(stale_v) + len(stale_c) + len(stale_u), sample="; ".join(stale[:4]) + (" …" if len(stale) > 4 else "")))
+            c.execute("INSERT OR REPLACE INTO meta (key, value) VALUES ('bal_stale', ?)",
+                      (json.dumps({"n": len(stale_v) + len(stale_c) + len(stale_u), "sample": stale[:6]}),))
+        else:
+            c.execute("DELETE FROM meta WHERE key = 'bal_stale'")
         if prune:                                                  # per key (0.11.8): the values of a skipped stream / equipment are kept
-            for sid, cid, prop in before_v - done_v:
-                if sid not in keep_sids:
-                    c.execute("DELETE FROM stream_value WHERE stream_id = ? AND case_id = ? AND property = ?", (sid, cid, prop))
-            for sid, cid, subid in before_c - done_c:
-                if sid not in keep_sids:
-                    c.execute("DELETE FROM stream_composition WHERE stream_id = ? AND case_id = ? AND substance_id = ?", (sid, cid, subid))
-            for eid, cid, uid in before_u - done_u:
-                if eid not in keep_eids:
-                    c.execute("DELETE FROM utility_consumption WHERE equipment_id = ? AND case_id = ? AND utility_id = ?", (eid, cid, uid))
-            removed = []
+            for sid, cid, prop in stale_v:
+                c.execute("DELETE FROM stream_value WHERE stream_id = ? AND case_id = ? AND property = ?", (sid, cid, prop))
+            for sid, cid, subid in stale_c:
+                c.execute("DELETE FROM stream_composition WHERE stream_id = ? AND case_id = ? AND substance_id = ?", (sid, cid, subid))
+            for eid, cid, uid in stale_u:
+                c.execute("DELETE FROM utility_consumption WHERE equipment_id = ? AND case_id = ? AND utility_id = ?", (eid, cid, uid))
+            removed = list(stale)                                  # 0.16.62 (#38): the report says which values went
             keep = {oc.get("code") for oc in model.get("cases", [])}
             c.execute("UPDATE diagram SET case_id = NULL")     # unused since 0.9
             for oc in self.rows("SELECT id, code FROM operating_case"):
@@ -3396,6 +3480,54 @@ class ProjectDB:
         if warnings:
             n["warnings"] = warnings
         return n
+
+    def _uncommanded(self) -> list[str]:
+        """0.16.62 (#46): the outputs of the loops and the targets of the interlocks that nothing commands: neither they nor a motor or drive
+        that moves them (drives, also in a chain VSD → MO → machine) has a control_signal component — when one of them could have it."""
+        rows = self.rows("SELECT DISTINCT se.id, t.tag15p, se.class_code FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id "
+                         "WHERE se.status = 'active' AND (se.id IN (SELECT sub_equipment_id FROM loop_output) OR se.id IN (SELECT target_id FROM interlock)) "
+                         "ORDER BY t.tag15p")
+        if not rows:
+            return []
+        drivers: dict[int, list[tuple[int, str]]] = {}
+        for d in self.con.execute("SELECT id, class_code, drives_id FROM sub_equipment WHERE drives_id IS NOT NULL AND status = 'active'"):
+            drivers.setdefault(d[2], []).append((d[0], d[1]))
+        with_signal = {r[0] for r in self.con.execute("SELECT DISTINCT sub_equipment_id FROM component WHERE role = 'control_signal'")}
+        offers: dict[str, bool] = {}
+
+        def offered(cls):
+            if cls not in offers:
+                offers[cls] = any(rule["role"] == "control_signal" for rule in self.component_rules(cls or ""))
+            return offers[cls]
+        out = []
+        for r in rows:
+            chain, todo, seen = [(r["id"], r["class_code"])], [r["id"]], {r["id"]}
+            while todo:
+                for d in drivers.get(todo.pop(), []):
+                    if d[0] not in seen:
+                        seen.add(d[0]); chain.append(d); todo.append(d[0])
+            if any(i in with_signal for i, _c in chain):
+                continue
+            if any(offered(c) for _i, c in chain):
+                out.append(r["tag15p"])
+        return out
+
+    def _bal_stale_text(self, values, comps, cons) -> list[str]:
+        """0.16.62 (#38): values of the balance named for a person, one entry per stream or equipment: 'stream 0012: N/flow, N/temperature',
+        'equipment 19 (Dryer): N/EL, N/CW'."""
+        case = {r[0]: r[1] for r in self.con.execute("SELECT id, code FROM operating_case")}
+        out: dict[str, list[str]] = {}
+        names = {r[0]: r[1] for r in self.con.execute("SELECT id, number FROM stream")}
+        for sid, cid, prop in values:
+            out.setdefault(_("stream {number}").format(number=names.get(sid, sid)), []).append(f"{case.get(cid, cid)}/{prop}")
+        subs = {r[0]: r[1] for r in self.con.execute("SELECT id, code FROM substance")}
+        for sid, cid, subid in comps:
+            out.setdefault(_("stream {number}").format(number=names.get(sid, sid)), []).append(f"{case.get(cid, cid)}/{subs.get(subid, subid)}")
+        eq = {r[0]: r[1] for r in self.con.execute("SELECT id, name FROM equipment")}
+        util = {r[0]: r[1] for r in self.con.execute("SELECT id, code FROM utility")}
+        for eid, cid, uid in cons:
+            out.setdefault(_("equipment {id} ({name}) consumption").format(id=eid, name=eq.get(eid, "?")), []).append(f"{case.get(cid, cid)}/{util.get(uid, uid)}")
+        return [f"{k}: {', '.join(v)}" for k, v in out.items()]
 
     def _prune(self, model: dict, level: str) -> list[str]:
         """Remove what is absent from the model — only within the model's level.
@@ -3570,7 +3702,26 @@ class ProjectDB:
         for co in self.rows("SELECT co.*, (SELECT GROUP_CONCAT(key || '=' || value || COALESCE(' ' || uom, ''), ', ') FROM attr a "
                             "WHERE a.owner_kind = 'component' AND a.owner_id = co.id) AS attrs FROM component co ORDER BY co.id"):
             comps.setdefault(co["sub_equipment_id"], []).append(dict(co))
-        return [(dict(i) | {"attrs": attrs.get(i["id"], {}), "components": comps.get(i["id"], [])}) for i in items]
+        old = self.existing()["items"]                    # 0.16.55 (issue #31)
+        return [(dict(i) | {"attrs": attrs.get(i["id"], {}), "components": comps.get(i["id"], []), "scope": "existing" if i["tag15p"] in old else "new"})
+                for i in items]
+
+    def existing(self) -> dict:
+        """0.16.55 (issue #31): what is marked existing — {'items': {tag}, 'lines': {number}, 'equipment': {id}} (empty on a database
+        of before 0.16.55, not upgraded yet)."""
+        out = {"items": set(), "lines": set(), "equipment": set()}
+        try:
+            rows = self.rows("SELECT kind, ref, equipment_id FROM v_scope WHERE scope = 'existing'")
+        except sqlite3.OperationalError:
+            return out
+        for r in rows:
+            if r["kind"] == "item":
+                out["items"].add(r["ref"])
+            elif r["kind"] == "line":
+                out["lines"].add(int(r["ref"]))
+            else:
+                out["equipment"].add(r["equipment_id"])
+        return out
 
     def equipment_label(self, eid: int) -> str:
         r = self.rows("SELECT e.id, e.name, c.code || u.code AS cu FROM equipment e JOIN unit u ON u.id = e.unit_id "
@@ -3624,12 +3775,21 @@ class ProjectDB:
             issues.append(Issue("warn: " + _("{kind} terminal {code} has no connection yet — Connections page, or 'connections' in the control model ({code}:channel)")
                           .format(kind=t["kind"], code=t["code"]), ("pid_connect",)))
         unc = self.rows("SELECT tag15p, component, kind, role, class_code FROM v_component_unconnected")
+        fed = {r[0] for r in self.con.execute(       # 0.16.62 (#46): a motor fed by the VSD that drives it — its power is the VSD's
+            "SELECT t.tag15p FROM sub_equipment d JOIN sub_equipment m ON m.id = d.drives_id JOIN v_tag t ON t.sub_equipment_id = m.id "
+            "WHERE d.class_code = 'VSD' AND d.status = 'active'")}
         req = {(r["tag15p"], r["component"], r["kind"]) for r in unc
-               if any(rule["role"] == r["role"] and rule["level"] == "R" for rule in self.component_rules(r["class_code"] or ""))}
+               if any(rule["role"] == r["role"] and rule["level"] == "R" for rule in self.component_rules(r["class_code"] or ""))
+               and not (r["role"] == "power" and r["tag15p"] in fed)}
         if req:
             sample = ", ".join(f"{t}:{c}" for t, c, _k in sorted(req)[:5]) + (", …" if len(req) > 5 else "")
             issues.append(Issue("warn: " + _("{n} required signal / power component(s) not connected: {sample} — Connections page").format(n=len(req), sample=sample),
                                 ("pid_connect",)))
+        uncommanded = self._uncommanded()
+        if uncommanded:
+            issues.append(Issue("warn: " + _("{n} object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): {sample} "
+                                             "— add the component control_signal (on the object, or on the motor / drive that moves it), then connect it")
+                                .format(n=len(uncommanded), sample=", ".join(uncommanded[:6]) + (", …" if len(uncommanded) > 6 else "")), ("pid_connect",)))
         for s in self.rows("SELECT number FROM stream WHERE level = 'BFD' AND "
                            "(from_equipment_id IS NOT NULL OR to_equipment_id IS NOT NULL)"):
             issues.append(_("BFD stream {number}: endpoint on an equipment (BFD uses units)").format(number=s["number"]))
@@ -3646,7 +3806,19 @@ class ProjectDB:
         issues += tag_areas(self._check_typical_sources(), "control")       # 0.15.64 (point 59.4)
         issues += tag_areas(self._check_loop_ports(), "control")            # 0.15.77 (point 65)
         issues += tag_areas(self._check_parts(), "pfd")                       # 0.15.68 (point 60)
+        issues += tag_areas(self._check_scope(), "pfd")                       # 0.16.55 (issue #31)
         return issues
+
+    def _check_scope(self) -> list:
+        """0.16.55 (issue #31): one line, for information, when something is marked existing: how many equipment, items and lines."""
+        try:
+            n = {r["kind"]: r["n"] for r in self.rows("SELECT kind, COUNT(*) AS n FROM v_scope WHERE scope = 'existing' GROUP BY kind")}
+        except sqlite3.OperationalError:                # a database of before 0.16.55, not upgraded yet
+            return []
+        if not n:
+            return []
+        return ["warn: " + _("for information: existing (already on site, out of the purchasing lists): {e} equipment, {i} items, {l} lines")
+                .format(e=n.get("equipment", 0), i=n.get("item", 0), l=n.get("line", 0))]
 
     def part_findings(self) -> list[dict]:
         """0.15.68 (point 60): the parts of the catalogs this project uses against their catalogs, and the objects against their part.
@@ -3934,7 +4106,8 @@ class ProjectDB:
                 issues.append("warn: " + _("{tag}: attribute '{key}' not in the catalog for {class_code}")
                                          .format(tag=a["tag15p"], key=a["key"], class_code=a["class_code"]))
         for r in self.rows("SELECT t.tag15p, COUNT(*) AS n, GROUP_CONCAT(a.key, ', ') AS keys FROM attr a "
-                           "JOIN v_tag t ON t.sub_equipment_id = a.owner_id WHERE a.owner_kind = 'sub_equipment' AND a.status = 'proposed' "
+                           "JOIN sub_equipment se ON se.id = a.owner_id JOIN v_tag t ON t.sub_equipment_id = se.id "
+                           "WHERE a.owner_kind = 'sub_equipment' AND a.status = 'proposed' AND se.status = 'active' "      # 0.16.17 (I-045): not a retired one
                            "GROUP BY a.owner_id ORDER BY t.tag15p"):
             issues.append(Issue("warn: " + _("{tag}: {n} proposed attribute(s) not validated: {keys}").format(tag=r["tag15p"], n=r["n"], keys=r["keys"]),
                                 ("lists",)))
@@ -4093,6 +4266,13 @@ class ProjectDB:
 
     def _check_bal(self) -> list[str]:
         issues = []
+        try:                                       # 0.16.62 (#38): values left in the database by a Load without prune
+            stale = json.loads(self.scalar("SELECT value FROM meta WHERE key = 'bal_stale'") or "null")
+        except ValueError:
+            stale = None
+        if stale and stale.get("n"):
+            issues.append("warn: " + _("{n} value(s) of the balance are in the database and not in the file ({sample}) — Load the balance model with prune "
+                                       "(the Dashboard Load does): the lists count them").format(n=stale["n"], sample="; ".join(stale.get("sample") or [])))
         for r in self.rows("SELECT s.number FROM stream_value v JOIN stream s ON s.id = v.stream_id WHERE s.level = 'BFD'"):
             issues.append(_("BFD stream {number}: has values — balances are recorded on PFD streams only").format(number=r["number"]))
         for r in self.rows("SELECT DISTINCT v.property FROM stream_value v WHERE v.property NOT IN (SELECT code FROM stream_property)"):
@@ -4124,13 +4304,21 @@ class ProjectDB:
         if dead:
             issues.append(_("control model: {n} deleted object(s) still referenced ({sample}) — remove or retarget the rows (setpoints, alarms, thresholds, interlocks)")
                           .format(n=len(dead), sample=", ".join(sorted(dead)[:5])))
-        proposed = []                                    # 0.15.139 (D1): rows an AI wrote, that no person has confirmed yet
+        try:                                            # 0.16.52 (issue #19): a value written as a reference that names nothing
+            for prob in ctrl_refs.resolve_all(self, write=False):
+                issues.append(_("control model: {problem} — write the parameter or the setpoint it names, or a number").format(problem=prob))
+        except sqlite3.OperationalError:                # a database of before 0.16.52, not upgraded yet
+            pass
+        proposed = []                                    # 0.15.139 (D1): rows an AI wrote, that no person has confirmed yet; 0.16.17 (I-045): of active objects only
         for table, label in (("setpoint", "setpoint"), ("alarm", "alarm"), ("threshold", "threshold")):
-            for r in self.rows(f"SELECT DISTINCT t.tag15p FROM {table} x JOIN v_tag t ON t.sub_equipment_id = x.sub_equipment_id WHERE x.status = 'proposed' ORDER BY t.tag15p"):
+            for r in self.rows(f"SELECT DISTINCT t.tag15p FROM {table} x JOIN sub_equipment se ON se.id = x.sub_equipment_id "
+                               "JOIN v_tag t ON t.sub_equipment_id = se.id WHERE x.status = 'proposed' AND se.status = 'active' ORDER BY t.tag15p"):
                 proposed.append(f"{r['tag15p']} {label}")
-        for r in self.rows("SELECT DISTINCT e.name FROM equipment_state x JOIN equipment e ON e.id = x.equipment_id WHERE x.status = 'proposed' ORDER BY e.name"):
+        for r in self.rows("SELECT DISTINCT e.name FROM equipment_state x JOIN equipment e ON e.id = x.equipment_id "
+                           "WHERE x.status = 'proposed' AND e.status = 'active' ORDER BY e.name"):
             proposed.append(_("{equipment} states").format(equipment=r["name"]))
-        for r in self.rows("SELECT code FROM interlock WHERE status = 'proposed' ORDER BY code"):          # 0.15.142
+        for r in self.rows("SELECT i.code FROM interlock i JOIN sub_equipment se ON se.id = i.target_id "
+                           "WHERE i.status = 'proposed' AND se.status = 'active' ORDER BY i.code"):          # 0.15.142
             proposed.append(r["code"])
         if proposed:
             issues.append("warn: " + _("{n} control row(s) proposed by an AI, not confirmed yet: {sample} — read them and confirm them (status confirmed) in the control model")

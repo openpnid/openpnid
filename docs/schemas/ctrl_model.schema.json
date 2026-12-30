@@ -303,9 +303,10 @@
           "starting_output": {
             "type": [
               "number",
+              "string",
               "null"
             ],
-            "description": "initial controller output, %"
+            "description": "initial controller output, %; or a reference: a parameter of the object, SP, TAG.SP, with + or - (0.16.52)"
           },
           "cascade_from": {
             "type": [
@@ -520,8 +521,10 @@
           "value": {
             "type": [
               "number",
+              "string",
               "null"
-            ]
+            ],
+            "description": "a number, or a reference: a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"
           },
           "uom": {
             "type": [
@@ -532,6 +535,7 @@
           "delay_s": {
             "type": [
               "number",
+              "string",
               "null"
             ]
           },

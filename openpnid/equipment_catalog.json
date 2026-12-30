@@ -546,6 +546,7 @@
       "PS": "switch",
       "PDS": "switch",
       "LS": "switch",
+      "HS": "switch",
       "FS": "switch",
       "ZS": "switch",
       "TEE": "fitting",

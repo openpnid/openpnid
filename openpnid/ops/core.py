@@ -116,6 +116,7 @@ class Workspace:
         self.saved: list[str] = []
         self.loads: list[dict] = []
         self.warnings: list[str] = []
+        self.deferred_tags = False    # 0.16.33 (issue #7): the preview of a proposal does not promise tags (others may wait before it)
         self._before: dict[str, bytes | None] = {}
         self.db = None
         self.models = None
@@ -233,18 +234,18 @@ class Workspace:
 
 
 # ------------------------------------------------------------------------------------------------- one writer at a time
-def _lock_path(root: Path) -> Path:
+def _lock_path(root: Path, what: str = "ops") -> Path:
     cfg = json.loads((Path(root) / "project.json").read_text(encoding="utf-8"))
     dbf = prj.db_file(Path(root), cfg)
-    return dbf.with_name(dbf.name + ".ops.lock")
+    return dbf.with_name(dbf.name + f".{what}.lock")
 
 
 class Lock:
     """One operation that writes at a time on a project (the dashboard has its own guard: a form is refused when its file
     changed since the page was opened)."""
 
-    def __init__(self, root):
-        self.path = _lock_path(Path(root))
+    def __init__(self, root, what: str = "ops"):
+        self.path = _lock_path(Path(root), what)      # 0.16.62 (#49): 'accept' — one acceptance of a proposal at a time
 
     def __enter__(self):
         end = time.time() + LOCK_WAIT
@@ -301,12 +302,13 @@ def default_actor() -> str:
 
 
 def run(root, name: str, params: dict | None = None, actor: str | None = None, preview: bool = False, approved_by: str | None = None,
-        in_app: bool = False, journal: bool = True) -> dict:
+        in_app: bool = False, journal: bool = True, deferred_tags: bool = False) -> dict:
     """Runs one operation (_run); 0.15.92 (point 70): what an AI ran is written in the journal of the assistant strip (ops/assistant).
     in_app (0.15.93): the user accepted it in the app of OpenPnID inside the chat of the AI — it is not made a proposal again, and keeps
     every limit of an AI (it is not a person's approval). journal = False (0.15.99): the check made before a proposal is carried out
-    or shown again — not a line of the journal (the caller writes the one line when it fails)."""
-    res = _run(root, name, params, actor, preview, approved_by, in_app)
+    or shown again — not a line of the journal (the caller writes the one line when it fails). deferred_tags (0.16.33): a preview of a
+    waiting proposal — the tags it would give are said "given on acceptance", as when the proposal was made."""
+    res = _run(root, name, params, actor, preview, approved_by, in_app, deferred_tags)
     who = actor or ""
     if journal and who.lower().startswith("ai:"):
         from . import assistant
@@ -315,7 +317,7 @@ def run(root, name: str, params: dict | None = None, actor: str | None = None, p
 
 
 def _run(root, name: str, params: dict | None = None, actor: str | None = None, preview: bool = False, approved_by: str | None = None,
-         in_app: bool = False) -> dict:
+         in_app: bool = False, deferred_tags: bool = False) -> dict:
     """Runs one operation and returns its result as data — never raises for something the caller got wrong.
     {ok, op, kind, preview, actor, changes: [sentences], data: {…}, saved: [models], loads: [{model, code, output}], warnings: […]}
     or {ok: false, error: {code, message}}; a destructive operation asked by an AI: {ok: true, needs_approval: true, request: n}."""
@@ -339,6 +341,7 @@ def _run(root, name: str, params: dict | None = None, actor: str | None = None, 
             if other:
                 raise OpError("open_elsewhere", _("this project is open on the computer {host}: close the dashboard there first").format(host=other.get("host", "?")))
         ws = Workspace(root, act)
+        ws.deferred_tags = bool(deferred_tags and preview)
         if o.kind == "read":
             res = o.fn(ws, params, True) or {}
             return {"ok": True, **base, "preview": False, "data": res.get("data", res), "warnings": ws.warnings + list(res.get("warnings", []))}
@@ -353,7 +356,9 @@ def _run(root, name: str, params: dict | None = None, actor: str | None = None, 
                         "(the page Requests of the dashboard, or: openpnid approve {n}). Tell the user what it does and why.").format(n=req["id"])
             return {"ok": True, **base, "needs_approval": True, "request": req["id"], "changes": req["summary"], "message": msg,
                     **({"already_waiting": True} if req.get("already") else {})}
-        if o.kind == "write" and act.restricted and not act.in_app and not preview and name not in assistant_mod.NOT_PROPOSED and assistant_mod.proposals_on(root):
+        if o.kind == "write" and act.restricted and not act.in_app and not preview and name not in assistant_mod.NOT_PROPOSED and (
+                assistant_mod.proposals_on(root) or name == "propose_group"):      # 0.16.58 (issue #6): a group of an AI is always a proposal
+            ws.deferred_tags = True                    # 0.16.33 (issue #7): other proposals may be accepted first — no tag promised
             res = o.fn(ws, params, True) or {}         # 0.15.92 (point 70): "the AI proposes, I accept" — the preview becomes a proposal
             req = rq.add(Path(root), name, params, act.name, list(res.get("changes", [])), kind="proposal", stamp=assistant_mod.files_stamp(root))
             msg = _("Nothing was changed yet. The user wants to accept the changes of an AI one by one: proposal {n} waits in the assistant "
@@ -364,6 +369,7 @@ def _run(root, name: str, params: dict | None = None, actor: str | None = None, 
             res = o.fn(ws, params, True) or {}
         else:
             with Lock(root):
+                ws.reopen()            # 0.16.62 (#49): the models as they are now — another operation may have saved them while this one waited
                 res = o.fn(ws, params, False) or {}
         return {"ok": True, **base, "changes": list(res.get("changes", [])), "data": res.get("data", {}), "saved": list(ws.saved),
                 "loads": ws.loads, "warnings": ws.warnings + list(res.get("warnings", []))}

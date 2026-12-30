@@ -45,14 +45,19 @@ DROP VIEW IF EXISTS v_equipment_group;
 CREATE VIEW v_equipment_group AS
     SELECT t.tag15p AS master, se.class_code, se.name, se.service, e.id AS equipment_id, e.name AS equipment,
            c.code || u.code AS unit_full, e.typical_code AS typical, se.role, m.maker, m.model, se.optional,
-           1 + (SELECT COUNT(*) FROM sub_equipment k WHERE k.same_as_id = se.id AND k.status = 'active') AS quantity,
+           1 + (SELECT COUNT(*) FROM sub_equipment k JOIN equipment ek ON ek.id = k.equipment_id
+                WHERE k.same_as_id = se.id AND k.status = 'active' AND COALESCE(k.scope, ek.scope, 'new') = 'new') AS quantity,
            t.tag15p || COALESCE((SELECT ', ' || GROUP_CONCAT(tk.tag15p, ', ') FROM sub_equipment k JOIN v_tag tk ON tk.sub_equipment_id = k.id
-                                 WHERE k.same_as_id = se.id AND k.status = 'active'), '') AS tags,
-           (SELECT COUNT(*) FROM sub_equipment k WHERE k.same_as_id = se.id AND k.status = 'active' AND k.same_as_ctrl = 1) AS linked_ctrl
+                                 JOIN equipment ek ON ek.id = k.equipment_id
+                                 WHERE k.same_as_id = se.id AND k.status = 'active' AND COALESCE(k.scope, ek.scope, 'new') = 'new'), '') AS tags,
+           (SELECT COUNT(*) FROM sub_equipment k JOIN equipment ek ON ek.id = k.equipment_id
+                WHERE k.same_as_id = se.id AND k.status = 'active' AND k.same_as_ctrl = 1 AND COALESCE(k.scope, ek.scope, 'new') = 'new') AS linked_ctrl
     FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id
     JOIN equipment e ON e.id = se.equipment_id JOIN unit u ON u.id = se.unit_id JOIN cell c ON c.id = u.cell_id
     LEFT JOIN equipment_model m ON m.id = se.model_id
-    WHERE se.status = 'active' AND se.same_as_id IS NULL;
+    WHERE se.status = 'active' AND COALESCE(se.scope, e.scope, 'new') = 'new'      -- 0.16.55 (issue #31): only what is bought (new)
+      AND (se.same_as_id IS NULL OR (SELECT COALESCE(ms.scope, me.scope, 'new') FROM sub_equipment ms JOIN equipment me ON me.id = ms.equipment_id
+                                     WHERE ms.id = se.same_as_id) = 'existing');     -- a new copy of an existing master: a group of its own
 
 -- Drive train (0.10.2): one row per driven machine: its motor (power, supply) and the motor's VSD
 DROP VIEW IF EXISTS v_drive_train;
@@ -268,7 +273,7 @@ CREATE VIEW v_equipment_state AS
 DROP VIEW IF EXISTS v_setpoint;
 CREATE VIEW v_setpoint AS
     SELECT t.tag15p, se.name AS item, se.class_code, se.behaviour, e.name AS equipment, c.code || u.code AS unit_full,
-           ps.code AS state, ps.sort AS state_sort, sp.value, sp.uom, sp.mode, sp.forced, sp.starting_output,
+           ps.code AS state, ps.sort AS state_sort, sp.value, sp.uom, sp.mode, sp.forced, sp.starting_output, sp.starting_output_ref,
            (SELECT tag15p FROM v_tag WHERE sub_equipment_id = sp.cascade_from) AS cascade_from, sp.note, sp.from_typical, se.role
     FROM setpoint sp JOIN sub_equipment se ON se.id = sp.sub_equipment_id JOIN v_tag t ON t.sub_equipment_id = se.id
     JOIN equipment e ON e.id = se.equipment_id JOIN unit u ON u.id = se.unit_id JOIN cell c ON c.id = u.cell_id
@@ -307,7 +312,7 @@ CREATE VIEW v_alarm_matrix AS
 DROP VIEW IF EXISTS v_threshold;
 CREATE VIEW v_threshold AS
     SELECT t.tag15p, se.name AS item, e.name AS equipment, c.code || u.code AS unit_full,
-           ps.code AS state, ps.sort AS state_sort, th.code, th.condition, th.value, th.uom, th.delay_s, th.action,
+           ps.code AS state, ps.sort AS state_sort, th.code, th.condition, th.value, th.value_ref, th.uom, th.delay_s, th.delay_ref, th.action,
            ns.code AS next_state, th.note, th.from_typical, se.role
     FROM threshold th JOIN sub_equipment se ON se.id = th.sub_equipment_id JOIN v_tag t ON t.sub_equipment_id = se.id
     JOIN equipment e ON e.id = se.equipment_id JOIN unit u ON u.id = se.unit_id JOIN cell c ON c.id = u.cell_id
@@ -779,3 +784,30 @@ CREATE VIEW v_pid_sheet AS
     FROM pid_sheet s LEFT JOIN pid_sheet_block b ON b.sheet_id = s.id LEFT JOIN equipment e ON e.id = b.equipment_id
     LEFT JOIN unit u ON u.id = e.unit_id LEFT JOIN cell c ON c.id = u.cell_id
     ORDER BY s.sort, b.sort;
+
+-- 0.16.55 (issue #31): what is already on site. One row per active equipment, tagged item and line with its scope ('new' / 'existing')
+-- and where it comes from: own (written on it), equipment (an item takes the one of its equipment; a line of an instance the one of its
+-- instance), default (new). Existing objects stay in the model, the P&ID, the I/O list, the interlocks; out of the purchasing lists.
+DROP VIEW IF EXISTS v_scope;
+CREATE VIEW v_scope AS
+    SELECT 'equipment' AS kind, 'equipment:' || e.id AS ref, e.id AS equipment_id, NULL AS sub_equipment_id, NULL AS line_id,
+           c.code || u.code AS unit_full, e.name, COALESCE(e.scope, 'new') AS scope, CASE WHEN e.scope IS NULL THEN 'default' ELSE 'own' END AS scope_from
+    FROM equipment e JOIN unit u ON u.id = e.unit_id JOIN cell c ON c.id = u.cell_id WHERE e.status = 'active'
+    UNION ALL
+    SELECT 'item', t.tag15p, se.equipment_id, se.id, NULL, c.code || u.code, se.name, COALESCE(se.scope, e.scope, 'new'),
+           CASE WHEN se.scope IS NOT NULL THEN 'own' WHEN e.scope IS NOT NULL THEN 'equipment' ELSE 'default' END
+    FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id JOIN equipment e ON e.id = se.equipment_id
+    JOIN unit u ON u.id = se.unit_id JOIN cell c ON c.id = u.cell_id WHERE se.status = 'active'
+    UNION ALL
+    SELECT 'line', printf('%04d', l.number), NULL, NULL, l.id, x.unit_full, NULL, COALESCE(l.scope, x.inst_scope, 'new'),
+           CASE WHEN l.scope IS NOT NULL THEN 'own' WHEN x.inst_scope IS NOT NULL THEN 'equipment' ELSE 'default' END
+    FROM line l JOIN (
+        SELECT l2.id AS lid,
+               (SELECT c2.code || u2.code FROM sub_equipment s2 JOIN unit u2 ON u2.id = s2.unit_id JOIN cell c2 ON c2.id = u2.cell_id
+                WHERE s2.id = COALESCE(l2.from_sub_equipment_id, l2.to_sub_equipment_id)) AS unit_full,
+               CASE WHEN l2.typical_code IS NOT NULL THEN
+                   (SELECT e2.scope FROM sub_equipment s2 JOIN equipment e2 ON e2.id = s2.equipment_id
+                    WHERE s2.id IN (l2.from_sub_equipment_id, l2.to_sub_equipment_id) AND e2.typical_code = l2.typical_code AND e2.scope IS NOT NULL LIMIT 1)
+               END AS inst_scope
+        FROM line l2) x ON x.lid = l.id
+    WHERE l.status = 'active';

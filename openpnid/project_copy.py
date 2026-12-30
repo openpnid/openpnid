@@ -179,6 +179,8 @@ def save_as(src: Path, dest: Path, code: str | None = None, name: str | None = N
     cfg = json.loads((dest / prj.PROJECT_FILE).read_text(encoding="utf-8"))
     p = cfg.setdefault("project", {})
     p.update({"code": code, "name": name, "client": client})
+    p.pop("colour", None)                              # 0.16.63 (issue #32): a fork does not inherit the colour of its source
+    p.pop("colour_auto", None)
     p["copied_from"] = {"code": old, "name": str(p_src.get("name") or src.name), "path": str(src),     # 0.15.108: the name too (the header)
                         "when": datetime.now().isoformat(timespec="seconds")}
     tc = cfg.setdefault("toolchain", {})

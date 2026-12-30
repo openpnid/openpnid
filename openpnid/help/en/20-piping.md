@@ -62,6 +62,7 @@ The order is written in two fields — `inline` lists the in-line objects in the
 
 - **↑** and **↓** move one element by one place. Only that element moves: an **in-line object passes the taps**, which keep their place (a tap that was *after* it is then after the object before, or at the start); a **tap that passes an in-line object** is then *after* it, or *after* the one before. The program rewrites `inline`, the `after` of the taps and the order of the rows of `taps`, saves the piping model and loads it: the P&ID follows at the next Generate. The ends do not move.
 - **+ in-line object…** and **+ tap with an object…** ask **after…**: at the start (right after `from`), after any element of the sequence, or at the end (right before `to`, the default). The object is created in its place.
+- **+ tap with an object…** also asks the **role of the tap**: empty for an instrument or a cap (the object gives it), **drain**, **vent**, **sample** or **flush** for a valve where the line ends — the Check then does not say *perhaps it belongs in the line*. The same as `tap_role` of the operation `mount`.
 - There is no dragging: only the arrows. The fields `inline` and `taps` stay editable by hand, with the same meaning.
 - **Every tag opens the form of its object** (the start and the end: the table of its nozzles); a form opened from here has a button back to the line, and **Save** goes back to it.
 - **Disconnect** on an in-line object takes it out of the line: the line closes over it (the taps keep their place) and the object stays in the PFD model, free — *+ in-line object…* offers it again. On a tap with an object, **Disconnect** empties the tap: the object is free, the tap stays, open. Both after a page that says what changes.
@@ -131,7 +132,7 @@ At every Load of the piping model, for every line and every operating case:
 
 The suggestions are written into the file with the status **`suggested`** (orange in the form and in the line list) and follow the balance at every Load. A value you type becomes **`manual`** and is kept; set it to `confirmed` in the raw JSON when it is final. Check compares manual and confirmed values with the current suggestion and warns above **5 %**: `line 0019/DES: mass_flow 1200 (manual), the balance suggests 1000 (+20%)`. Clear a manual value to go back to the suggestion.
 
-The **master case** (Settings; a line may name its own in `master_case`, e.g. the CIP case for the CIP lines) is the case the line list's *Lines* sheet shows and the sizing refers to. No margin is added anywhere: what the balance says is what you get.
+The **master case** (Settings; `piping_setup` with `master_case` for an AI or the command line; a line may name its own in `master_case`, e.g. the CIP case for the CIP lines) is the case the line list's *Lines* sheet shows and the sizing refers to: until it is named the list has no process values and Check says *no master case*. No margin is added anywhere: what the balance says is what you get.
 
 ::: note
 Velocity and pressure drop are **not** computed by the toolchain (decided on 4/11/2026): they are calculated apart, with the pressure-drop workbook, and will come with the 3D model when lengths and fittings exist. The line list gives the tube (inside diameter) and the flows you need for that.
@@ -160,6 +161,7 @@ A line from the outside to an instance uses the real tags (`30010TEE001:N3` → 
 | `warn: line {n}: design pressure … above the limit of pipe class … at … °C` | the class is too weak | another class, or lower design conditions |
 | `warn: line {n}: DN {dn} differs from nozzle {tag}:{nozzle} (DN …)` | the nozzle `size` attribute says otherwise | a RED, or correct the nozzle |
 | `warn: {tag} (TEE): 2 of 3 nozzles connected` | a free nozzle on a fitting | add the missing line |
+| `warn: {tag} (PU): process nozzle(s) N2 (discharge) with no line, no mounted object and no cap` | a suction, discharge, inlet or outlet left free (once per typical for an object of a typical) | connect it, or a cap if it stays closed |
 | `warn: line {n}/{case}: {property} … (manual), the balance suggests …` | your value drifted from the balance | decide, then update or confirm |
 | `warn: piping: no master case` | Settings not filled | choose the master case |
 | `warn: {n} line(s) with missing data … see view v_line_missing` | service, class, DN or design conditions missing | fill them |

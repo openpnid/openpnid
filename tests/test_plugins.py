@@ -12,7 +12,7 @@ from pathlib import Path
 from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from support import REPO   # noqa: E402
+from support import REPO, ai_writes_directly   # noqa: E402
 from openpnid import ops, plugins, project as prj   # noqa: E402
 
 ALL = "fake_plugins:good,fake_plugins:reader,fake_plugins:too_new,fake_plugins:old_core,fake_plugins:classes,fake_plugins:policy,fake_plugins:broken,fake_plugins:twin"
@@ -70,6 +70,7 @@ class Plugins(unittest.TestCase):
         self.assertEqual(run("new", "demo", "--code", "15P-DRY", "--name", "Drying demo", cwd=self.tmp).returncode, 0)
         self.assertEqual(run("init").returncode, 0)
         root = self.tmp / "demo"
+        ai_writes_directly(root)
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": str(self.tmp / "xdg"), "XDG_DATA_HOME": str(self.tmp / "xdgdata")}):
             for name, params in (("units_add", {"cells": [{"code": "30", "name": "Process"}], "units": [{"cell": "30", "code": "010", "name": "Drying"}]}),
                                  ("equipment_add", {"unit": "30010", "name": "Feed tank"}),

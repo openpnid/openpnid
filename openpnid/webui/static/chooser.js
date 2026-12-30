@@ -35,6 +35,12 @@
     var inp = e.target.querySelector && e.target.querySelector('input[data-pos]');
     var sel = inp && document.getElementById(inp.getAttribute('data-pos'));
     if (sel) inp.value = sel.value;
+    // 0.16.40 (issue #5): <input type='hidden' data-copy='ID'> takes the value of the menu ID too (role of the tap)
+    var all = e.target.querySelectorAll ? e.target.querySelectorAll('input[data-copy]') : [];
+    for (var i = 0; i < all.length; i++) {
+      var src = document.getElementById(all[i].getAttribute('data-copy'));
+      if (src) all[i].value = src.value;
+    }
   }, true);
   document.addEventListener('change', function (e) {
     var cb = e.target;

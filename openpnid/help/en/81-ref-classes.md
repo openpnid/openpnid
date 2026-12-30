@@ -313,7 +313,7 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 
 | Code | Description | Default behaviour |
 |---|---|---|
-| `HS` | Hand switch | passive |
+| `HS` | Hand switch | switch |
 
 ### machine monitoring
 

@@ -14,7 +14,7 @@ equipment, lines, instruments, control. What comes out is clean, consistent data
 DEXPI — ready for the 3D plant design tools and for the EPC contractors that take the project on. It does not replace
 them; it gives them better data to start from.
 
-> **Status: second public release — preview (0.16.10).** The chain from the plant model to the drawings, the lists, the
+> **Status: third public release — preview (0.17.0).** The chain from the plant model to the drawings, the lists, the
 > datasheets and the control model works today; it is not perfect yet, and until 1.0 the files can still change (each change
 > comes with its migration). Tested automatically on Linux, Windows and macOS. What it does not do yet:
 > [Known limits](#known-limits). Follow the project at [openpnid.org](https://openpnid.org).
@@ -117,7 +117,8 @@ runs on `http://127.0.0.1:8015`; on a NAS or a small server it can serve a team 
 The full user documentation is the help, inside the dashboard (the **?** on every page) and in
 [`openpnid/help/en`](openpnid/help/en/00-quick-start.md); the [worked example](openpnid/help/en/18-worked-example.md) goes from an
 empty project to a P&ID, the lists and an interlock in about an hour. Developers: [docs/DEVELOPER.md](docs/DEVELOPER.md),
-[CHANGELOG.md](CHANGELOG.md).
+[CHANGELOG.md](CHANGELOG.md); writing a plugin: [docs/PLUGINS.md](docs/PLUGINS.md), with a working example in
+[examples/plugin_example](examples/plugin_example). A complete example plant, built by a script through the operations: [examples/evaporator](examples/evaporator).
 
 ## Known limits
 
@@ -133,7 +134,7 @@ how to report a security problem is in [SECURITY.md](SECURITY.md).
 
 | Stage | Scope |
 |---|---|
-| Today (0.16) | The chain from block flow to RFQ: plant model, BFD/PFD/P&ID in draw.io, lists (motor list too), datasheets, control model, piping, connectivity of nozzles, signals and power, instruments mounted on nozzles and on taps of the lines, guided connection from a nozzle or by role, blueprints, dashboard; DEXPI export and import (1.3 and 2.0.1); operations for an AI assistant (MCP) on every step of the model — control (interlocks with a structured logic), lines, balance, moves, blueprints — with stable codes for refusals and findings, review of the P&ID against design rules on three levels (standard, your library, the project) with the decisions of the engineer — several rules adapted from AI-PID-Generator; safety parameters marked with their reference; roles of the nozzles on three levels; sheets A4–A0, settings, status page, guided setup; the workflow (map, matrix, completed phases and documents); **use it in pieces** — the goal of a project; items imported from a spreadsheet; the assistant strip and the views inside the chat (experimental); an installer for Windows; updates asked at every start and applied only on request; nothing loaded from the internet, unless you say yes to the update check |
+| Today (0.17) | The chain from block flow to RFQ: plant model, BFD/PFD/P&ID in draw.io, lists (motor list too), datasheets, control model, piping, connectivity of nozzles, signals and power, instruments mounted on nozzles and on taps of the lines, guided connection from a nozzle or by role, blueprints, dashboard; DEXPI export and import (1.3 and 2.0.1); operations for an AI assistant (MCP) on every step of the model — control (interlocks with a structured logic), lines, balance, moves, blueprints — with stable codes for refusals and findings, groups of steps accepted or undone as one; new and existing objects; CFIHOS 2.0 tables written and read; review of the P&ID against design rules on three levels (standard, your library, the project) with the decisions of the engineer — several rules adapted from AI-PID-Generator; safety parameters marked with their reference; roles of the nozzles on three levels; sheets A4–A0, settings, status page, guided setup; the workflow (map, matrix, completed phases and documents); **use it in pieces** — the goal of a project; items imported from a spreadsheet; the assistant strip and the views inside the chat (experimental); an installer for Windows; updates asked at every start and applied only on request; nothing loaded from the internet, unless you say yes to the update check |
 | Next | Feedback from the first users, DEXPI fixes, the dashboard on the operations; Gantt, blueprints of a whole unit, translations |
 | 1.0 | A second full client project delivered with OpenPnID |
 | After 1.0 | 3D: nozzle coordinates and equipment geometry, FreeCAD macros for placement and pipe routing; pressure drops from 3D lengths |

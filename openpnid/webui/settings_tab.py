@@ -50,6 +50,10 @@ def page(db) -> str:
     out += _row(_("code"), f"<b>{E(p['code'])}</b>", _("cannot be changed: it is in the names of the files and in the drawing numbers — save as… (in the header) makes a copy with another code"))
     out += _row(_("name"), _text("project.name", p["name"], 420))
     out += _row(_("client"), _text("project.client", p["client"], 420))
+    from . import project_colour as pc                      # 0.16.63 (issue #32)
+    out += _row(_("colour in the dashboard"), _select("project.colour", p["colour"], [("auto", _("automatic"))] + list(pc.names().items())),
+                _("the header and the background of the pages of this project, the dot on the Projects page and the icon of the tab; automatic: "
+                  "a colour of its own when another project would look the same. A copy does not take it"))
     out += _row(_("language of the documents"), _select("project.language", p["language"], [(x, x) for x in s["languages"]]),
                 _("lists, datasheets, drawings; the dashboard keeps its own language"))
     out += _row(_("start"), f"<input type='date' name='project.start' value='{E(p['start'])}'>", _("first day of the Gantt (empty: today)"))
@@ -106,8 +110,12 @@ def page(db) -> str:
     out += _row(_("roles library"), _text("program.roles_library", g.get("roles_library", ""), 420) + f" <a href='/roles'>{E(_('Roles…'))}</a> <a href='/design-rules'>{E(_('Design rules…'))}</a> <a href='/propose-class'>{E(_('Propose a new class…'))}</a>",
                 _("the folder of your own roles and design rules (catalog/roles.json, catalog/design_rules.json in it), shared by your projects; empty: the standard and the project only"))
     out += f"</div><h2>{E(_('This computer'))}</h2><div {grid}>"
-    found = c["drawio_found"] or _("NOT FOUND")
+    found = c["drawio_found"] or (_("switched off") if c.get("drawio_export") == "off" else _("NOT FOUND"))
     out += _row(_("draw.io desktop"), _text("computer.drawio", c["drawio"], 420, _("found by itself")), _("now: {exe}").format(exe=found))
+    out += _row(_("export of the drawings"), _select("computer.drawio_export", c.get("drawio_export", "on"), [("on", _("on")), ("off", _("off"))]),     # 0.16.39
+                _("off: the drawings are written, draw.io is never started for the SVG and the PDF (a draw.io that cannot read the temporary folder, a slow computer)"))
+    out += _row(_("reports of problems"), _text("computer.issue_repo", c.get("issue_repo", ""), 260, "openpnid/openpnid"),     # 0.16.59 (LISTA 92)
+                _("empty: Report a problem opens the form of a new issue of the public repository in the browser, filled in. owner/name: with the GitHub command line gh signed in, it sends it there directly, after your yes"))
     from .. import updates as up                              # 0.15.127 (point 83): asked, never automatic
     out += _row(_("updates"), _select("computer.update_check", c.get("update_check", up.DEFAULT_CHOICE), [(k, up.choice_label(k)) for k in up.CHOICES])
                 + f" <button class='btn sec' form='updcheck'>{E(_('Check for updates'))}</button> <a href='/updates'>{E(_('Updates…'))}</a>",
@@ -165,7 +173,8 @@ def pid_look_section(lk: dict) -> str:
     """0.15.31 (point 22): the look of the P&ID — a factor of size per kind of symbol, their colours, size and colour of the texts —
     with a small drawing that follows the fields (the drawing library of the dashboard draws it) and 'standard values'."""
     from ..pid import look as lookm
-    kinds = {"equipment": _("equipment"), "inline": _("valves and in-line objects"), "instrument": _("instruments (bubbles)"), "fitting": _("fittings (tee, reducer, cap)")}
+    kinds = {"equipment": _("equipment"), "inline": _("valves and in-line objects"), "instrument": _("instruments (bubbles)"), "fitting": _("fittings (tee, reducer, cap)"),
+             "existing": _("existing objects and lines (already on site)")}
     texts = {"tag": _("tag"), "name": _("name"), "line": _("label of the lines"), "nozzle": _("names of the nozzles (N1…)"), "bubble": _("text of the bubbles"),
              "note": _("notes of the sheet")}
     cats = {"vessels": _("vessels and columns (TK, RX, COL, SIL, SEP, EV, EW, CY, leaf filter)"), "thermal": _("heat exchangers and thermal (HE, HT, HP, CT, DY, BLR, BRN)"),

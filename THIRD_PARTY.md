@@ -8,6 +8,13 @@ OpenPnID has no Python dependencies outside the standard library. One library of
 
 Where it comes from and the hashes of its files: [PROVENANCE.md](openpnid/webui/static/mxgraph/PROVENANCE.md).
 
+## Names of CFIHOS
+
+The export as tables of CFIHOS 2.0 (`openpnid/cfihos_export.py`, `openpnid/cfihos_map.json`) uses only the **names** of tables, columns,
+tag classes and properties of CFIHOS, the specification of IOGP (JIP36). No code, definition, picklist or file of the CFIHOS reference
+data library is in this repository: it is published by IOGP under its own terms (All Rights Reserved), and a test fails if a CFIHOS code
+appears. CFIHOS is a name of IOGP; OpenPnID is not endorsed by it, and the export is not certified.
+
 ## Texts adapted from AI-PID-Generator
 
 Several design rules of the standard (`openpnid/design_rules.json`, the rules whose `source` names *AI-PID-Generator*) are adapted

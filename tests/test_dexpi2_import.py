@@ -154,7 +154,7 @@ class ApplyDexpi2(unittest.TestCase):
                          (tags["FV-101"], "FC (fail close)", "globe"))
         self.assertEqual(by_cls["HV"]["attrs"]["valve_type"][0], "ball")
         self.assertEqual(len(back.lines), 6)
-        pump_out = next(ln for ln in back.lines if ln["from"][0].endswith(f"{tags['P-001']}-discharge"))
+        pump_out = next(ln for ln in back.lines if ln["from"][0].endswith(f"{tags['P-001']}_discharge"))
         self.assertEqual((len(pump_out["comps"]), pump_out["dn"], pump_out["pipe_class"]), (2, 40, "A1"))
         self.assertEqual(sorted(t["direction"] for t in back.terminals), ["in", "out"])
         self.assertEqual(sorted(i["tag"] for i in back.instruments), sorted(s["tag"] for s in subs if s["class"] in CATALOG["instrument_codes"]))

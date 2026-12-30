@@ -1,0 +1,31 @@
+# The kit of a release (notes, a draft of the post in English, the image), made when a release is published.
+# Nothing is posted: the kit is kept as an artifact of this run (Actions › release-post › the run › Artifacts); a person reads
+# it again and publishes the post by hand.
+name: release-post
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "the version (e.g. 0.16.10)"
+        required: true
+permissions:
+  contents: read
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: notes and drafts of the post
+        env:
+          VERSION: ${{ github.event.release.tag_name || inputs.version }}
+        run: python gen/release_post.py "$VERSION" --out release-kit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-kit-${{ github.event.release.tag_name || inputs.version }}
+          path: release-kit/
+          retention-days: 30

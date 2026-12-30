@@ -88,6 +88,9 @@ gen/                        # generators and recovery tools (run from the toolch
 ├── help_status.py          # help chapters and translations; --check: stale translations, broken links and anchors, help_map.json
 ├── vendor_mxgraph.py       # 0.15.18: copies mxGraph 4.2.2 (mxClient.min.js of the npm package) into webui/static/mxgraph; --check: the hashes of PROVENANCE.md
 ├── fulltest.sh            # the whole check before a delivery: unit tests on Python 3.13 and 3.11 (TMPDIR behind a link) and every --check (bash gen/fulltest.sh [313|311|checks])
+├── release_post.py         # 0.16.11: the kit of a release from the public CHANGELOG.md — notes.md, post_en.md, image.png
+│                           # (python3 gen/release_post.py V --out DIR); run by the workflow release-post when a release is published
+│                           # (an artifact of the run, nothing posted)
 ├── make_stencils.py        # 0.15.17: compiles pid/stencils/*.xml into the styles of pid/symbols.json; --check: up to date, no style draws a draw.io shape
 ├── compare_own_engines.py  # 0.15.17: our symbols and the previews of every class drawn by the draw.io exporter and by the dashboard (mxGraph 4.2.2 + symprev.js) — the same drawing? (needs a clone of jgraph/drawio, Playwright)
 ├── drawio_png.py           # 0.15.17: a .drawio file (the review sheets) as one PNG, drawn as the dashboard draws (mxGraph), or by draw.io with --drawio <clone> (Playwright)
@@ -103,7 +106,8 @@ tests/                      # regression suite: python3 -m unittest discover tes
                             # test_worked_example.py builds the tutorial of the help through the dashboard on an empty project and
                             # asserts the outputs the chapter quotes: change the chapter and the test together;
                             # seeded_errors/ + test_seeded_errors.py: a 15P-DRY demo with errors put in on purpose and the findings each must give;
-                            # P15_SKID=/path/to/project runs the same tests on a copy of a real project; the user's ~/.config is never touched)
+                            # P15_SKID=/path/to/project runs the same tests on a copy of a real project; the user's ~/.config is never touched;
+                            # the draw.io of the computer is never started (OPENPNID_DRAWIO_FIND=0 from support.py): OPENPNID_TEST_DRAWIO=1 to use it)
 ```
 
 ## Use (from the project root, the folder with project.json)
@@ -420,11 +424,14 @@ for something the caller got wrong: it returns `{ok, changes, data, …}` or `{o
   `next_step()` (the order of the work, from the database and the freshness of the outputs). The pages are
   `webui/virgil_tab.py`; every step saves through `settings_set`. Since 0.15.2 Virgil sets up the project only (goal, project,
   title block); the pieces of the plant are made on their own pages (`virgil.PAGES`, also the links of the workflow steps).
-  The operations `ops/setup.py` (`units_add`, `cases_add`, `states_add`, `piping_setup`, `users_add`) stay for the command
+  The operations `ops/setup.py` (`units_add`, `cases_add`, `states_add`, `states_delete`, `piping_setup`, `users_add`) stay for the command
   line and an AI.
   `create_project()` writes `virgil.open = true`; `GET /` redirects to `/virgil` once.
 
 ## Plugins (0.15.124)
+
+The guide for those who write a plugin is [PLUGINS.md](PLUGINS.md) (0.16.14), with the example `examples/plugin_example` and its test
+`tests/test_plugin_example.py`. What follows is the map of the code.
 
 `openpnid/plugins.py` — the one door: entry point group `openpnid.plugins` (and `OPENPNID_PLUGINS=module:attr,…` for development and
 the tests). `discover()` loads each, checks its `MANIFEST` (`check_manifest`: name, `plugin_api` ≤ `PLUGIN_API` = 1, `core_min` /

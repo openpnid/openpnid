@@ -258,6 +258,18 @@
             ],
             "description": "thickness of process lines on the P&ID"
           },
+          "scope": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "new",
+              "existing",
+              null
+            ],
+            "description": "existing = a pipe already on site: out of the line list to buy. A line between a new and an existing object is new unless marked. A line of a typical follows its instance. Empty = new"
+          },
           "stream": {
             "type": [
               "string",
