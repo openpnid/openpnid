@@ -178,6 +178,34 @@ def _suggestions(root) -> str:
     return out
 
 
+def _job(root, proposals: bool) -> str:
+    """0.17.3: the authorised job — while it is active (until when, how much was written, Withdraw), the summary of the last one, and the
+    form that gives a new one."""
+    from ..ops import authorisation as au
+    rec = au.last(root)
+    out = ""
+    if rec is not None:
+        info = au.summary(root, rec)
+        ops = ", ".join(f"{n} × {k}" for k, n in sorted(info["operations"].items(), key=lambda kv: (-kv[1], str(kv[0]))))
+        lines = "".join(f"<li>{E(x)}</li>" for x in info["lines"][-200:])
+        more = f"<details><summary>{E(_('what was written'))}: {E(ops)}</summary><ul>{lines}</ul></details>" if info["lines"] else ""
+        active = rec.get("state") == "active"
+        note = f" — {E(rec['note'])}" if rec.get("note") else ""
+        button = (f" <form class='inline' method='post' action='/assistant/withdraw'><button class='btn'>{E(_('Withdraw it now'))}</button></form>" if active else "")
+        style = "background:#fff6e0;border-color:#a33e03" if active else ""
+        out += f"<div class='as-card' data-job='{E(rec.get('state'))}' style='{style}'><b>{E(au.sentence(rec))}</b>{note}{button}{more}</div>"
+        if active:
+            return out
+    if proposals:
+        hours = "".join(f"<option value='{h:g}'{' selected' if h == 4 else ''}>{E(_('{h:g} h').format(h=h))}</option>" for h in (1, 2, 4, 8, 12))
+        tip = E(_("what the AI writes in its working session is carried out without asking you each time; removals, safety parameters and "
+                  "confirmations still wait for you, and the session can be undone"))
+        out += (f"<form class='inline' method='post' action='/assistant/authorise' title='{tip}'><span class='as-note'>{E(_('A large job?'))}</span> "
+                f"<input name='note' maxlength='300' style='width:22em' placeholder='{E(_('what it is, in a few words'))}'> <select name='hours'>{hours}</select> "
+                f"<button class='btn sec'>{E(_('Accept the whole job'))}</button></form>")
+    return out
+
+
 def _sessions(root) -> str:
     out = ""
     for r in asst.ai_sessions(root, 2):
@@ -243,7 +271,7 @@ def fragment(root) -> str:
         ask = (f"<div class='banner' style='background:#fff6e0;border-color:#a33e03'>{E(_('An AI works on this project. Should its changes wait here until you accept them?'))} "
                f"<form class='inline' method='post' action='/assistant/propose'><input type='hidden' name='on' value='1'><button class='btn'>{E(_('Yes, I accept them one by one'))}</button></form> "
                f"<form class='inline' method='post' action='/assistant/propose'><input type='hidden' name='on' value='0'><button class='btn sec'>{E(_('No, it changes the project by itself'))}</button></form></div>")
-    body = ask + _waiting(root) + _suggestions(root) + _sessions(root) + _feed(root)
+    body = ask + _job(root, on) + _waiting(root) + _suggestions(root) + _sessions(root) + _feed(root)
     return f"{head}<div class='as-body'>{body}</div>"
 
 
@@ -255,7 +283,17 @@ def strip(root) -> str:
         inner = fragment(root)
     except Exception:          # noqa: BLE001 — a page without the strip rather than a page that does not open
         return ""
-    return (f"<div id='p15as' class='closed' hidden data-active='{1 if active else 0}'>{inner}</div>"
+    from ..ops import authorisation as au
+    try:
+        job = au.current(root)
+    except Exception:          # noqa: BLE001 — as above
+        job = None
+    pill = ""
+    if job:                                      # 0.17.3: seen on every page while it lasts, also with the strip closed
+        pill = (f"<form method='post' action='/assistant/withdraw' data-job-pill='1' style='position:fixed;right:12px;bottom:44px;z-index:60;background:#fff6e0;"
+                f"border:1px solid #a33e03;border-radius:6px;padding:4px 8px;font-size:12px'>{E(au.sentence(job))} "
+                f"<button class='btn sec' style='padding:0 8px'>{E(_('Withdraw'))}</button></form>")
+    return (f"{pill}<div id='p15as' class='closed' hidden data-active='{1 if active else 0}'>{inner}</div>"
             f"<script>window.P15AS = {json.dumps(texts(), ensure_ascii=False)};</script><script src='/static/assistant.js'></script>")
 
 
@@ -314,6 +352,14 @@ def post(app, user: str, path: str, form: dict, body: bytes | None = None):
         if res.get("ok"):
             return "\n".join([_("Session {n} undone.").format(n=m[1])] + list(res.get("changes", [])) + list(res.get("warnings", []))), True
         return res["error"]["message"], False
+    if path == "/assistant/authorise":                       # 0.17.3
+        from ..ops import authorisation as au
+        rec = au.grant(root, user or "user", form.get("hours") or 4, form.get("note") or "")
+        return au.sentence(rec) + ". " + _("Removals, safety parameters and confirmations still wait for you."), True
+    if path == "/assistant/withdraw":
+        from ..ops import authorisation as au
+        rec = au.close(root, "withdrawn", user or "user")
+        return (au.sentence(rec) if rec else _("No job is authorised.")), True
     if path == "/assistant/propose":
         on = form.get("on") == "1"
         asst.set_proposals(root, on, user)

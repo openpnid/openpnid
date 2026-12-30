@@ -713,7 +713,8 @@ CREATE TABLE IF NOT EXISTS line (
     sort                  INTEGER NOT NULL DEFAULT 0,
     tap_next              INTEGER NOT NULL DEFAULT 1,     -- 0.13.0: number of the next tap of this line (T1, T2…): a tap name is never given twice
     typical_local         TEXT,                           -- 0.15.29: a line of a typical: its number in the typical (L7), the same on every instance
-    scope                 TEXT                            -- 0.16.55 (issue #31): 'existing' / 'new' of a line of the plant; NULL = new (a line of an instance: its instance)
+    scope                 TEXT,                           -- 0.16.55 (issue #31): 'existing' / 'new' of a line of the plant; NULL = new (a line of an instance: its instance)
+    proposed              TEXT                            -- 0.17.1: the fields an AI wrote and no person confirmed yet (service,dn,…); NULL = none
 );
 CREATE INDEX IF NOT EXISTS line_from ON line (from_sub_equipment_id, from_nozzle);
 CREATE INDEX IF NOT EXISTS line_to ON line (to_sub_equipment_id, to_nozzle);

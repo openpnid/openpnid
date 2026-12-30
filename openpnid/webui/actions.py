@@ -8,6 +8,7 @@ import threading
 import time
 from pathlib import Path
 
+from ..diagrams import NOTHING_DRAWN
 from ..i18n import _
 
 TOOLCHAIN_DIR = Path(__file__).resolve().parents[2]      # folder that contains the openpnid package
@@ -160,7 +161,7 @@ def start(root, label: str, cmd: list[str], model_paths: dict, on_done=None, arg
                 done.append((lb or label, av[3:], rc))
                 if lb and rc == 2:
                     partial = True                        # records skipped: said at the end, the command still runs
-                elif lb and rc != 0:
+                elif lb and rc not in (0, NOTHING_DRAWN):
                     if keep_going and av[3:4] != ["load"]:       # 0.16.44: a drawing or a list that fails, the others go on
                         failed = True
                         job.add(_("{step} failed").format(step=lb))

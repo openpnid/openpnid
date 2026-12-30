@@ -214,6 +214,8 @@ def save_as(src: Path, dest: Path, code: str | None = None, name: str | None = N
         db.create()
         db.con.close()
 
+    if copied:                                         # 0.17.2 (issue #45): who was who at the copy — requests_replay matches by it
+        write_identity_map(dest, dest_db, old, code, str(src))
     key = prj.touch_registry(dest, cfg) or code
     try:
         f = dest / "00_management" / "audit.jsonl"
@@ -230,6 +232,34 @@ def save_as(src: Path, dest: Path, code: str | None = None, name: str | None = N
         notes.append(_("no snapshot of the copy (git not available): the history starts at the first snapshot"))
     return {"root": dest, "key": key, "code": code, "old_code": old, "name": name, "db": dest_db, "db_copied": copied,
             "renamed": renamed, "rewritten": rewritten, "loads": loads, "notes": notes}
+
+
+IDENTITY_FILE = Path("00_management") / "identity_map.json"
+
+
+def write_identity_map(dest: Path, dest_db: Path, old: str, code: str, src: str) -> None:
+    """0.17.2 (issue #45): the objects and lines as they were when the project was copied — tag, class, name, equipment (name),
+    and the line numbers with their ends — written in the copy. After the copy the same tag can be given to two different objects in
+    the two projects: what is not in the map was made after the copy and is never matched by its tag alone."""
+    try:
+        con = sqlite3.connect(f"file:{dest_db}?mode=ro", uri=True)
+        con.row_factory = sqlite3.Row
+        try:
+            items = {r["tag15p"]: {"class": r["class_code"], "name": r["name"], "equipment": r["equipment"]}
+                     for r in con.execute("SELECT t.tag15p, se.class_code, se.name, e.name AS equipment FROM v_tag t "
+                                          "JOIN sub_equipment se ON se.id = t.sub_equipment_id JOIN equipment e ON e.id = se.equipment_id "
+                                          "WHERE se.status = 'active'")}
+            lines = {f"{r['number']:04d}": {"from": r["from_ref"], "to": r["to_ref"]}
+                     for r in con.execute("SELECT number, from_ref, to_ref FROM line WHERE status = 'active'")}
+            equipment = {str(r["id"]): r["name"] for r in con.execute("SELECT id, name FROM equipment WHERE status = 'active'")}
+        finally:
+            con.close()
+    except sqlite3.Error:
+        return
+    f = dest / IDENTITY_FILE
+    f.parent.mkdir(parents=True, exist_ok=True)
+    f.write_text(json.dumps({"copied_from": {"code": old, "path": src}, "copy": code, "when": datetime.now().isoformat(timespec="seconds"),
+                             "items": items, "lines": lines, "equipment": equipment}, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
 
 
 def summary(r: dict) -> str:

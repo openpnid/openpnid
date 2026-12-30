@@ -96,7 +96,7 @@ Also used by: `AE`.
 | `local_display` | signal |  | D |  | yes \| no Options: yes, no |
 | `power_supply` | signal | V DC | D |  | 24 (loop powered) |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `sil` | signal |  | D |  | none \| SIL1 \| SIL2 Options: none, SIL1, SIL2 |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
@@ -130,7 +130,7 @@ Also used by: `BS`.
 | `self_checking` | measurement |  | D |  | no \| yes Options: no, yes |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -285,7 +285,7 @@ Column
 | `packing_type` | internals |  | D |  | random \| structured Options: random, structured |
 | `packing_height` | internals | mm | D |  | per bed |
 | `packing_material` | internals |  | D |  | AISI 316L \| PP \| PVDF \| ceramic Options: AISI 316L, PP, PVDF, ceramic |
-| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex Options: AISI 316L, AISI 304, duplex |
+| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex \| carbon steel Options: AISI 316L, AISI 304, duplex, carbon steel |
 | `wall_thickness` | construction | mm | V |  |  |
 | `toxic` | hazard |  | R |  | no \| yes (which, limits) Options: no, yes (which, limits) |
 | `abrasive` | hazard |  | R |  | no \| yes Options: no, yes |
@@ -512,7 +512,7 @@ Also used by: `DE`.
 | `process_temperature_max` | installation | °C | R |  |  |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -763,7 +763,7 @@ Flow indicator (local: no signal)
 | `dial_size` | construction | mm | D |  | dial or display: 63, 100, 160… |
 | `case_material` | construction |  | D |  |  |
 | `protection_class` | construction |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 
 ## FLR
 
@@ -886,6 +886,11 @@ Also used by: `FE`, `FQ`, `FS`.
 | `flow` | fluid | kg/h | R | yes |  |
 | `density` | fluid | kg/m3 | R | yes | at operating T |
 | `viscosity` | fluid | mPa·s | R | yes | at operating T |
+| `toxic` | hazard |  | D |  | no \| yes (which, limits) Options: no, yes (which, limits) |
+| `abrasive` | hazard |  | D |  | no \| yes Options: no, yes |
+| `caustic_corrosive` | hazard |  | D |  | no \| yes (which: NaOH, acid, chlorides…) Options: no, yes (which: NaOH, acid, chlorides…) |
+| `flammable` | hazard |  | D |  | no \| yes (flash point) Options: no, yes (flash point) |
+| `food_contact` | hazard |  | D |  | yes \| no Options: yes, no |
 | `conductivity` | measurement | µS/cm | D |  | electromagnetic: minimum |
 | `accuracy` | measurement | % rate | D |  |  |
 | `allowable_dp` | measurement | bar | D |  |  |
@@ -899,7 +904,7 @@ Also used by: `FE`, `FQ`, `FS`.
 | `local_display` | signal |  | D |  | yes \| no Options: yes, no |
 | `power_supply` | signal | V DC | D |  | 24 (loop powered) |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `sil` | signal |  | D |  | none \| SIL1 \| SIL2 Options: none, SIL1, SIL2 |
 | `additional_outputs` | signal |  | D |  | density \| temperature \| totalizer Options: density, temperature, totalizer |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
@@ -1146,7 +1151,7 @@ Time transmitter
 | `function` | measurement |  | R |  | timer \| clock \| elapsed time Options: timer, clock, elapsed time |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -1169,7 +1174,7 @@ Level indicator (local: no signal)
 | `dial_size` | construction | mm | D |  | dial or display: 63, 100, 160… |
 | `case_material` | construction |  | D |  |  |
 | `protection_class` | construction |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 
 ## LOOP
 
@@ -1207,7 +1212,7 @@ Also used by: `LE`, `LS`.
 | `local_display` | signal |  | D |  | yes \| no Options: yes, no |
 | `power_supply` | signal | V DC | D |  | 24 (loop powered) |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `sil` | signal |  | D |  | none \| SIL1 \| SIL2 Options: none, SIL1, SIL2 |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
@@ -1259,7 +1264,7 @@ Electric motor (data filled by the machine vendor; linked to its machine by the 
 | `mounting` | construction |  | V |  | B3 \| B5 \| B35 \| V1 Options: B3, B5, B35, V1 |
 | `protection_class` | construction |  | R |  | IP55 \| IP65 \| IP66 Options: IP55, IP65, IP66 |
 | `insulation_class` | construction |  | D |  | F \| H Options: F, H |
-| `atex_marking` | construction |  | R |  | none \| Ex ec IIC T3 Gc \| Ex db IIB T4 Gb \| Ex tb IIIC T125°C Db Options: none, Ex ec IIC T3 Gc, Ex db IIB T4 Gb, Ex tb IIIC T125°C Db |
+| `atex_marking` | construction |  | R |  | none \| Ex ec IIC T3 Gc \| Ex db IIB T4 Gb … or the marking of the certificate as it is written Options: none, Ex ec IIC T3 Gc, Ex db IIB T4 Gb, Ex tb IIIC T125°C Db |
 | `thermistors` | construction |  | D |  | PTC \| PT100 \| none Options: PTC, PT100, none |
 | `anti_condensation_heater` | construction |  | D |  | yes \| no Options: yes, no |
 | `brake` | construction |  | D |  | yes \| no Options: yes, no |
@@ -1278,7 +1283,7 @@ Moisture transmitter
 | `accuracy` | measurement | % | D |  |  |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -1389,7 +1394,7 @@ Also used by: `PDI`.
 | `case_material` | construction |  | D |  |  |
 | `liquid_filled` | construction |  | D |  | no \| glycerine \| silicone — against vibration Options: no, glycerine, silicone |
 | `protection_class` | construction |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 
 ## PIG
 
@@ -1512,7 +1517,7 @@ Also used by: `PE`, `PDT`, `PS`, `PDS`.
 | `local_display` | signal |  | D |  | yes \| no Options: yes, no |
 | `power_supply` | signal | V DC | D |  | 24 (loop powered) |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `sil` | signal |  | D |  | none \| SIL1 \| SIL2 Options: none, SIL1, SIL2 |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
@@ -1594,11 +1599,24 @@ Also used by: `QI`.
 
 | Key | Group | Unit | Level | Range | Help / options |
 |---|---|---|---|---|---|
-| `measured` | measurement |  | R |  | what is counted or totalled |
-| `unit` | measurement |  | D |  | pieces, batches, kg… |
+| `quantity_type` | measurement |  | D |  | what kind of object it is: it says which of the values below it needs Options: counter / totalizer, electric power meter, gas detector |
+| `measured` | measurement |  | R |  | what is counted, totalled or detected (batches, active energy, hexane in air…) |
+| `unit` | measurement |  | D |  | pieces, batches, kWh, % LEL, ppm… |
+| `measured_gas` | gas detector |  | D |  | gas detector: the gas or vapour it is calibrated for (hexane, methane, CO, O2…) |
+| `detection_principle` | gas detector |  | D |  | gas detector: how it detects the gas Options: catalytic (pellistor), infrared point, infrared open path, electrochemical, semiconductor, photoionisation (PID), paramagnetic (O2), ultrasonic leak |
+| `detection_range` | gas detector | % LEL | D | yes | gas detector: 0 to 100 % LEL for a flammable gas; write the unit ppm for a toxic one, % vol for oxygen |
+| `alarm_level_1` | gas detector | % LEL | D |  | gas detector: the first alarm (pre-alarm), in the unit of the range |
+| `alarm_level_2` | gas detector | % LEL | D |  | gas detector: the second alarm (the one that acts), in the unit of the range |
+| `response_time_t90` | gas detector | s | V |  | gas detector: time to 90 % of the reading |
+| `sampling` | gas detector |  | D |  | gas detector: in the air where it stands, or air drawn from the point Options: diffusion, aspirated |
+| `network` | power meter |  | D |  | electric power meter: the network it measures Options: single-phase, three-phase 3 wires, three-phase 4 wires |
+| `voltage` | power meter | V | D |  | electric power meter: voltage of the network |
+| `current_transformer` | power meter |  | D |  | electric power meter: ratio and class of the current transformers (100/5 A, cl. 0.5) |
+| `power_range` | power meter | kW | D | yes | electric power meter: the active power it must read |
+| `accuracy_class` | power meter |  | D |  | electric power meter: class of the active energy (0.5S, 1) |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -1646,7 +1664,7 @@ Radiation transmitter
 | `range_max` | measurement |  | R |  | with unit |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -1677,7 +1695,7 @@ Reactor (as a tank: agitation and jacket)
 | `head_type` | geometry |  | D |  | torispherical \| elliptical \| conical \| flat \| dished Options: torispherical, elliptical, conical, flat, dished |
 | `bottom_type` | geometry |  | D |  | conical (angle) \| dished \| flat sloped Options: conical (angle), dished, flat sloped |
 | `support` | geometry |  | D |  | legs \| skirt \| lugs \| saddles Options: legs, skirt, lugs, saddles |
-| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex Options: AISI 316L, AISI 304, duplex |
+| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex \| carbon steel Options: AISI 316L, AISI 304, duplex, carbon steel |
 | `wall_thickness` | construction | mm | V |  |  |
 | `jacket` | construction |  | R |  | none \| dimple \| half pipe \| full jacket \| limpet coil Options: none, dimple, half pipe, full jacket, limpet coil |
 | `jacket_fluid` | construction |  | D |  | steam \| hot water \| cooling water Options: steam, hot water, cooling water |
@@ -1716,7 +1734,7 @@ Weighing scale / load cells
 | `material` | construction |  | R |  | AISI 304 \| AISI 316 \| painted steel Options: AISI 304, AISI 316, painted steel |
 | `protection_class` | construction |  | D |  | IP67 \| IP68 washdown Options: IP67, IP68 washdown |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -1914,7 +1932,7 @@ Speed transmitter / switch (SIC = loop)
 | `mounting` | installation |  | D |  |  |
 | `protection_class` | installation |  | D |  |  |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -1992,7 +2010,7 @@ Temperature indicator (local: no signal)
 | `dial_size` | construction | mm | D |  | dial or display: 63, 100, 160… |
 | `case_material` | construction |  | D |  |  |
 | `protection_class` | construction |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | construction |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 
 ## TK
 
@@ -2020,7 +2038,7 @@ Tank / vessel / separator
 | `head_type` | geometry |  | D |  | torispherical \| elliptical \| conical \| flat \| dished Options: torispherical, elliptical, conical, flat, dished |
 | `bottom_type` | geometry |  | D |  | conical (angle) \| dished \| flat sloped Options: conical (angle), dished, flat sloped |
 | `support` | geometry |  | D |  | legs \| skirt \| lugs \| saddles Options: legs, skirt, lugs, saddles |
-| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex Options: AISI 316L, AISI 304, duplex |
+| `shell_material` | construction |  | R |  | AISI 316L \| AISI 304 \| duplex \| carbon steel Options: AISI 316L, AISI 304, duplex, carbon steel |
 | `wall_thickness` | construction | mm | V |  |  |
 | `jacket` | construction |  | R |  | none \| dimple \| half pipe \| full jacket \| limpet coil Options: none, dimple, half pipe, full jacket, limpet coil |
 | `jacket_fluid` | construction |  | D |  | steam \| hot water \| cooling water Options: steam, hot water, cooling water |
@@ -2075,7 +2093,7 @@ Also used by: `TE`, `TS`.
 | `local_display` | signal |  | D |  | yes \| no Options: yes, no |
 | `power_supply` | signal | V DC | D |  | 24 (loop powered) |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `sil` | signal |  | D |  | none \| SIL1 \| SIL2 Options: none, SIL1, SIL2 |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
@@ -2213,7 +2231,7 @@ Also used by: `VE`, `VS`.
 | `mounting` | measurement |  | D |  | stud \| magnet \| adhesive \| proximity probe Options: stud, magnet, adhesive, proximity probe |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -2234,7 +2252,7 @@ Weight transmitter / load cells on equipment
 | `mounting_kit` | installation |  | R |  | with constraints for pipe loads |
 | `protection_class` | installation |  | D |  | IP68 |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |
@@ -2295,7 +2313,7 @@ Also used by: `ZS`.
 | `positions` | measurement |  | R |  | open \| closed \| both \| continuous Options: open, closed, both, continuous |
 | `output_signal` | signal |  | R |  | 4-20 mA \| 4-20 mA HART \| IO-Link \| PROFINET \| switch contact Options: 4-20 mA, 4-20 mA HART, IO-Link, PROFINET, switch contact |
 | `protection_class` | signal |  | D |  | IP65 \| IP67 \| IP69K Options: IP65, IP67, IP69K |
-| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex ec Options: none, Ex ia IIC T4 Ga, Ex ec |
+| `atex_marking` | signal |  | R |  | none \| Ex ia IIC T4 Ga \| Ex db IIC T6 Gb \| Ex db IIC T4 Gb … or the marking of the certificate as it is written Options: none, Ex ia IIC T4 Ga, Ex ia IIC T6 Ga, Ex ib IIC T4 Gb, Ex db IIC T6 Gb, Ex db IIC T4 Gb, Ex db IIB T4 Gb, Ex db ia IIC T6 Ga/Gb, Ex db eb IIC T4 Gb, Ex eb IIC T4 Gb, Ex ec, Ex ec IIC T4 Gc, Ex ta IIIC T85°C Da, Ex tb IIIC T85°C Db, Ex tc IIIC T85°C Dc |
 | `control_panel` | signal |  | D |  | the cabinet where its signal ends (PLC / DCS / RIO), e.g. CP-01 |
 | `junction_box` | signal |  | D |  | the field junction box its cable goes through, e.g. JB-03 |
 | `io_type` | signal |  | D |  | analog input \| analog output \| digital input \| digital output — only when the I/O list must say it before the signal is connected Options: analog input, analog output, digital input, digital output |

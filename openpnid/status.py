@@ -128,6 +128,10 @@ def alerts(db, root: Path, files: dict | None = None, outputs: list | None = Non
     hidden = sum(1 for i in found if i["severity"] == "warning") - len(warnings)
     if errors:
         out.append({"level": "error", "text": _("{n} error(s) of the Check").format(n=len(errors)), "link": "", "items": [i["message"] for i in errors]})
+    warnings, waiting_ = rd.split_proposed(warnings)
+    if waiting_:                                                              # they hide the others: counted and shown apart
+        out.append({"level": "info", "text": _("{n} finding(s) that only say: proposed, not confirmed yet").format(n=len(waiting_)), "link": "",
+                    "items": [i["message"] for i in waiting_]})
     if warnings:
         out.append({"level": "warning", "text": _("{n} warning(s) of the Check").format(n=len(warnings)), "link": "", "items": [i["message"] for i in warnings]})
     if hidden:
@@ -196,6 +200,10 @@ def report(db, root: Path, files: dict | None = None, outputs: list | None = Non
     outside = _outside(root)
     out = {"stats": stats(db), "progress": [p for p in progress(db) if p.get("step") not in outside],
            "alerts": alerts(db, root, files, outputs, fit), "missing": [m for m in missing(db) if m.get("step") not in outside]}
+    from .ops import read as rd
+    found = rd.stored_issues(db)                                              # just written by alerts()
+    out["to_judge"] = [i for i in (found or {}).get("issues", []) if i.get("key")]      # findings a person can accept with a reason
+    out["accepted"] = rd.accepted_issues(db)
     if with_review and "review_clean" not in outside:                         # 0.14.8: no P&ID in the goal, no review of it
         out["review"] = review(db, root)
     return out

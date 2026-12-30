@@ -104,7 +104,7 @@ class ProposeGroup(unittest.TestCase):
         r = ops.run(self.root, "propose_group", {"title": "Draw", "steps": [{"op": "generate", "params": {}}]}, actor="engineer", preview=True)
         self.assertEqual("not_in_a_group", r["error"]["code"])
         r = ops.run(self.root, "propose_group", {"title": "Delete", "steps": [{"op": "delete", "params": {}}]}, actor="engineer", preview=True)
-        self.assertIn(r["error"]["code"], ("not_in_a_group", "unknown_operation"))
+        self.assertEqual("missing_parameter", r["error"]["code"], r)        # 0.17.1: a removal may be a step; its target is still needed
         r = ops.run(self.root, "propose_group", {"title": "", "steps": self.steps}, actor="engineer", preview=True)
         self.assertIn(r["error"]["code"], ("empty_value", "missing_parameter"))
 

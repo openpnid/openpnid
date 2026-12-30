@@ -72,6 +72,16 @@ class Project:
             raise AssertionError(f"OpenPnID {' '.join(args)} failed ({r.returncode}):\n{r.stdout}\n{r.stderr}")
         return r
 
+    def move_drawn(self, cid: str, x: float, y: float) -> None:
+        """A symbol of the P&ID moved by hand in draw.io (page coordinates of its geometry)."""
+        import xml.etree.ElementTree as ET
+        f = next((self.root / "03_schematics/pid").glob("*.drawio"))
+        tree = ET.parse(f)
+        g = next(o for o in tree.getroot().iter("object") if o.get("id") == cid).find("mxCell/mxGeometry")
+        g.set("x", str(x))
+        g.set("y", str(y))
+        tree.write(f, encoding="utf-8", xml_declaration=True)
+
     def load(self, key: str, prune: bool = True, ok: bool = True) -> subprocess.CompletedProcess:
         return self.cli("load", str(self.path(key).relative_to(self.root).as_posix()), *(["--prune"] if prune else []), ok=ok)
 

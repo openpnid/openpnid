@@ -14,7 +14,7 @@ equipment, lines, instruments, control. What comes out is clean, consistent data
 DEXPI — ready for the 3D plant design tools and for the EPC contractors that take the project on. It does not replace
 them; it gives them better data to start from.
 
-> **Status: third public release — preview (0.17.0).** The chain from the plant model to the drawings, the lists, the
+> **Status: third public release — preview (0.17.3).** The chain from the plant model to the drawings, the lists, the
 > datasheets and the control model works today; it is not perfect yet, and until 1.0 the files can still change (each change
 > comes with its migration). Tested automatically on Linux, Windows and macOS. What it does not do yet:
 > [Known limits](#known-limits). Follow the project at [openpnid.org](https://openpnid.org).

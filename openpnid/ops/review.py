@@ -507,7 +507,7 @@ def review_rules(ws, p, preview):
                      **({"problems": problems} if problems else {})}}
 
 
-@op("review_decide", "write", "A person's decision on a finding of the review: accept it with a reason, confirm a 'checked?' (rule of type confirm), "
+@op("review_decide", "write", "A person's decision on a finding of the review, or on a finding of the check that has a key: accept it with a reason, confirm a 'checked?' (rule of type confirm), "
                               "remove a decision (it goes to the trash of the decisions) or restore one. An AI never decides: its call becomes a "
                               "proposal the user accepts or rejects in the assistant strip — say what you propose and why.", group="review",
     params={"key": {"type": "string", "description": "the key of the finding (review gives it), or of the decision to remove"},
@@ -526,7 +526,11 @@ def review_decide(ws, p, preview):
     if what in ("accept", "confirm"):
         if not key:
             raise OpError("missing_parameter", _("key: the key of the finding (review gives it)"))
-        found = next((f for f in run_review(ws.db, ws.root)["findings"] if f["key"] == key), None)
+        if key.startswith("check:"):                  # a finding of the Check that has a key (interlock_check.py)
+            from .read import _issues
+            found = next((dict(i, rule=i["code"], tag=", ".join(i["tags"][:1]), state="open") for i in _issues(ws.db) if i.get("key") == key), None)
+        else:
+            found = next((f for f in run_review(ws.db, ws.root)["findings"] if f["key"] == key), None)
         if found is None:
             raise OpError("no_finding", _("no finding of the review has the key {key} now — review lists them").format(key=key))
         if what == "accept" and not text:

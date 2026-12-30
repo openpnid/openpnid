@@ -238,9 +238,8 @@ class Finder:
         return [{"id": "roles", "kind": "roles", "rows": rows, "choices": [],
                  "title": _("{n} role(s) of components outside the catalog of their class ({k} with a proposal)").format(n=len(rows), k=hinted),
                  "message": _("tick the rows to change and choose the role from the list of the class; the rows not ticked stay as they are"),
-                 "needles": ["not a role of"], "codes": ["component.component", "component.typical", "component.component_role_expected_class",
-                                                    "component.component_role_component_catalog"],   # component.typical: what code_of gives today to the
-                                                    # finding '{where}: component {name}: {problem}' of an object of a typical (0.16.11 note)
+                 "needles": ["not a role of"], "codes": ["component.component", "component.component_role_expected_class",
+                                                    "component.component_role_component_catalog"],   # 0.17.1: component.typical retired (a fragment)
                  "any_names": sorted({r["where"].partition(".")[0] if "." in r["where"] else r["where"] for r in rows})}]   # the Check names a typical, not CODE.role
 
     def line_role(self) -> list[dict]:

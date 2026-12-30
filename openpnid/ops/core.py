@@ -118,13 +118,34 @@ class Workspace:
         self.warnings: list[str] = []
         self.deferred_tags = False    # 0.16.33 (issue #7): the preview of a proposal does not promise tags (others may wait before it)
         self._before: dict[str, bytes | None] = {}
+        self.authorised = False       # 0.17.3: this write runs under a job a person authorised (ops/authorisation.py)
+        self.in_batch = False         # a step of a batch (ops/batch.py): what needs a person is refused, not made a request
+        self._lazy = False            # the step running now only writes values: its save and its Load wait (lazy_flush)
+        self._lazy_saves: dict[str, list[str]] = {}
         self.db = None
         self.models = None
         self.open()
 
+    def _marks(self) -> list:
+        """Date and size of the files this workspace was read from (project.json, the database, the models)."""
+        files = [self.root / "project.json", self.db.path, *(self.db.model_path(k) for k in ProjectDB.DEFAULT_MODELS)]
+        out = []
+        for f in files:
+            try:
+                st = f.stat()
+                out.append((str(f), st.st_mtime_ns, st.st_size, st.st_ino))
+            except OSError:
+                out.append((str(f), None, None, None))
+        return out
+
+    def stale(self) -> bool:
+        """Was something written since this workspace was opened?"""
+        return self._opened != self._marks()
+
     def open(self) -> None:
         from ..webui.models import Models
         self.db = ProjectDB(self.root)
+        self._opened = self._marks()              # before the models are read: a write in between is seen as one
         self.models = Models(self.db)
 
     def close(self) -> None:
@@ -142,7 +163,33 @@ class Workspace:
     def data(self, key: str) -> dict:
         return self.models.files[key].data
 
+    # ---- the save and the Load of a step that only writes values wait for the next one that needs them (ops/batch.py)
+    @property
+    def lazy_pending(self) -> set:
+        return set(self._lazy_saves)
+
+    def lazy_begin(self) -> None:
+        self._lazy = True
+
+    def lazy_end(self) -> None:
+        self._lazy = False
+
+    def lazy_drop(self) -> None:
+        self._lazy_saves.clear()
+
+    def lazy_flush(self, what: str) -> None:
+        """Saves the models that wait, each once, and loads them in the order of the chain."""
+        self._lazy = False
+        waiting, self._lazy_saves = self._lazy_saves, {}
+        for key in LOAD_ORDER:
+            if key in waiting:
+                self.save(key, what if len(waiting[key]) > 1 else waiting[key][0])
+        self.load(*waiting)
+
     def save(self, key: str, what: str) -> None:
+        if self._lazy:
+            self._lazy_saves.setdefault(key, []).append(what)
+            return
         mf = self.models.files[key]
         if key not in self._before:
             self._before[key] = mf.path.read_bytes() if mf.path.exists() else None
@@ -158,16 +205,37 @@ class Workspace:
         if act is None:
             raise OpError("no_load", _("no Load is defined for the model '{model}'").format(model=key))
         paths = {k: str(mf.path.relative_to(self.root).as_posix()) for k, mf in self.models.files.items()}
-        db = self.db
+        if act["cmd"] == ["load", "{%s}" % key, "--prune"] and not self.db.needs_upgrade() and not self.db.needs_capture():
+            code, out = self._load_here(self.models.files[key].path)
+        else:                                          # another command, or a database to upgrade first: the command does it all
+            db = self.db
+            self.close()
+            code, out, _secs = actions.run(db, act["cmd"], paths)
         self.close()
-        code, out, _secs = actions.run(db, act["cmd"], paths)
         self.open()
         lines = [ln for ln in (out or "").splitlines() if ln.strip()]
         return {"model": key, "code": code, "output": lines[-12:]}
 
+    def _load_here(self, path: Path) -> tuple[int, str]:
+        """`openpnid load FILE --prune` in this process: the same function and the same output as the command, without starting Python
+        again (that start was most of the time of an operation). An error leaves the database as it was, as the command does."""
+        from ..__main__ import load_command
+        from ..webui import actions
+        actions.wait_idle(self.root)                   # a drawing is being generated from the same database: after it
+        lines: list[str] = []
+        try:
+            code = load_command(self.db, path, True, say=lambda text="": lines.append(str(text)))
+        except (KeyError, ValueError, FileNotFoundError, sqlite3.IntegrityError) as e:
+            self.db.con.rollback()
+            lines += [_("ERROR: {message}").format(message=e.args[0] if e.args else e), _("Nothing was written to the database.")]
+            code = 1
+        return code, "\n".join(lines)
+
     def load(self, *keys: str, partial_ok: bool = False) -> None:
         """Loads the models named, in the order of the chain. A Load that fails takes the whole operation back. partial_ok (0.15.47,
         the corrections): a Load that skipped records the correction did not touch is not a failure — the output says which."""
+        if self._lazy:
+            return
         for key in LOAD_ORDER:
             if key not in keys:
                 continue
@@ -313,6 +381,9 @@ def run(root, name: str, params: dict | None = None, actor: str | None = None, p
     if journal and who.lower().startswith("ai:"):
         from . import assistant
         assistant.record(root, res, params, who)
+        if res.get("authorised") and res.get("ok"):          # 0.17.3: the summary of an authorised job
+            from . import authorisation
+            authorisation.written(root, res["authorised"], res)
     return res
 
 
@@ -356,20 +427,38 @@ def _run(root, name: str, params: dict | None = None, actor: str | None = None, 
                         "(the page Requests of the dashboard, or: openpnid approve {n}). Tell the user what it does and why.").format(n=req["id"])
             return {"ok": True, **base, "needs_approval": True, "request": req["id"], "changes": req["summary"], "message": msg,
                     **({"already_waiting": True} if req.get("already") else {})}
-        if o.kind == "write" and act.restricted and not act.in_app and not preview and name not in assistant_mod.NOT_PROPOSED and (
+        job = None                                     # 0.17.3: a person authorised the whole job (ops/authorisation.py)
+        if o.kind == "write" and act.restricted and not act.in_app and not preview and name not in assistant_mod.NOT_PROPOSED \
+                and assistant_mod.proposals_on(root):
+            from . import authorisation
+            job = authorisation.covers(root, name, act.name)
+            if job:
+                base["authorised"] = job["id"]
+                ws.authorised = True
+        if o.kind == "write" and act.restricted and not act.in_app and not preview and name not in assistant_mod.NOT_PROPOSED and not job and (
                 assistant_mod.proposals_on(root) or name == "propose_group"):      # 0.16.58 (issue #6): a group of an AI is always a proposal
             ws.deferred_tags = True                    # 0.16.33 (issue #7): other proposals may be accepted first — no tag promised
             res = o.fn(ws, params, True) or {}         # 0.15.92 (point 70): "the AI proposes, I accept" — the preview becomes a proposal
+            from .group import has_removals
+            if name == "propose_group" and has_removals(params):        # 0.17.1: a group that removes something waits for a person
+                req = rq.add(Path(root), name, params, act.name, list(res.get("changes", [])), stamp=assistant_mod.files_stamp(root))
+                msg = _("Nothing was changed. This group removes something, so a person has to approve it: request {n} is waiting "
+                        "(the page Requests of the dashboard, or: openpnid approve {n}). Tell the user what it does and why.").format(n=req["id"])
+                return {"ok": True, **base, "needs_approval": True, "request": req["id"], "changes": req["summary"], "message": msg,
+                        **({"already_waiting": True} if req.get("already") else {})}
             req = rq.add(Path(root), name, params, act.name, list(res.get("changes", [])), kind="proposal", stamp=assistant_mod.files_stamp(root))
             msg = _("Nothing was changed yet. The user wants to accept the changes of an AI one by one: proposal {n} waits in the assistant "
                     "strip of the dashboard (Accept / Reject). Tell the user what it does and why; screen says later whether it was accepted.").format(n=req["id"])
+            from .authorisation import hint
+            msg = " ".join(x for x in (msg, hint(root, act.name)) if x)
             return {"ok": True, **base, "needs_approval": True, "proposal": True, "request": req["id"], "changes": req["summary"], "message": msg,
                     **({"already_waiting": True} if req.get("already") else {})}
         if preview:
             res = o.fn(ws, params, True) or {}
         else:
             with Lock(root):
-                ws.reopen()            # 0.16.62 (#49): the models as they are now — another operation may have saved them while this one waited
+                if ws.stale():         # 0.16.62 (#49): the models as they are now — another operation may have saved them while this one waited
+                    ws.reopen()
                 res = o.fn(ws, params, False) or {}
         return {"ok": True, **base, "changes": list(res.get("changes", [])), "data": res.get("data", {}), "saved": list(ws.saved),
                 "loads": ws.loads, "warnings": ws.warnings + list(res.get("warnings", []))}
@@ -380,8 +469,9 @@ def _run(root, name: str, params: dict | None = None, actor: str | None = None, 
     except sqlite3.Error as e:
         if ws is not None and ws.saved:
             ws.rollback()
-        return {"ok": False, **base, "error": {"code": "no_database", "message": _("the database of this project cannot be read ({error}): run openpnid init, "
-                                                                                 "then Load the models (the dashboard does it by itself)").format(error=e)}}
+        return {"ok": False, **base, "error": {"code": "no_database", "message": _("the database of this project is missing or cannot be read ({error}). It is outside the project folder, so a "
+                                                                                 "folder copied by hand has none: run openpnid init, then openpnid load of each model file (the "
+                                                                                 "dashboard does it by itself). To copy a project use openpnid save-as").format(error=e)}}
     except (ValueError, KeyError, FileNotFoundError) as e:
         if ws is not None and ws.saved:
             ws.rollback()

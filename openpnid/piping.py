@@ -50,6 +50,15 @@ STYLES_FILE = PKG_DIR / "line_styles.json"
 LINE_PROPS = ("mass_flow", "vol_flow", "temperature", "pressure", "density", "viscosity", "phase")
 FLOW_PROPS = ("mass_flow", "vol_flow")
 VALUE_STATUS = ("suggested", "manual", "confirmed", "proposed")        # 0.16.1 (D4): proposed = written by an AI
+PROPOSED_FIELDS = ("service", "pipe_class", "dn", "design_pressure", "design_temperature", "insulation", "insulation_thickness")
+# 0.17.1 (decision of 30/12): these fields of a line, written by an AI, are proposed (the list proposed of the line) until a person
+# confirms them — in the form of the line, or writing them again
+
+
+def proposed_fields(ln: dict) -> list[str]:
+    """0.17.1: the fields of a line record an AI proposed that still have a value, in the order of PROPOSED_FIELDS."""
+    have = ln.get("proposed") if isinstance(ln.get("proposed"), list) else []
+    return [k for k in PROPOSED_FIELDS if k in have and ln.get(k) not in (None, "")]
 RANKS = ("main", "secondary")
 TAP_NAME_RE = re.compile(r"^T([1-9]\d{0,3})$")                 # 0.13.0: taps of a line T1, T2… (the nozzles of the objects are N1, N2…)
 TAP_REF_RE = re.compile(r"^L(\d{1,6}):(T\d+)$")              # 0.13.0: a tap seen from outside: L0012:T1
@@ -622,7 +631,8 @@ class PipingLoader:
                     design_pressure=num("design_pressure"), design_temperature=num("design_temperature"), test=ln.get("test") or None,
                     master_case_id=master_id, typical_code=typical, from_typical=1 if typical else 0, note=ln.get("note") or None, sort=i, status="active",
                     typical_local=(ln.get("local") or None) if typical else None,
-                    scope=None if typical else _scope_of(ln.get("scope"), what, self.n["warnings"]))     # 0.16.55 (issue #31)
+                    scope=None if typical else _scope_of(ln.get("scope"), what, self.n["warnings"]),     # 0.16.55 (issue #31)
+                    proposed=",".join(proposed_fields(ln)) or None)                                    # 0.17.1
         lid = None
         if number not in (None, ""):
             number = int(number)
@@ -1216,6 +1226,11 @@ def check(db: ProjectDB) -> list[str]:
         sample = ", ".join(f"{r['number']:04d}/{r['case_code']} {r['property']}" for r in prop[:5]) + (" …" if len(prop) > 5 else "")
         issues.append("warn: " + _("{n} line value(s) proposed by an AI, not confirmed yet: {sample} — read them and confirm them in the form of the line")
                       .format(n=len(prop), sample=sample))
+    pf = db.rows("SELECT number, proposed FROM line WHERE status = 'active' AND proposed IS NOT NULL AND proposed <> '' ORDER BY number")     # 0.17.1
+    if pf:
+        sample = ", ".join(f"{r['number']:04d} {r['proposed'].replace(',', '/')}" for r in pf[:5]) + (" …" if len(pf) > 5 else "")
+        issues.append("warn: " + _("{n} line(s) with fields proposed by an AI, not confirmed yet: {sample} — read them and confirm them in the form of the line")
+                      .format(n=len(pf), sample=sample))
     if not lines:
         return issues
     # ends: deleted objects, missing nozzles, nozzle used twice, from == to

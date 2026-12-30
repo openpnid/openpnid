@@ -334,7 +334,7 @@ A tagged item has a **class** (`PU`, `TK`, `LS`…): it gives the tag letters, t
 
 | Code | Description | Default behaviour |
 |---|---|---|
-| `QT` | Quantity transmitter (counts, totals) | probe |
+| `QT` | Quantity transmitter (counts, totals, electric energy, gas detector) | probe |
 | `QI` | Quantity indicator (local counter, no signal) | passive |
 | `KT` | Time transmitter (timer, clock) | probe |
 | `RT` | Radiation transmitter | probe |

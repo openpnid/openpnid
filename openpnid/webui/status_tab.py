@@ -44,6 +44,7 @@ def page(db, root, files: dict, mismatch: dict | None = None, rv: str = "open") 
         out += (f"<div class='banner' style='background:#fff4e0'>{E(_('{n} orphan reference(s) in the model files: they name what is gone.').format(n=len(orph)))} "
                 f"<a class='btn' href='/orphans'>{E(_('Clean orphans…'))}</a></div>")
     out += fxp.section(fixes)
+    out += judge_section(rep)
     # --- progress
     out += f"<h2>{E(_('Progress'))}</h2><table class='nodt'><tbody>"
     for p in rep["progress"]:
@@ -67,6 +68,29 @@ def page(db, root, files: dict, mismatch: dict | None = None, rv: str = "open") 
     out += f"<h2>{E(_('Statistics'))}</h2><div class='kpis'>" + "".join(
         f"<a href='{E(s['link'])}'><b>{s['n']}</b><span>{E(s['label'])}</span></a>" for s in rep["stats"]) + "</div>"
     return out
+
+
+def judge_section(rep: dict) -> str:
+    """The findings of the Check on the meaning of the interlocks (interlock_check.py): a person corrects the logic or accepts it with
+    a reason; an accepted one stays here in grey, with who and why, and comes back when the logic changes."""
+    rows = []
+    for f in rep.get("to_judge") or []:
+        was = f.get("decision")
+        note = ("<div class='k'>" + E(_("accepted before by {by} ({text}), then changed: {what}").format(
+            by=was.get("by", ""), text=was.get("text", ""), what=", ".join(f.get("changed") or []))) + "</div>") if was else ""
+        rows.append(f"<tr><td>{E(f['message'])}{note}<details class='decide'><summary>{E(_('Accept…'))}</summary><form method='post' action='/review/decide'>"
+                    f"<input type='hidden' name='key' value='{E(f['key'])}'><input type='hidden' name='what' value='accept'>"
+                    f"<input name='text' size='40' required placeholder='{E(_('the reason, e.g. the permission really waits for this level'))}'> "
+                    f"<button class='btn'>{E(_('Accept'))}</button></form></details></td></tr>")
+    for f in rep.get("accepted") or []:
+        dec = f.get("decision") or {}
+        rows.append(f"<tr style='color:#888'><td>{E(f['message'])}<div class='k'>{E(_('accepted'))} {E(dec.get('on', ''))} — {E(dec.get('by', ''))}: {E(dec.get('text', ''))} "
+                    f"<form method='post' action='/review/decide' style='display:inline'><input type='hidden' name='key' value='{E(f['key'])}'>"
+                    f"<button class='btn' name='what' value='remove'>{E(_('Remove the decision'))}</button></form></div></td></tr>")
+    if not rows:
+        return ""
+    return (f"<h2 id='interlocks'>{E(_('Interlocks to read again'))}</h2><p class='help'>{E(_('The logic of an interlock is the condition that lets its target run. Correct it in the control model, or accept it as it is with a reason.'))}</p>"
+            f"<table class='nodt'><tbody>{''.join(rows)}</tbody></table>")
 
 
 def state_label(state: str) -> str:

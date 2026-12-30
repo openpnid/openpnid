@@ -31,6 +31,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, parse_qsl, urlparse, quote, unquote
 
 from ..db import ProjectDB
+from ..diagrams import NOTHING_DRAWN
 from ..i18n import _, ct
 from .. import project as prj
 from . import actions, chooser
@@ -830,7 +831,8 @@ class App:
         if self.state.last:
             label, code, text, secs = self.state.last
             cls = "ok" if code == 0 else "err"
-            verdict = _("OK") if code == 0 else (_("PARTIAL — records skipped") if code == 2 and "SKIPPED" in (text or "") else _("FAILED"))
+            verdict = _("OK") if code == 0 else (_("PARTIAL — records skipped") if code == 2 and "SKIPPED" in (text or "") else
+                                                       _("NOTHING TO DRAW") if code == NOTHING_DRAWN else _("FAILED"))
             out = (f"<h2>{_('Last action: {label}').format(label=E(label))} <span class='{cls}'>{verdict}</span> "
                    f"<span class='k'>{_('{seconds:.1f} s').format(seconds=secs)}</span> "
                    f"<form class='inline' method='post' action='/last/clear'><button class='btn sec' style='padding:1px 8px' title='{E(_('clear this output'))}'>&times; {E(_('clear'))}</button></form></h2>"
@@ -897,14 +899,50 @@ class App:
             elif r.get("status") == "pending":
                 seen = f"<input type='hidden' name='seen' value='{E(v.get('stamp') or '')}'>" if v.get("changed") else ""
                 out += (f"<form class='inline' method='post' action='/requests/{int(r['id'])}/approve'>{seen}<button class='btn del'>{E(_('Approve and carry out'))}</button></form> "
-                        f"<form class='inline' method='post' action='/requests/{int(r['id'])}/reject'><button class='btn sec'>{E(_('Reject'))}</button></form>")
+                        f"<form class='inline' method='post' action='/requests/{int(r['id'])}/reject'><button class='btn sec'>{E(_('Reject'))}</button></form> "
+                        f"<a class='btn sec' href='/requests/{int(r['id'])}/before-after' title='{E(_('the P&ID before and after, drawn on a copy of the project (it takes some seconds; the project does not change)'))}'>{E(_('Before / after'))}</a>")     # 0.17.2 (issue #42)
             else:
                 closed = _("{status} by {user}, {when}").format(status=r.get("status"), user=r.get("closed_by") or "?", when=str(r.get("closed", "")).replace("T", " "))
                 if r.get("note"):
                     closed += " — " + r["note"]
                 out += f"<p class='k'>{E(closed)}</p>"
+                for rp in r.get("replayed") or []:              # 0.17.2 (issue #45): where it was proposed too
+                    out += "<p class='k'>" + E(_("also proposed in {project} (request {n}, {when})").format(project=rp.get("project"), n=rp.get("request"),
+                                                                                                         when=str(rp.get("when", "")).replace("T", " "))) + "</p>"
+                if r.get("status") == "done":
+                    lab = _("Offer it to the other projects again") if r.get("only_here") else _("Only for this project")
+                    out += ((f"<p class='k'>{E(_('only for this project: not offered to the projects made from it'))}</p>" if r.get("only_here") else "")
+                            + f"<form class='inline' method='post' action='/requests/{int(r['id'])}/only-here'><input type='hidden' name='on' value='{'0' if r.get('only_here') else '1'}'>"
+                            f"<button class='btn sec' style='padding:1px 8px'>{E(lab)}</button></form>")
             out += "</div>"
         return out
+
+    def before_after_page(self, n: int) -> str:
+        """0.17.2 (issue #42): the pages of the P&ID that a waiting proposal changes, before and after, drawn on a copy."""
+        from ..ops import requests as ai_rq
+        from ..ops.before_after import make
+        r = next((x for x in ai_rq.all_requests(self.root) if int(x.get("id", 0)) == n and x.get("status") == "pending"), None)
+        back = f"<p><a href='/requests'>&larr; {E(_('Requests'))}</a></p>"
+        if r is None:
+            return back + "<p>" + E(_("There is no request {n} waiting.").format(n=n)) + "</p>"
+        res = make(self.root, r)
+        head = back + f"<h2>{E(_('Request {n}: {op}').format(n=n, op=r['op']))}</h2><ul>" + "".join(f"<li>{E(x)}</li>" for x in r.get("summary", [])) + "</ul>"
+        if res.get("error"):
+            return head + f"<div class='banner'>{E(_('Before / after could not be made: {why}. The request can be approved as always.').format(why=res['error']))}</div>"
+        if not res["pages"]:
+            return head + "<p>" + E(_("Nothing changes on the sheets of the P&ID.")) + "</p>"
+        out = [head, "<p class='help'>" + E(_("Drawn on a copy of the project: Generate, the request carried out, Generate again. Green: new; red dashed: removed; grey dashed: the old place of what moved.")) + "</p>"]
+        for p in res["pages"]:
+            what = "; ".join(x for x in (_("new: {list}").format(list=", ".join(p["new"])) if p["new"] else "",
+                                         _("removed: {list}").format(list=", ".join(p["removed"])) if p["removed"] else "",
+                                         _("moved: {list}").format(list=", ".join(p["moved"])) if p["moved"] else "") if x)
+            imgs = "".join(f"<div style='display:inline-block;vertical-align:top;margin:4px'><div class='k'>{E(lab)}</div>"
+                           f"<img src='/sheet-image/{E(Path(src).name)}' style='max-width:46vw;border:1px solid #ccc'></div>"
+                           for lab, src in ((_("before"), p["before"]), (_("after"), p["after"])) if src)
+            out.append(f"<h3>{E(p['sheet'])}</h3><p class='k'>{E(what)}</p>{imgs}")
+        out.append(f"<form class='inline' method='post' action='/requests/{n}/approve'><button class='btn del'>{E(_('Approve and carry out'))}</button></form> "
+                   f"<form class='inline' method='post' action='/requests/{n}/reject'><button class='btn sec'>{E(_('Reject'))}</button></form>")
+        return "".join(out)
 
     def history(self, db: ProjectDB) -> str:
         """0.11.8: snapshots of the project folder (git): take one, see the last ones and what changed since."""
@@ -1106,6 +1144,11 @@ class App:
             out.append("<p>" + _("Stream values, compositions and utility consumptions per case:") + f" <a class='btn' href='/balance'>{_('Balance page')}</a></p>")
         if fk == "piping":
             out.append(self._piping_settings(db, models))
+        if fk == "ctrl":                                  # 0.17.2 (issue #44): what an AI proposed, confirmed from one table
+            from ..ops.confirm import proposed as proposed_rows
+            n_ = len(proposed_rows(db, mf.data))
+            out.append("<p>" + E(_("{n} value(s) proposed by an AI wait to be confirmed:").format(n=n_) if n_ else _("Nothing proposed by an AI waits to be confirmed:"))
+                       + f" <a class='btn{'' if n_ else ' sec'}' href='/confirm-values'>{E(_('Values to confirm'))}</a></p>")
         for sec, spec in mf.spec["sections"].items():
             if spec.get("parent"):
                 continue
@@ -1543,6 +1586,10 @@ class App:
         cls = rec.get("class")
         inline_extra = ""
         is_copy = fk == "pfd" and sec in ("sub", "tsub") and bool(rec.get("same_as"))
+        by_ai = set()
+        if fk == "piping" and sec == "lines":            # 0.17.1: the fields an AI proposed, in purple until a person confirms them
+            from ..piping import proposed_fields
+            by_ai = set(proposed_fields(rec))
         for f in spec["fields"]:
             n, t = f["name"], f["type"]
             if cls and ((f.get("classes") and cls not in f["classes"]) or cls in f.get("skip_classes", [])):
@@ -1552,7 +1599,8 @@ class App:
                     out.append(self._copy_nozzles(models, sec, rec, action, back))
                 continue                                   # 0.11.5: a same_as copy shows the master's data above, read-only
             req = " *" if f.get("required") else ""
-            out.append(f"<label for='f-{n}'>{E(self._field_label(fk, sec, f))}{req}</label>")
+            ai_ = f" <span style='color:#7a3fb0;font-style:italic'>{E(_('proposed by an AI'))}</span>" if n in by_ai else ""
+            out.append(f"<label for='f-{n}'>{E(self._field_label(fk, sec, f))}{req}{ai_}</label>")
             v = vals[n]
             ro = " readonly" if f.get("readonly") else ""
             if t == "bool":
@@ -1698,10 +1746,17 @@ class App:
                 out.append(f"<div class='help'>{E(ct('form_help', fk + '.' + sec + '.' + n, f['help']))}</div>")
             if fk == "piping" and sec == "lines" and n == "taps":
                 out.append(self._taps_table(models, rec))
+            if fk == "piping" and sec == "lines" and n == "to" and action.endswith("/edit") and rec.get("number") and self._in_header(models, rec):
+                conf = _("Close the drawing in draw.io first: an open draw.io saves its old copy over the new one. Space the header?")
+                inline_extra += (f"<form method='post' action='/line/header-space' onsubmit=\"return confirm('{E(conf)}')\" style='margin:6px 0'>"
+                                 f"<input type='hidden' name='line' value='{E(str(rec.get('number')))}'><input type='hidden' name='back' value='{E(action)}'>"
+                                 f"<button class='btn sec'>{E(_('Space the header'))}</button> <span class='help'>{E(_('the tees of the header evenly between its ends, the end boxes of the branches under them — what a person placed stays (header_space); then Generate'))}</span></form>")     # 0.17.2 (issue #41)
             if fk == "piping" and sec == "lines" and n in ("inline", "taps") and action.endswith("/edit"):
                 btn, dlg = self._line_picker(models, rec, action, n, ret, nxt)    # 0.13.7: a button at the field, a small window with what is free
                 out.append(btn)
                 inline_extra += dlg                                            # after the form: a form cannot be inside a form
+        if by_ai:                                        # 0.17.1
+            out.append(f"<p><label><input type='checkbox' name='lf_confirm'> {E(_('Confirm the fields proposed by an AI (purple): {fields} — they become yours').format(fields=', '.join(sorted(by_ai))))}</label></p>")
         load_btn = (f" <button class='btn sec' name='_load' value='1'>{E(_('Save and Load'))}</button>"
                     if any(a["id"] == f"load_{fk}" for a in models.forms["actions"]) else "")      # 0.11.6
         out.append(f"<p style='margin-top:14px'><button class='btn'>{_('Save')}</button>{load_btn}</p></form>")
@@ -1920,7 +1975,7 @@ class App:
     @staticmethod
     def _link_cells(links: dict) -> dict:
         """0.15.32: the cell 'joined to' of a shaft, a power or a signal component (ConnectGuide.links / typ_links)."""
-        texts = {"drives": _("drives {item}"), "driven": _("driven by {item}"), "fed": _("fed by {item}"),
+        texts = {"drives": _("drives {item}"), "driven": _("driven by {item}"), "fed": _("fed by {item}"), "feeds": _("feeds {item}"),
                  "commanded": _("commanded by {item}"), "pv": _("measured value of {item}"), "wired": _("wired to {item}")}
         out = {}
         for name, s in links.items():
@@ -2477,6 +2532,13 @@ class App:
                          "WHERE e.status = 'active' ORDER BY e.id, p.sort"):
             out.append((f"{r['id']}:{r['code']}", f"{r['id']}:{r['code']} — #{r['id']} {r['name']}"))
         return out
+
+    @staticmethod
+    def _in_header(models: Models, rec: dict) -> bool:
+        """0.17.2 (issue #41): the line runs through a tee (N1 / N2 of a TEE): part of a header."""
+        tees = {r["tag15p"] for r in models.db.rows("SELECT t.tag15p FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id "
+                                                     "WHERE se.class_code = 'TEE' AND se.status = 'active'")}
+        return any(str(rec.get(side) or "").rpartition(":")[0] in tees and str(rec.get(side) or "").endswith((":N1", ":N2")) for side in ("from", "to"))
 
     def _line_values_table(self, models: Models, rec: dict) -> str:
         """Cases x properties of a line: inputs named lv:<case>:<property>; status and source shown (0.11, D4)."""
@@ -4220,6 +4282,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def form_data(self) -> dict:
         n = int(self.headers.get("Content-Length") or 0)
+        ctype = self.headers.get("Content-Type") or ""
+        self.uploads = {}
+        if ctype.lower().startswith("multipart/form-data"):   # 0.17.1: a form with a file (Import from a file › Choose file)
+            fields, self.uploads = parse_multipart(ctype, self.rfile.read(n))
+            self.last_raw = ""
+            return fields
         raw = self.rfile.read(n).decode("utf-8")
         self.last_raw = raw                        # multi-valued fields (checkbox groups) read it again
         return {k: v[0] for k, v in parse_qs(raw, keep_blank_values=True).items()}
@@ -4561,6 +4629,24 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/import-file":                            # 0.16.15 (point 89): an importer of a plugin reads a file into a proposal
                 from . import import_page
                 return self.send_html(app.page(_("Import from a file"), import_page.page(db), db))
+            m_ba = re.fullmatch(r"/requests/(\d+)/before-after", path)
+            if m_ba:                                              # 0.17.2 (issue #42): Before / after of a waiting proposal, on a copy
+                return self.send_html(app.page(_("Before / after"), app.before_after_page(int(m_ba[1])), db))
+            m_si = re.fullmatch(r"/sheet-image/([A-Za-z0-9_.-]+\.png)", path)
+            if m_si:                                              # 0.17.2: the pictures of Before / after (temporary folder of the computer)
+                from ..ops.before_after import OUT_DIR
+                f_ = OUT_DIR / m_si[1]
+                return self.send_file(f_ if f_.is_file() else None)
+            if path in ("/confirm-values", "/confirm-values.ods"):    # 0.17.2 (issue #44): the values of the control model to confirm
+                from . import confirm_page
+                q = {k: v[0] for k, v in parse_qs(urlparse(self.path).query).items()}
+                ctrl = Models(db).files["ctrl"].data
+                if path.endswith(".ods"):
+                    import tempfile
+                    with tempfile.TemporaryDirectory() as tmp:
+                        out = confirm_page.ods(db, ctrl, q, Path(tmp) / "values_to_confirm.ods")
+                        return self.send_bytes(out.read_bytes(), "application/vnd.oasis.opendocument.spreadsheet")
+                return self.send_html(app.page(_("Values to confirm"), confirm_page.page(db, ctrl, q), db))
             if path == "/dexpi":                                  # 0.12.1
                 return self.send_html(app.page("DEXPI", app.dexpi_page(db, parse_qs(urlparse(self.path).query)), db))
             if path == "/join":                                   # 0.15.15: a valve between two lines
@@ -5122,16 +5208,24 @@ class Handler(BaseHTTPRequestHandler):
                 return self._manoeuvre_apply(db, app, user, form)
             if path == "/line/order":                        # 0.15.23: ↑ ↓ along the line
                 return self._line_order(db, app, user, form)
+            if path == "/line/header-space":                 # 0.17.2 (issue #41): space the tees of the header of a line
+                return self._header_space(db, app, user, form)
             if path == "/line/element":                      # 0.15.28: Disconnect, Delete tap, put in line
                 return self._line_element(db, app, user, form)
             if path == "/connections/inline":                # 0.13.5
                 return self._guided_inline(db, app, user, form)
             if path == "/connections/tap":                   # 0.13.7
                 return self._guided_tap(db, app, user, form)
+            if path == "/confirm-values":                     # 0.17.2 (issue #44): Confirm selected / the group / all shown
+                from . import confirm_page
+                form["sel"] = parse_qs(getattr(self, "last_raw", "") or "").get("sel", [])
+                msg, ok, back = confirm_page.post(app, user, form)
+                app.state.flash = (msg, ok)
+                return self.redirect(back)
             if path == "/import-file":                        # 0.16.15 (point 89): Read (preview of file_import) and Import
                 from . import import_page
                 db.con.close()
-                html_, url = import_page.post(app, user, form)
+                html_, url = import_page.post(app, user, form, getattr(self, "uploads", {}) or {})
                 if url:
                     return self.redirect(url)
                 db = ProjectDB(app.root)
@@ -5271,6 +5365,12 @@ class Handler(BaseHTTPRequestHandler):
                     app.state.flash = batch(app.root, user, form.get("do") or "", parse_qs(getattr(self, "last_raw", "") or "").get("sel", []))
                 except ValueError as e:
                     app.state.flash = (str(e.args[0] if e.args else e), False)
+                return self.redirect("/requests")
+            m_oh = re.fullmatch(r"/requests/(\d+)/only-here", path)
+            if m_oh:                                          # 0.17.2 (issue #45): a request valid only for this project
+                from ..ops import run as ops_run
+                res = ops_run(app.root, "request_only_here", {"requests": [int(m_oh[1])], "on": form.get("on") != "0"}, actor=user or None)
+                app.state.flash = ("; ".join(res.get("changes") or []) if res.get("ok") else res["error"]["message"], bool(res.get("ok")))
                 return self.redirect("/requests")
             m = re.fullmatch(r"/requests/(\d+)/(approve|reject)", path)
             if m:                                             # 0.14.0: a request of an AI is carried out, or closed
@@ -6460,6 +6560,20 @@ class Handler(BaseHTTPRequestHandler):
         app.state.flash = (_("{what}: {way} along the line").format(what=lab, way=way) + " — " + (res.get("data") or {}).get("drawing", ""), not bad)
         return self.redirect(dest)
 
+    def _header_space(self, db, app, user, form):
+        """0.17.2 (issue #41): the button of the form of a line that is part of a header — the operation header_space, back to the line."""
+        from ..ops import run as ops_run
+        back = form.get("back") or ""
+        if not re.fullmatch(r"/model/piping/lines/\d+/edit", back):
+            back = "/model/piping/lines"
+        res = ops_run(app.root, "header_space", {"line": form.get("line") or "", "closed_in_drawio": True}, actor=user or None)
+        if not res.get("ok"):
+            app.state.flash = (res["error"]["message"], False)
+        else:
+            app.state.flash = ("; ".join(res.get("changes") or []) + ("" if not res.get("warnings") else " — " + "; ".join(res["warnings"])),
+                               not (res.get("data") or {}).get("no_room"))
+        return self.redirect(back)
+
     def _line_element(self, db, app, user, form):
         """0.15.28 (points 19 and 20): an element of Along the line — 'unline' (an in-line object out of the line), 'deltap' (a tap
         removed, with what it carries) after the confirmation page; 'inline' (the valve of a tap put in the line at the same place)
@@ -6636,6 +6750,21 @@ class Handler(BaseHTTPRequestHandler):
                     attrs=", ".join(f"{k} = {rec['attrs'][k]}" for k in given))] if x)
         if fk == "piping" and sec == "lines":                 # 0.11: values per case — a typed value becomes manual, a cleared one goes back to the suggestion
             errors += self._line_values_from_form(rec, old, form)
+            from ..piping import PROPOSED_FIELDS              # 0.17.1: a field the person changes, or all with the box, is no longer proposed
+
+            def same_(a, b):
+                try:
+                    return float(a) == float(b)
+                except (TypeError, ValueError):
+                    return str(a).strip() == str(b).strip()
+            keep = [k for k in (rec.get("proposed") if isinstance(rec.get("proposed"), list) else [])
+                    if k in PROPOSED_FIELDS and rec.get(k) not in (None, "") and same_(rec.get(k), old.get(k))]
+            if form.get("lf_confirm") in ("on", "1", True):
+                keep = []
+            if keep:
+                rec["proposed"] = keep
+            else:
+                rec.pop("proposed", None)
         if fk == "piping" and sec == "lines" and rec.get("typical"):     # 0.15.57 (point 54): the ends of a line of the typical
             from ..piping import typical_end_fix
             for end in ("from", "to"):
@@ -7453,6 +7582,28 @@ class Handler(BaseHTTPRequestHandler):
                 written[(case, prop)] = raw
         set_line_values(rec, old.get("values"), written, confirm_proposed=form.get("lv_confirm") in ("on", "1", True))
         return []
+
+
+def parse_multipart(ctype: str, body: bytes) -> tuple[dict, dict]:
+    """0.17.1: a multipart/form-data body → ({field: text}, {field: (file name, bytes)}); the last value of a field wins."""
+    from email.parser import BytesParser
+    from email.policy import default as email_default
+    msg = BytesParser(policy=email_default).parsebytes(b"Content-Type: " + ctype.encode("latin-1") + b"\r\nMIME-Version: 1.0\r\n\r\n" + body)
+    fields, files = {}, {}
+    if not msg.is_multipart():
+        return fields, files
+    for part in msg.iter_parts():
+        name = part.get_param("name", header="content-disposition")
+        if not name:
+            continue
+        data = part.get_payload(decode=True) or b""
+        fname = part.get_filename()
+        if fname is not None:
+            if fname or data:
+                files[name] = (fname, data)
+        else:
+            fields[name] = data.decode(part.get_content_charset() or "utf-8", errors="replace")
+    return fields, files
 
 
 def load_summary(label: str, code: int, out: str) -> tuple[str, bool]:

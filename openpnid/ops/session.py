@@ -139,6 +139,10 @@ def session_begin(ws, p, preview):
     for key, mf in ws.models.files.items():
         if mf.path.exists():
             (d / (key + ".json")).write_bytes(mf.path.read_bytes())
+    from .sheet_image import drawings                  # 0.17.2 (issue #37): the drawings of the P&ID too (sheet_place, placed_reset)
+    for dw in drawings(ws.root, ws.db.config):
+        (d / "drawings").mkdir(exist_ok=True)
+        (d / "drawings" / dw.name).write_bytes(dw.read_bytes())
     rows.append({"id": sid, "state": "open", "note": p.get("note") or "", "actor": ws.actor.label, "started": datetime.now().isoformat(timespec="seconds")})
     _write_index(ws, rows)
     return {"changes": [_("session {n} opened").format(n=sid)], "data": {"session": sid}}
@@ -178,14 +182,33 @@ def session_undo(ws, p, preview):
     summary = changes_since(ws, row)
     files = summary["files_changed"]
     changes = [_("session {n}: the {models} model(s) go back as they were at {when}").format(n=row["id"], models=", ".join(files) or "-", when=row["started"])]
-    if preview or not files:
+    from .sheet_image import drawings                  # 0.17.2 (issue #37): a drawing changed by an operation goes back too
+    saved_dir = _dir(ws) / str(row["id"]) / "drawings"
+    pid_dir = drawings(ws.root, ws.db.config)[0].parent if drawings(ws.root, ws.db.config) else None
+    back = [q for q in sorted(saved_dir.glob("*.drawio")) if pid_dir is not None and (pid_dir / q.name).exists()
+            and (pid_dir / q.name).read_bytes() != q.read_bytes()] if saved_dir.is_dir() else []
+    if back:
+        changes.append(_("the drawing(s) {files} go back as they were (the version now goes into their history)").format(files=", ".join(q.name for q in back)))
+    if preview or not (files or back):
+        return {"changes": changes, "data": summary}
+    if back:
+        from ..drawing_history import before_write
+        for q in back:
+            before_write(ws.db, pid_dir / q.name, _("before session_undo"))
+            (pid_dir / q.name).write_bytes(q.read_bytes())
+    if not files:
+        rows = _index(ws)
+        for r in rows:
+            if r["id"] == row["id"]:
+                r.update(state="undone", ended=datetime.now().isoformat(timespec="seconds"), undone_by=ws.actor.label)
+        _write_index(ws, rows)
         return {"changes": changes, "data": summary}
     then = _then(ws, row)
     for key in files:
         path = ws.models.files[key].path
         ws._before[key] = path.read_bytes() if path.exists() else None
-        if then[key] is None:
-            path.unlink(missing_ok=True)
+        if then[key] is None:                       # the model did not exist: an empty one, so that its Load empties the database too
+            path.write_text(json.dumps({"level": key.upper()}) + "\n", encoding="utf-8")
         else:
             path.write_bytes(then[key])
         ws.saved.append(key)

@@ -39,11 +39,15 @@ def _lines(ws, p: dict, data: dict) -> list[tuple[int, dict]]:
 
 @op("line_set", "write", "0.16.1: writes fields of a line, or of several lines at once (lines): service, pipe class (a class of the project), DN, rank, "
                          "stream and fraction, utility, insulation, tracing, design pressure and temperature, test, fluid, the client's number, "
-                         "note — a field given as null is emptied — and loads the piping model. The values per case: line_values_set.",
+                         "note — a field given as null is emptied — and loads the piping model. The values per case: line_values_set. "
+                         "0.17.1: service, pipe class, DN, design pressure and temperature and insulation written by an AI are proposed "
+                         "(the list proposed of the line, a warning of the Check) until a person confirms them: in the form of the line, "
+                         "writing them again, or with confirm.",
     group="build",
     params={"line": {"type": "string", "description": "a number (12, 0012, L0012) or CODE:L7 for a line of a typical"},
             "lines": {"type": "array", "items": {"type": "string"}, "description": "several lines, the same fields for all"},
-            **{k: {"type": v, "description": "null empties it"} for k, v in LINE_FIELDS.items()}})
+            **{k: {"type": v, "description": "null empties it"} for k, v in LINE_FIELDS.items()},
+            "confirm": {"type": "boolean", "description": "a person only: the fields an AI proposed on these lines become theirs"}})
 def line_set(ws, p, preview):
     data = ws.data("piping")
     if preview:
@@ -57,7 +61,10 @@ def line_set(ws, p, preview):
                 raise OpError("wrong_type", _("line_set: parameter '{name}' must be number").format(name=k)) from None
         if LINE_FIELDS[k] in ("number", "integer") and isinstance(fields[k], float) and fields[k].is_integer():
             fields[k] = int(fields[k])
-    if not fields:
+    confirm = p.get("confirm") in (True, "true", "1", "yes", 1)
+    if confirm and ws.actor.is_ai:
+        raise OpError("ai_cannot_confirm", _("an AI never confirms a value: it proposes, a person confirms"))
+    if not fields and not confirm:
         raise OpError("missing_parameter", _("give at least one field of the line: {list}").format(list=", ".join(LINE_FIELDS)))
     if fields.get("pipe_class"):
         have = [str(c.get("code")) for c in data.get("pipe_classes", []) or [] if isinstance(c, dict)]
@@ -66,15 +73,34 @@ def line_set(ws, p, preview):
                           .format(code=fields["pipe_class"], list=", ".join(have) or "-"))
     if fields.get("rank") not in (None, "main", "secondary"):
         raise OpError("bad_option", _("rank '{rank}': main or secondary").format(rank=fields["rank"]))
+    from ..piping import PROPOSED_FIELDS, proposed_fields
     changes = []
     for i, ln in _lines(ws, p, data):
+        before = set(proposed_fields(ln))
         for k, v in fields.items():
             if v is None or v == "":
                 ln.pop(k, None)
             else:
                 ln[k] = v
+        now = set(proposed_fields(ln))
+        if ws.actor.is_ai:                    # 0.17.1 (decision of 30/12): what an AI writes stays proposed until a person confirms it
+            now |= {k for k, v in fields.items() if k in PROPOSED_FIELDS and v not in (None, "")}
+        else:                                 # a person who writes a field makes it theirs
+            now -= set(fields)
+        if confirm:
+            now = set()
+        now = [k for k in PROPOSED_FIELDS if k in now and ln.get(k) not in (None, "")]
+        if now:
+            ln["proposed"] = now
+        else:
+            ln.pop("proposed", None)
         name = ln.get("number") or (f"{ln.get('typical')}:{ln.get('local')}" if ln.get("typical") else f"#{i}")
-        changes.append(_("line {line}: {fields}").format(line=name, fields=", ".join(f"{k} = {'—' if v in (None, '') else v}" for k, v in fields.items())))
+        text = ", ".join(f"{k} = {'—' if v in (None, '') else v}" for k, v in fields.items())
+        if now:
+            text += " " + _("(proposed: {fields})").format(fields=", ".join(now))
+        if before - set(now):
+            text += ("; " if text else "") + _("confirmed: {fields}").format(fields=", ".join(k for k in PROPOSED_FIELDS if k in before - set(now)))
+        changes.append(_("line {line}: {fields}").format(line=name, fields=text))
     if preview:
         return {"changes": changes}
     ws.save("piping", _("data of the lines"))

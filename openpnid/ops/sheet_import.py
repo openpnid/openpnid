@@ -57,6 +57,8 @@ def _value(raw: str, header_uom: str | None, spec: dict):
     opts = spec.get("options")
     if opts:
         hit = option_match(raw, opts)                     # 0.15.98: also the short code (FC) or the words in brackets
+        if hit is None and spec.get("open"):              # 0.17.3: the usual values, others as they are written
+            hit = raw
         return (hit, None, None) if hit is not None else (None, None, _("'{value}' is not one of: {options}").format(value=raw, options=" | ".join(map(str, opts))))
     num, uom = _number(raw)
     want = spec.get("uom")

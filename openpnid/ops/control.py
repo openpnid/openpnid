@@ -169,18 +169,40 @@ def setpoint_set(ws, p, preview):
     return _write(ws, "setpoints", row, preview, _("setpoint {tag}/{state}").format(tag=p["tag"], state=p["state"]))
 
 
+def _switch_alarm(ws, target: str) -> tuple[str | None, str | None]:
+    """(switch_function, the type of alarm it stands for) of a switch — a tag or TYPICAL.role; (None, None) for anything else."""
+    from ..db import attr_value
+    value = ws.db.scalar("SELECT a.value FROM attr a JOIN v_tag t ON t.sub_equipment_id = a.owner_id WHERE a.owner_kind = 'sub_equipment' "
+                         "AND a.key = 'switch_function' AND t.tag15p = ?", (target,))
+    if value is None and "." in target:
+        code, role = target.split(".", 1)
+        for t in ws.data("pfd").get("typicals", []) or []:
+            if t.get("code") == code:
+                rec = next((s for s in t.get("sub", []) or [] if s.get("role") == role), {})
+                value = attr_value((rec.get("attrs") or {}).get("switch_function"))
+    return value, ws.db.ALARM_FOR_FUNCTION.get(str(value or "").strip())
+
+
 @op("alarm_set", "write", "0.15.139: writes an alarm (LL, L, H, HH) of a probe or a calc in a plant state, or in every state (state *), and loads the "
                           "control model; used=false keeps the row but disables the alarm in that state. Written by an AI the row is proposed.",
     group="control",
     params={"tag": {"type": "string", "description": "15P tag (behaviour with has_alarm) or TYPICAL.role"},
-            "state": {"type": "string", "description": "a plant state, or * (every state)"}, "type": {"type": "string", "description": "LL | L | H | HH"},
+            "state": {"type": "string", "description": "a plant state, or * (every state)"}, "type": {"type": "string", "description": "LL | L | H | HH; a switch: leave it out, it follows from its switch_function (high-high: HH)"},
             "value": {"type": "number"}, "uom": {"type": "string"}, "delay_s": {"type": "number"}, "used": {"type": "boolean"},
             "sys_reaction": {"type": "string"}, "op_reaction": {"type": "string"}, "time_to_react": {"type": "string"},
             "consequences": {"type": "string"}, "note": {"type": "string"}, "status": {"type": "string", "description": "a person only: confirmed"}},
-    required=("tag", "state", "type"))
+    required=("tag", "state"))
 def alarm_set(ws, p, preview):
     _check_target(ws, p["tag"], "has_alarm")
     _check_state(ws, p["state"], True)
+    fn, want = _switch_alarm(ws, str(p["tag"]).strip())
+    if want and p.get("type") in (None, ""):
+        p = dict(p, type=want)
+    elif want and p["type"] in ("LL", "L", "H", "HH") and p["type"] != want:
+        raise OpError("bad_option", _("{tag} is a switch with switch_function {function}: its alarm is {want}, not {type} — also to say that it is not used "
+                                      "(used false); leave type out and it is set by itself").format(tag=p["tag"], function=fn, want=want, type=p["type"]))
+    if p.get("type") in (None, ""):
+        raise OpError("missing_parameter", _("alarm_set: parameter(s) missing: type (LL, L, H or HH)"))
     if p["type"] not in ("LL", "L", "H", "HH"):
         raise OpError("bad_option", _("alarm type '{type}': LL, L, H or HH").format(type=p["type"]))
     row = _row(p, ("tag", "state", "type", "value", "uom", "delay_s", "sys_reaction", "op_reaction", "time_to_react", "consequences", "note"))
@@ -357,6 +379,9 @@ def _term_ref(t: dict) -> str:
         return obj or code
     if kind == "switch":
         return obj
+    if not code:
+        need = {"onoff": _("on or off"), "alarm": _("LL, L, H or HH"), "threshold": _("the code of the threshold")}[kind]
+        raise OpError("bad_logic", _("term {object} of kind {kind}: the code is missing — {need}").format(object=obj or "?", kind=kind, need=need))
     return f"{obj}.{code}"
 
 
@@ -373,6 +398,33 @@ def logic_structure(text: str) -> list[dict]:
             for g, group in enumerate(groups, start=1)]
 
 
+def _term(t):
+    from .. import interlock_logic as L
+    return L.Term(bool(t.get("not")), _term_ref(t)) if isinstance(t, dict) else L.Term(False, str(t))
+
+
+def trips_text(causes) -> str:
+    """trips_if: a list of causes, any one of which stops the target — a cause is one term, or a list of terms that hold together
+    (A AND B) → the canonical text of the condition that lets it run (De Morgan)."""
+    from .. import interlock_logic as L
+    if not isinstance(causes, list) or not causes:
+        raise OpError("bad_logic", _("trips_if: a list of causes, any one of which stops the target — a cause is a term, or a list of terms that must hold "
+                                     "together: [{{\"ref\": \"30010TT001.HH\"}}, [{{\"ref\": \"30010LS002\"}}, {{\"ref\": \"30010XV001.off\"}}]]").format())
+    out = []
+    try:
+        for c in causes:
+            terms = c.get("terms") if isinstance(c, dict) and "terms" in c else c
+            terms = terms if isinstance(terms, list) else [terms]
+            if not terms or not all(isinstance(t, (dict, str)) for t in terms):
+                raise OpError("bad_logic", _("trips_if: a cause is a term, or a list of terms that must hold together (A AND B); an OR inside a cause is two causes"))
+            out.append([_term(t) for t in terms])
+        text = L.text(L.from_trips(out))
+        L.parse(text)
+    except L.LogicError as e:
+        raise OpError("bad_logic", str(e)) from None
+    return text
+
+
 def logic_text(groups) -> str:
     """Structured logic (a list of groups, each a list of terms or {terms: [...]}) → the canonical text; refused with the reason."""
     from .. import interlock_logic as L
@@ -384,7 +436,7 @@ def logic_text(groups) -> str:
             terms = g.get("terms") if isinstance(g, dict) else g
             if not isinstance(terms, list) or not terms:
                 raise OpError("bad_logic", _("logic: every group is a non-empty list of terms"))
-            out.append([L.Term(bool(t.get("not")), _term_ref(t)) if isinstance(t, dict) else L.Term(False, str(t)) for t in terms])
+            out.append([_term(t) for t in terms])
         text = L.text(out)
         L.parse(text)                                    # the same rules as the file: no term twice, no deeper nesting
     except L.LogicError as e:
@@ -428,19 +480,45 @@ def _check_terms(ws, text: str) -> None:
                                          "a switch with its tag alone, .on / .off on a pump, a valve or a motor").format(ref=t.ref, obj=t.obj, flag=flag))
 
 
-@op("interlock_set", "write", "0.15.142: writes an interlock — code (IL-…), target (tag or TYPICAL.role: one per instance), kind, the logic as "
-                              "STRUCTURED groups (ANDed) of terms (ORed), safe state, delay, reset — added, or changed where the code is there, "
-                              "and loads the control model. Returns the canonical text and the terms with their ids. Written by an AI it is "
-                              "proposed until a person confirms it.", group="control",
+def _interlock_words(ws, target: str, text: str, safe: str) -> dict:
+    """The logic said in words, both ways: when the target may leave its safe state, and what brings it back."""
+    from .. import interlock_logic as L
+    keep, stop = L.in_words(L.parse(text))
+    obj = target.split(".", 1)
+    cls = ws.db.scalar("SELECT se.class_code FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE t.tag15p = ?", (target,)) or (
+        ws.db.scalar("SELECT class_code FROM v_typical WHERE typical = ? AND role = ?", tuple(obj)) if len(obj) == 2 else None) or ""
+    valve = cls.endswith("V") and cls not in ("EV", "DV")
+    while_, any_of = "; ".join(keep), "; ".join(stop)
+    if valve and safe == "on":
+        s = [_("{tag} may close only while: {list}"), _("{tag} opens if any of: {list}"), _("safe state: open")]
+    elif valve:
+        s = [_("{tag} may open only while: {list}"), _("{tag} closes if any of: {list}"), _("safe state: closed")]
+    elif safe == "on":
+        s = [_("{tag} may stop only while: {list}"), _("{tag} runs if any of: {list}"), _("safe state: running")]
+    else:
+        s = [_("{tag} may run only while: {list}"), _("{tag} stops if any of: {list}"), _("safe state: stopped")]
+    return {"only_while_all": keep, "back_if_any": stop, "safe_state": safe, "sentences": [s[0].format(tag=target, list=while_), s[1].format(tag=target, list=any_of), s[2]]}
+
+
+@op("interlock_set", "write", "0.15.142: writes an interlock. The logic is the condition that LETS THE TARGET RUN, never the cause that trips it: a pump "
+                              "that stops on a low-low level or on the emergency stop is NOT level AND NOT stop — right: groups "
+                              "[[{ref: 30010LS002, not: true}], [{ref: 30010HS001, not: true}]]; wrong: [[{ref: 30010LS002}, {ref: 30010HS001}]] (it would "
+                              "run only in the emergency). Thinking in causes, give trips_if instead of groups: [{ref: 30010LS002}, {ref: 30010HS001}] (any "
+                              "one trips) and the program writes the condition. Code (IL-…), target (tag or TYPICAL.role: one per instance), "
+                              "kind, safe state, delay, reset — added, or changed where the code is there, and the control model is loaded. The answer "
+                              "says in words when the target may run and what stops it: read it back. Written by an AI it is proposed until a person "
+                              "confirms it.", group="control",
     params={"code": {"type": "string", "description": "IL- then capitals, digits, _ or -"},
             "target": {"type": "string", "description": "15P tag (behaviour with can_be_interlocked) or TYPICAL.role"},
             "kind": {"type": "string", "description": "permission | interlock | trip | absolute"},
-            "groups": {"type": "array", "description": "[[term, …], …]: the groups are ANDed, the terms of a group ORed; a term is {ref: '30010TT001.HH', not: true} "
+            "groups": {"type": "array", "description": "what lets the target run: [[term, …], …]: the groups are ANDed, the terms of a group ORed; a term is {ref: '30010TT001.HH', not: true} "
                        "or {object, kind: alarm|threshold|switch|onoff|state|interlock, code, not}", "items": {"type": "array"}},
+            "trips_if": {"type": "array", "description": "instead of groups — the causes, any one of which stops the target: [cause, …]; a cause is a term as in groups, "
+                         "or a list of terms that must hold together (A AND B)"},
             "safe_state": {"type": "string", "description": "off (default) | on"}, "delay_s": {"type": "number"},
             "reset": {"type": "string", "description": "auto | manual"}, "description": {"type": "string"}, "note": {"type": "string"},
             "status": {"type": "string", "description": "a person only: confirmed"}},
-    required=("code", "target", "kind", "groups"))
+    required=("code", "target", "kind"))
 def interlock_set(ws, p, preview):
     from .. import interlock_logic as L
     code = str(p["code"]).strip()
@@ -452,13 +530,20 @@ def interlock_set(ws, p, preview):
         if p.get(k) not in (None, "") and p[k] not in allowed:
             raise OpError("bad_option", _("{key} '{value}': {list}").format(key=k, value=p[k], list=" or ".join(allowed)))
     _check_target(ws, p["target"], "can_be_interlocked")
-    text = logic_text(p["groups"])
+    if p.get("groups") and p.get("trips_if"):
+        raise OpError("bad_logic", _("give groups (what lets the target run) or trips_if (what stops it), not both"))
+    if p.get("groups") is None and p.get("trips_if") is None:
+        raise OpError("missing_parameter", _("interlock_set: the logic is missing — groups (what lets the target run) or trips_if (the causes that stop it)"))
+    text = trips_text(p["trips_if"]) if p.get("trips_if") is not None and not p.get("groups") else logic_text(p["groups"])
     _check_terms(ws, text)
     row = {"code": code, "target": str(p["target"]).strip(), "kind": p["kind"], "logic": text}
     row.update(_row(p, ("safe_state", "delay_s", "reset", "description", "note")))
     row["status"] = _status(ws, p)
     out = _write(ws, "interlocks", row, preview, _("interlock {code}").format(code=code))
     out["data"]["logic"] = text
+    words = _interlock_words(ws, row["target"], text, out["data"]["row"].get("safe_state") or "off")
+    out["changes"] += words["sentences"]
+    out["data"]["in_words"] = words
     out["data"]["groups"] = logic_structure(text)
     return out
 

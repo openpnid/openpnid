@@ -683,5 +683,281 @@ class ProjectColour(Base):
                 self.assertGreaterEqual(pc.contrast(meaning, tint), 3.0, (key, meaning))
 
 
+class WhoPlacedIt(DrawnPlant):
+    """0.17.2 (#39): every symbol and route of a sheet says who placed it — auto (Generate), ai (an operation), person (moved in draw.io);
+    a drawing of before has everything person; placed_reset gives a selection back to the program; sheet_geometry reads it."""
+
+    def geo(self, **kw):
+        return {o["id"]: o for o in self.ok("sheet_geometry", {"sheet": "pid-30010", **kw}, actor="ai:test")["data"]["objects"]}
+
+    def move(self, cid, dx):
+        import xml.etree.ElementTree as ET
+        tree = ET.parse(self.drawing)
+        for o in tree.getroot().iter("object"):
+            if o.get("id") == cid:
+                g = o.find("mxCell/mxGeometry")
+                g.set("x", str(float(g.get("x")) + dx))
+        tree.write(self.drawing, encoding="utf-8")
+
+    def test_auto_person_and_back(self):
+        geo = self.geo()
+        tank = f"o:{self.tank}"
+        self.assertEqual("auto", geo[tank]["placed"])
+        self.assertTrue(all(o["placed"] == "auto" for o in geo.values()), geo)
+        x0 = geo[tank]["x"]
+        self.move(tank, 100)                                         # moved by hand in draw.io
+        self.assertEqual("person", self.geo()[tank]["placed"])
+        self.assertEqual([tank], list(self.geo(placed="person")))
+        self.ok("generate", {"what": "pid"})
+        geo = self.geo()
+        self.assertEqual(("person", x0 + 100), (geo[tank]["placed"], geo[tank]["x"]))     # kept where the person put it, and said
+        r = ops.run(self.root, "placed_reset", {"sheet": "pid-30010", "ids": [self.tank]})
+        self.assertEqual("missing_parameter", r["error"]["code"])                       # the drawing must be closed in draw.io
+        r = self.ok("placed_reset", {"sheet": "pid-30010", "ids": [self.tank], "closed_in_drawio": True})
+        self.assertEqual([tank], r["data"]["ids"])
+        geo = self.geo()
+        self.assertEqual(("auto", x0 + 100), (geo[tank]["placed"], geo[tank]["x"]))       # nothing moved
+        self.ok("generate", {"what": "pid"})
+        self.assertEqual("auto", self.geo()[tank]["placed"])
+
+    def test_a_drawing_of_before(self):
+        import xml.etree.ElementTree as ET
+        tree = ET.parse(self.drawing)
+        for o in tree.getroot().iter("object"):
+            o.attrib.pop("p15_at", None)
+            o.attrib.pop("p15_placed", None)
+        tree.write(self.drawing, encoding="utf-8")
+        geo = self.geo()
+        drawn = [o for o in geo.values() if not o.get("parked")]
+        self.assertTrue(drawn and all(o["placed"] == "person" for o in drawn), geo)
+        self.ok("generate", {"what": "pid"})
+        self.assertEqual("person", self.geo()[f"o:{self.tank}"]["placed"])
+
+
+class PlaceOnASheet(WhoPlacedIt):
+    """0.17.2 (#37, #40): sheet_place moves only what it lists — by coordinates or by relation (left_of / right_of… with gap, between,
+    on_line after / before), never onto another symbol; what a person placed only with also_placed; the drawing closed in draw.io; the
+    session undoes it; Generate keeps it, placed ai."""
+
+    def place(self, items=None, routes=None, **kw):
+        return ops.run(self.root, "sheet_place", {"sheet": "pid-30010", "items": items or [], "routes": routes or [], "closed_in_drawio": True, **kw},
+                       actor="ai:test", approved_by="engineer")
+
+    def texts(self):
+        import xml.etree.ElementTree as ET
+        from openpnid.ops.sheet_image import geometry
+        from openpnid.pid.pid_drawio import diagram_root
+        d = next(d for d in ET.parse(self.drawing).getroot().iter("diagram") if d.get("id") == "pid-30010")
+        return geometry(diagram_root(d))["texts"]
+
+    def test_by_coordinates_with_the_texts(self):
+        pump = f"o:{self.pump}"
+        before = self.geo()
+        texts = {k: v for k, v in self.texts().items() if k.startswith(f"tg:{pump}")}
+        self.assertTrue(texts)
+        r = ops.run(self.root, "sheet_place", {"sheet": "pid-30010", "items": [{"tag": self.pump, "x": 900, "y": 700}]}, actor="ai:test", approved_by="engineer")
+        self.assertEqual("missing_parameter", r["error"]["code"])                      # closed_in_drawio
+        r = self.place([{"tag": self.pump, "x": 900, "y": 700}])
+        self.assertTrue(r["ok"], r)
+        geo = self.geo()
+        self.assertEqual((900, 700, "ai"), (geo[pump]["x"], geo[pump]["y"], geo[pump]["placed"]))
+        self.assertEqual(before[f"o:{self.tank}"]["x"], geo[f"o:{self.tank}"]["x"])      # nothing else moved
+        now = self.texts()
+        dx = 900 - before[pump]["x"]
+        for k, (x, *_rest) in texts.items():
+            self.assertAlmostEqual(x + dx, now[k][0], places=0)                      # its tag went with it
+        self.ok("generate", {"what": "pid"})
+        geo = self.geo()
+        self.assertEqual((900, 700, "ai"), (geo[pump]["x"], geo[pump]["y"], geo[pump]["placed"]))
+
+    def test_what_a_person_placed(self):
+        tank = f"o:{self.tank}"
+        self.move(tank, 60)
+        x = self.geo()[tank]["x"]
+        r = self.place([{"tag": self.tank, "x": 1200, "y": 900}])
+        self.assertTrue(r["ok"], r)
+        self.assertEqual([tank], r["data"]["placed_by_person"])
+        self.assertEqual(x, self.geo()[tank]["x"])                                     # left where the person put it
+        self.assertTrue(r["ok"] and self.place([{"tag": self.tank, "x": 1200, "y": 900}], also_placed=True)["ok"])
+        self.assertEqual(1200, self.geo()[tank]["x"])
+
+    def test_by_relation_never_on_a_symbol(self):
+        from openpnid.ops.sheet_image import _overlap
+        r = self.place([{"tag": self.filt, "right_of": self.tank, "gap": 80}])
+        self.assertTrue(r["ok"], r)
+        geo = self.geo()
+        rect = lambda k: (geo[k]["x"], geo[k]["y"], geo[k]["w"], geo[k]["h"])           # noqa: E731
+        t, f = rect(f"o:{self.tank}"), rect(f"o:{self.filt}")
+        self.assertGreaterEqual(f[0], t[0] + t[2])
+        others = [rect(k) for k in geo if k != f"o:{self.filt}" and not geo[k].get("parked")]
+        self.assertFalse(any(_overlap(f, o, 2.0) for o in others), (f, others))
+        r = self.place([{"tag": self.pump, "between": [self.tank, self.filt]}])
+        self.assertTrue(r["ok"], r)
+        r = self.place([{"tag": self.pump, "on_line": self.l1, "after": self.tank, "gap": 60}])
+        self.assertTrue(r["ok"], r)
+        self.assertIn("on line", r["changes"][0])
+        r = self.place([{"tag": self.pump, "left_of": "nothing-here"}])
+        self.assertEqual("not_found", r["error"]["code"])
+
+    def test_the_session_undoes_it(self):
+        self.ok("session_begin", {"note": "place"})
+        was = self.drawing.read_bytes()
+        self.assertTrue(self.place([{"tag": self.pump, "x": 900, "y": 700}])["ok"])
+        self.assertNotEqual(was, self.drawing.read_bytes())
+        self.ok("session_undo", {})
+        self.assertEqual(was, self.drawing.read_bytes())
+
+
+class HeaderSpace(DrawnPlant):
+    """0.17.2 (#41): header_space spreads the tees of a header between its ends and puts the end boxes of the branches under them —
+    only when asked; no room: nothing moves; what a person placed is a fixed point."""
+
+    def setUp(self):
+        super().setUp()
+        for code in ("BL-A", "BL-B", "BL-C"):
+            self.ok("battery_limit_add", {"code": code, "name": code, "kind": "process", "direction": "out"})
+            self.ok("connect", {"from": f"L{int(self.l2):04d}", "to": code})
+        self.ok("generate", {"what": "pid"})
+        self.tees = [f"30010TEE00{n}" for n in (1, 2, 3)]
+
+    def geo(self):
+        return {o["id"]: o for o in self.ok("sheet_geometry", {"sheet": "pid-30010"})["data"]["objects"]}
+
+    def space(self):
+        return self.ok("header_space", {"line": self.l2, "closed_in_drawio": True}, actor="ai:test", approved_by="engineer")
+
+    def test_no_room_then_spaced(self):
+        was = self.drawing.read_bytes()
+        r = self.space()
+        self.assertIn("no room", r["changes"][0])
+        self.assertEqual(was, self.drawing.read_bytes())                                 # nothing moved
+        self.ok("sheet_place", {"sheet": "pid-30010", "items": [{"tag": self.filt, "x": 1300, "y": 300}], "closed_in_drawio": True})
+        r = self.space()
+        self.assertEqual([f"o:{t}" for t in self.tees], r["data"]["moved"])
+        geo = self.geo()
+        xs = [geo[f"o:{t}"]["x"] for t in self.tees]
+        self.assertAlmostEqual(xs[1] - xs[0], xs[2] - xs[1], delta=1)                    # evenly
+        self.assertEqual({"ai"}, {geo[f"o:{t}"]["placed"] for t in self.tees})
+        self.assertEqual(1, len({geo[f"o:{t}"]["y"] for t in self.tees}))               # on one run
+        self.ok("generate", {"what": "pid"})
+        self.assertEqual([], json.loads(self.sql("SELECT value FROM meta WHERE key = 'pid_parked'")[0][0]))
+        r = self.space()                                                                 # the boxes of the branches, under their tees
+        geo = self.geo()
+        for t, bl in zip(self.tees, ("BL-A", "BL-B", "BL-C")):
+            box = geo[f"b:pid-30010:{bl}"]
+            self.assertAlmostEqual(box["x"] + box["w"] / 2, geo[f"o:{t}"]["x"] + geo[f"o:{t}"]["w"] / 2, delta=1)
+        self.assertEqual([], r["warnings"])
+
+    def test_the_button_of_the_line(self):
+        from support import Web
+        self.ok("sheet_place", {"sheet": "pid-30010", "items": [{"tag": self.filt, "x": 1300, "y": 300}], "closed_in_drawio": True})
+        idx = next(i for i, ln in enumerate(self.lines()) if str(ln.get("number")) == self.l2)
+        url = f"/model/piping/lines/{idx}/edit"
+        web = Web(type("P", (), {"root": self.root})())
+        try:
+            body = web.get(url)[2]
+            self.assertIn("Space the header", body)
+            status, h, _b = web.post("/line/header-space", {"line": self.l2, "back": url})
+            self.assertEqual(303, status)
+            self.assertIn("tee 30010TEE001", web.get(url)[2])
+        finally:
+            web.close()
+        self.assertEqual("auto", self.geo()["o:30010TEE001"]["placed"])                # asked by a person, placed by the program
+
+    def test_a_tee_of_a_person_stays(self):
+        self.ok("sheet_place", {"sheet": "pid-30010", "items": [{"tag": self.filt, "x": 1300, "y": 300}], "closed_in_drawio": True})
+        self.ok("sheet_place", {"sheet": "pid-30010", "items": [{"tag": self.tees[1], "x": 1000, "y": 200}], "closed_in_drawio": True})
+        self.assertEqual("person", self.geo()[f"o:{self.tees[1]}"]["placed"])          # placed by a person (sheet_place of a person)
+        r = self.space()
+        self.assertNotIn(f"o:{self.tees[1]}", r["data"]["moved"])
+        self.assertEqual(1000, self.geo()[f"o:{self.tees[1]}"]["x"])
+
+
+class NotesForTheAI(DrawnPlant):
+    """0.17.2 (#43): a text that starts with AI: is a note for the AI — Generate keeps it on the layer AI notes (not in the PDF),
+    sheet_notes reads it with what is near and what its arrow points to, status counts the open ones, sheet_note_done greys it."""
+
+    def write_note(self):
+        import xml.etree.ElementTree as ET
+        from openpnid.pid.pid_drawio import diagram_root
+        tree = ET.parse(self.drawing)
+        d = next(d for d in tree.getroot().iter("diagram") if d.get("id") == "pid-30010")
+        root = diagram_root(d)
+        g = next(o for o in root.iter("object") if o.get("id") == f"o:{self.filt}").find("mxCell/mxGeometry")
+        x, y = float(g.get("x")) + 120, float(g.get("y")) - 60
+        c = ET.SubElement(root, "mxCell", id="hand-note-1", value="AI: put the filter <b>closer</b> to the pump",
+                          style="text;html=1;", vertex="1", parent="notes")
+        ET.SubElement(c, "mxGeometry", x=str(x), y=str(y), width="160", height="30", **{"as": "geometry"})
+        a = ET.SubElement(root, "mxCell", id="hand-arrow-1", style="endArrow=classic;html=1;", edge="1", parent="notes",
+                          source="hand-note-1", target=f"o:{self.filt}")
+        ET.SubElement(a, "mxGeometry", relative="1", **{"as": "geometry"})
+        tree.write(self.drawing, encoding="utf-8")
+
+    def test_read_count_done_and_not_printed(self):
+        self.write_note()
+        self.ok("generate", {"what": "pid"})
+        self.assertIn('parent="ai_notes"', self.drawing.read_text(encoding="utf-8"))
+        notes = self.ok("sheet_notes", {}, actor="ai:test")["data"]["notes"]
+        self.assertEqual(1, len(notes), notes)
+        n = notes[0]
+        self.assertEqual(("pid-30010", "hand-note-1", "put the filter closer to the pump", None, self.filt),
+                         (n["sheet"], n["id"], n["text"], n["done"], n.get("points_to")))
+        self.assertIn(self.filt, n["near"])
+        self.assertTrue(any("note(s) for the AI" in t for t in self.ok("status", {}, actor="ai:test")["data"]["to_do"]))
+        r = ops.run(self.root, "sheet_note_done", {"sheet": "pid-30010", "notes": ["hand-note-1"]})
+        self.assertEqual("missing_parameter", r["error"]["code"])
+        self.ok("sheet_note_done", {"sheet": "pid-30010", "notes": ["hand-note-1"], "closed_in_drawio": True}, actor="ai:test", approved_by="engineer")
+        n = self.ok("sheet_notes", {}, actor="ai:test")["data"]["notes"][0]
+        self.assertRegex(n["done"] or "", r"^\d{4}-\d{2}-\d{2}$")
+        self.assertEqual("put the filter closer to the pump", n["text"])
+        self.assertFalse(any("note(s) for the AI" in t for t in self.ok("status", {}, actor="ai:test")["data"]["to_do"]))
+        self.ok("generate", {"what": "pid"})                                              # kept, grey, at the next Generate
+        self.assertTrue(self.ok("sheet_notes", {}, actor="ai:test")["data"]["notes"][0]["done"])
+        import xml.etree.ElementTree as ET
+        from openpnid.pid.notes import hide_for_print
+        tree = ET.parse(self.drawing)
+        self.assertGreaterEqual(hide_for_print(tree), 1)
+        layers = [c for c in tree.getroot().iter("mxCell") if c.get("id") == "ai_notes"]
+        self.assertTrue(layers and all(c.get("visible") == "0" for c in layers))
+
+
+class BeforeAfter(DrawnPlant):
+    """0.17.2 (#42): Before / after of a waiting proposal — drawn on a copy (the project does not change): the new symbol in green on
+    the page after; the button on the page Requests; the layer AI notes once per page however many times Generate runs."""
+
+    def test_on_a_copy(self):
+        import re
+        from openpnid.ops import requests as rq
+        from openpnid.ops.before_after import make
+        self.ok("generate", {"what": "pid"})
+        text = self.drawing.read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r'<diagram ', text)), len(re.findall(r'id="ai_notes"', text)))
+        r = ops.run(self.root, "item_add", {"equipment": self.eq, "class": "PU", "name": "Second pump"}, actor="ai:test")
+        self.assertTrue(r.get("needs_approval"), r)
+        was = sorted((q.relative_to(self.root).as_posix(), q.stat().st_mtime) for q in self.root.rglob("*") if q.is_file() and "00_management" not in q.parts)
+        req = next(x for x in rq.all_requests(self.root) if x["id"] == r["request"])
+        res = make(self.root, req)
+        now = sorted((q.relative_to(self.root).as_posix(), q.stat().st_mtime) for q in self.root.rglob("*") if q.is_file() and "00_management" not in q.parts)
+        self.assertEqual(was, now)                                                       # the project did not change
+        try:
+            import playwright.sync_api  # noqa: F401
+        except ImportError:
+            self.assertIn("Playwright", res["error"])
+            return
+        self.assertEqual(1, len(res["pages"]), res)
+        self.assertEqual(["30010PU002"], res["pages"][0]["new"])
+        self.assertTrue(Path(res["pages"][0]["after"]).is_file())
+        from support import Web
+        web = Web(type("P", (), {"root": self.root})())
+        try:
+            self.assertIn(f"/requests/{r['request']}/before-after", web.get("/requests")[2])
+            body = web.get(f"/requests/{r['request']}/before-after")[2]
+            self.assertIn("new: 30010PU002", body)
+            src = re.search(r"src='[^']*?(/sheet-image/[^']+)'", body)[1]
+            self.assertEqual(200, web.get(src)[0])
+        finally:
+            web.close()
+
+
 if __name__ == "__main__":
     unittest.main()

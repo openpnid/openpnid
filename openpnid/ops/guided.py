@@ -238,7 +238,8 @@ class ConnectGuide:
                 wired.setdefault(r["tc"], []).append(r["from_ref"])
         comps = [(r["name"], r["kind"], r["role"] or "") for r in db.rows(
             "SELECT name, kind, role FROM component WHERE sub_equipment_id = ? AND kind IN ('shaft', 'electrical', 'signal') ORDER BY id", (sid,))]
-        return self._links(comps, drives, driver, loops, pv_of, wired)
+        vsd = db.scalar("SELECT class_code FROM sub_equipment WHERE id = ?", (sid,)) == "VSD"
+        return self._links(comps, drives, driver, loops, pv_of, wired, vsd)
 
     def typ_links(self, code: str, role: str) -> dict:
         """The same for an object of a typical, from the typical: 'drives' of its objects (by role) and its loops (pv, outputs)."""
@@ -262,10 +263,10 @@ class ConnectGuide:
                 pv_of.append(full(x.get("role")))
         comps = [(c.get("name"), c.get("kind"), c.get("role") or "") for c in self.typ_components(t, rec)
                  if c.get("kind") in ("shaft", "electrical", "signal") and c.get("name")]
-        return self._links(comps, drives, driver, loops, pv_of, {})
+        return self._links(comps, drives, driver, loops, pv_of, {}, rec.get("class") == "VSD")
 
     @staticmethod
-    def _links(comps, drives, driver, loops, pv_of, wired) -> dict:
+    def _links(comps, drives, driver, loops, pv_of, wired, vsd: bool = False) -> dict:
         out = {}
         shaft_done = power_done = signal_done = False
         for name, kind, crole in comps:
@@ -277,6 +278,9 @@ class ConnectGuide:
                     out[name], shaft_done = {"state": "drives", "item": drives}, True
                 elif driver:
                     out[name], shaft_done = {"state": "driven", "item": driver[0]}, True
+            elif kind == "electrical" and crole == "power_out":            # 0.17.3: the output of a drive, to its motor
+                if vsd and drives:
+                    out[name] = {"state": "feeds", "item": drives}
             elif kind == "electrical" and not power_done:
                 if driver and driver[1] == "VSD":
                     out[name], power_done = {"state": "fed", "item": driver[0]}, True

@@ -168,6 +168,8 @@ def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | 
         opts = spec.get("options")
         if opts and value is not None:
             hit = option_match(value, opts)            # 0.15.98: 'FC' or 'fail close' stand for 'FC (fail close)', which is stored
+            if hit is None and spec.get("open"):       # 0.17.3: the list is of the usual values (the ATEX marking of a certificate)
+                hit = str(value).strip()
             if hit is None:
                 ch = option_choices(opts)
                 shown = " | ".join(f"{c['code']} ({c['label']})" for c in ch) if ch else " | ".join(str(o) for o in opts)
@@ -216,6 +218,8 @@ def attrs_set(ws, p, preview):
     touched = sf.changed(str(rec.get("class")), old, {k: attrs[k] for k in p["attrs"] if k in attrs})      # point 71: safety parameters
     if touched:
         reason = str(p.get("safety_reason") or "").strip()
+        if ws.actor.restricted and ws.in_batch:
+            raise OpError("needs_person", _("{keys} of {tag}: a safety parameter — a person changes it, with the reason").format(keys=", ".join(touched), tag=tag))
         if ws.actor.restricted and not preview:
             from . import requests as rq
             req = rq.add(ws.root, "attrs_set", p, ws.actor.name, changes)
@@ -919,14 +923,29 @@ def _typ_mount(ws, m: dict, preview: bool, after: str | None = None, tap_role: s
     return {"changes": [r["message"]], "data": {"action": "mount", "item": m["item"]["tag"], "typical": m["item"]["typical"]}}
 
 
-@op("mount", "write", "Puts an object on a nozzle of an equipment or on a line (an instrument on its nozzle, a drain valve or a cap on a tap). "
-                      "No line is made: the object sits on its host. Refused for an object in a line (already_in_line) or whose nozzles all "
+def _not_a_mount(ws, item: str, on: str) -> str:
+    """Why a mount is refused, with the call to make instead: a valve on a main nozzle of a vessel is a line."""
+    tag, host, noz = item.partition(":")[0], *on.partition(":")[::2]
+    cls = ws.db.scalar("SELECT se.class_code FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE t.tag15p = ? AND se.status = 'active'", (tag,))
+    co = ws.db.rows("SELECT co.name, co.role, co.direction FROM component co JOIN v_tag t ON t.sub_equipment_id = co.sub_equipment_id WHERE t.tag15p = ? "
+                    "AND co.kind = 'nozzle' AND (co.name = ? OR co.role = ?)", (host, noz, noz)) if noz else []
+    if cls and co:
+        ends = (item, f"{host}:{co[0]['name']}") if co[0]["direction"] == "in" else (f"{host}:{co[0]['name']}", item)
+        return _("{item} on {on} is not a mount: {nozzle} is a main nozzle of {host}, and {tag} ({cls}) has no connection made to be bolted on it, so a line "
+                 "goes between them — run connect with from={a} to={b}").format(item=item, on=on, nozzle=co[0]["name"], host=host, tag=tag, cls=cls, a=ends[0], b=ends[1])
+    return _("{item} on {on} is not a mount: the object is not made to be mounted there (use connect for a line)").format(item=item, on=on)
+
+
+@op("mount", "write", "Puts an object on a nozzle of an equipment or on a tap of a line, without a line between them. What decides: a TAP (L0012, or a "
+                      "nozzle of rank tap) takes any object — an instrument, a cap, a drain valve (HV, XV, SMP); a MAIN NOZZLE of an equipment takes only an "
+                      "object with a connection made to be mounted (an instrument, a cap). A drain or vent valve on a main nozzle of a vessel is joined "
+                      "with connect (from TAG:nozzle to the valve): the refusal gives the exact call. Refused for an object in a line (already_in_line) or whose nozzles all "
                       "carry lines (nozzles_on_lines); mounted elsewhere already: refused (mounted), mount_move moves it. "
                       "An object of a typical (CODE.role) is mounted inside its typical, once for every instance: on CODE.host:N or on a tap of a "
                       "line of the typical (CODE:L1, CODE:L1:T1).", group="build",
     params={"item": {"type": "string", "description": "tag of the object to mount; in a typical CODE.role"},
             "on": {"type": "string", "description": "HOST:nozzle | L0012 (a new tap on line 0012) | L0012:T1 (that open tap); in a typical CODE.host:N | CODE:L1 | CODE:L1:T1"},
-            "after": {"type": "string", "description": "a new tap: the element of the line it goes after (an in-line object, a tap by its name or by what it carries); default at the end"},
+            "after": {"type": "string", "description": "a new tap: the element of the line it goes after (an in-line object, a tap by its name or by what it carries); default at the end (right before the far end of the line); the answer says between which two it is"},
             "tap_role": {"type": "string", "description": "on a tap: drain | vent | sample | flush — a valve where the line ends (the Check does not ask to put it in the line)"}},
     required=("item", "on"))
 def mount(ws, p, preview):
@@ -942,8 +961,7 @@ def mount(ws, p, preview):
     else:
         m = cn.mount_or_line(ws.db, pfd, p["item"], p["on"]) if one else cn.parse_mount(ws.db, p["item"], p["on"])
     if not m:
-        raise OpError("not_a_mount", _("{item} on {on} is not a mount: the object is not made to be mounted there (use connect for a line)")
-                      .format(item=p["item"], on=p["on"]))
+        raise OpError("not_a_mount", _not_a_mount(ws, p["item"].strip(), p["on"].strip()))
     return _mount(ws, m, preview, (p.get("after") or "").strip() or None, tap_role)
 
 

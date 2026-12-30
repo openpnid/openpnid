@@ -12,6 +12,7 @@ The model never writes into the .drawio: the Generate compares the order drawn w
 """
 from __future__ import annotations
 
+import copy
 import re
 
 from .. import piping_order as po
@@ -169,29 +170,32 @@ def inline_move(ws, p, preview):
 
 # ------------------------------------------------------------------------------------------------------------- generate
 @op("generate", "write", "0.15.48: what the button Generate of the dashboard does for the P&ID: the models changed since their Load are loaded (in "
-                         "the order of the chain), then the PFD drawing and the P&ID are written. The layout drawn in draw.io is kept; what a "
-                         "manoeuvre changed is adjusted. No model is changed. Tell the user to close the drawing in draw.io first: an open "
+                         "the order of the chain), then the drawings asked are written (default the PFD and the P&ID). A BFD or a "
+                         "PFD that has no entry in its model yet gets one. The layout drawn in draw.io is kept; what a "
+                         "manoeuvre changed is adjusted. Nothing else is changed in the models. Tell the user to close the drawing in draw.io first: an open "
                          "draw.io saves its old copy over the new one.", group="build",
-    params={"what": {"type": "string", "enum": ["pid", "pfd", "both"], "description": "default both (the PFD drawing, then the P&ID)"}})
+    params={"what": {"type": "string", "enum": ["pid", "pfd", "both", "bfd", "all"], "description": "default both (the PFD drawing, then the P&ID); all: the BFD too"}})
 def generate(ws, p, preview):
     from ..webui import actions
     what = p.get("what") or "both"
-    if what not in ("pid", "pfd", "both"):
-        raise OpError("bad_request", _("what is pid, pfd or both"))
+    if what not in ("pid", "pfd", "both", "bfd", "all"):
+        raise OpError("bad_request", _("what is pid, pfd, both, bfd or all"))
     todo = [k for k in LOAD_ORDER if k in ws.models.files and ws.models.files[k].path.exists()
             and ws.db.changed_since_load({"bal": "BAL", "ctrl": "CTRL"}.get(k, k.upper()), ws.models.files[k].path)]
-    cmds = (["pfd"] if what in ("pfd", "both") else []) + (["pid"] if what in ("pid", "both") else [])
+    cmds = (["bfd"] if what in ("bfd", "all") else []) + (["pfd"] if what in ("pfd", "both", "all") else []) + (["pid"] if what in ("pid", "both", "all") else [])
     first = []
-    pfd = ws.data("pfd")
-    if "pfd" in cmds and not any(str(d.get("type", "")).upper() == "PFD" for d in pfd.get("diagrams", []) or [] if isinstance(d, dict)):
-        code = "{p}-PFD-001".format(p=(ws.db.config.get("project") or {}).get("code") or "PRJ")        # 0.15.86 (point 69): a new project has none
-        first.append(_("PFD diagram {code} added to the PFD model (a new project has none yet)").format(code=code))
+    from .. import diagrams as dg
+    for kind in [c for c in cmds if c != "pid"]:                        # 0.15.86 (point 69): a new project has no entry yet
+        code = dg.missing(ws.db, ws.data(kind), kind.upper())
+        if code is None:
+            continue
+        data = copy.deepcopy(ws.data(kind)) if preview else ws.data(kind)
+        first.append(dg.add(data, kind.upper(), code))
         if not preview:
-            pfd.setdefault("diagrams", []).append({"code": code, "type": "PFD", "title": _("Process flow diagram")})
-            ws.save("pfd", _("PFD diagram {code}").format(code=code))
-            if "pfd" not in todo:
-                todo = [k for k in LOAD_ORDER if k in todo or k == "pfd"]
-    changes = first + [_("Load of the {model} model").format(model=k) for k in todo] + [_("{drawing} written").format(drawing="P&ID" if c == "pid" else "PFD") for c in cmds]
+            ws.save(kind, first[-1])
+            if kind not in todo:
+                todo = [k for k in LOAD_ORDER if k in todo or k == kind]
+    changes = first + [_("Load of the {model} model").format(model=k) for k in todo] + [_("{drawing} written").format(drawing="P&ID" if c == "pid" else c.upper()) for c in cmds]
     warn = [_("close the drawing in draw.io before: an open draw.io keeps its old copy and saves it over the new one")]
     if preview:
         return {"changes": changes, "warnings": warn}
@@ -209,6 +213,10 @@ def generate(ws, p, preview):
         ws.open()
         lines = [x for x in (text or "").splitlines() if x.strip()]
         out[c] = {"code": code, "output": lines[-20:]}
+        if code == dg.NOTHING_DRAWN:
+            changes = [x for x in changes if x != _("{drawing} written").format(drawing=c.upper())]
+            warn.append(lines[-1] if lines else c)
+            continue
         if code != 0:
             raise OpError("generate_failed", _("the {drawing} was not written:\n{output}").format(drawing=c.upper(), output="\n".join(lines[-12:])), {"output": lines})
     return {"changes": changes, "data": out, "warnings": warn}
@@ -811,7 +819,7 @@ def lists_update(ws, p, preview):
 
 @op("update_all", "write", "0.16.44: what the button Update all of the dashboard does: the Load of every model in the order of the chain, then "
                            "every drawing (BFD, PFD, P&ID, interlocks), every list and the datasheets, then the Check. A Load that fails stops "
-                           "it; a drawing or a list that fails does not stop the others. No model file is changed. preview=true lists the steps. "
+                           "it; a drawing or a list that fails does not stop the others. No model file is changed, but for the entry of the BFD or PFD drawing a new project does not have yet. preview=true lists the steps. "
                            "Tell the user to close the drawings in draw.io and the lists in LibreOffice first.", group="build")
 def update_all(ws, p, preview):
     from .. import update_all as ua

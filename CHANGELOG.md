@@ -3,6 +3,99 @@
 The changes of OpenPnID that a user sees, newest first. The program is a preview: until 1.0 the format of the files can still
 change, and every change of a file comes with its own migration (the chapter *Older projects* of the help).
 
+## 0.17.3
+
+- **The meaning of an interlock** is said everywhere it is written: the logic is the condition that *lets the target run*, never the cause
+  that trips it. `interlock_set` also takes the causes (`trips_if`) and turns them round by itself, and answers in words: *may run only
+  while…*, *stops if any of…*, the safe state.
+- **The Check reads the logic**: an HH / LL alarm, a high-high / low-low switch or an emergency stop used without NOT; a trip that an OR
+  goes round; a kind and a reset that contradict each other; a state that commands a target that cannot run there; a start-up that
+  waits for itself; a low temperature trip already active at rest. A legitimate one is accepted with a reason (tab Status, *Interlocks
+  to read again*) and comes back when the logic changes.
+- **A new tap** put on a line without saying where goes at the end of the line (it went before the first valve), and the answer says
+  between which two elements it is. Taps already there do not move.
+- **The BFD and the PFD of a new project** are drawn by *Update all* and by their own button: the entry `diagrams` is written by itself; a
+  drawing with nothing to draw is no longer counted as done.
+- **The alarm of a switch** takes its type from what the switch detects; a wrong type is refused.
+- **What only waits for your confirmation** (*proposed*) is counted and shown apart in the Check, in Status and for an assistant: it no longer
+  hides the other findings.
+- **An assistant builds a plant several times faster**: the operation `batch` takes up to 1000 steps in one call, all or nothing, with one undo; a
+  step uses the tag an earlier one gave (`$tank.tag`). It never goes round your approval. A single operation is faster too.
+- **The first drawing of a sheet** is laid out as by hand: the valves, meters and taps of a line on one row at a pitch, from left to right;
+  vessels beside their lines, instruments over their tap or beside their nozzle, controllers between what they read and move; connectors on
+  the borders at the height of their line; routes round the symbols and off the texts. It piled everything up in a corner. *Reposition* does
+  the same on a sheet you ask for, counts what overlaps before and after and names the format that would do when the sheet is too small.
+- **Move a symbol and its lines follow**: on a sheet laid out this way, Generate routes the lines and signals of the symbols you moved in draw.io
+  again. The routes you drew stay, and so do those of every sheet drawn before.
+- **Accept a whole job**: with *The AI proposes, I accept* on, you can accept a large job of an assistant as a whole — in the assistant strip
+  or with `openpnid authorise` — for this project, for one working session and until an hour. Every page shows it while it lasts, you
+  withdraw it at once, and it leaves the list of what was written. Removals, safety parameters and confirmations still wait for you.
+- **A smaller meter in a line** takes one step: *Manoeuvres › Another size around* (operation `reducer_add`) puts a reducer on each side, cuts the
+  line and gives each part its size; valves, taps and values stay on their part.
+- **Texts in their place**: the text of a sheet connector or of a battery limit stays inside its arrow (a new one is as large as it needs,
+  one already drawn keeps its size); a long sheet title or project name is made smaller or goes on two lines in the title block; the
+  labels NEG and OR of an interlock with many terms no longer cover one another.
+- **The BFD and the PFD** take the page their content needs (A3 to A0): they printed on several sheets when they were larger than an A3.
+- **Generate keeps what you moved**: a nozzle put on the other side of its symbol stays there (it went back when its new place was the
+  mirror image of the old one); lines and signals stop at the edge of the sheet connectors instead of crossing their text; the two sizes
+  of a reducer follow it when it is moved.
+- **Routes and small places on a sheet**: an assistant routes a line or a signal again round what is in the way (`line_route`), moves a
+  nozzle on its symbol and the texts of a symbol (`sheet_place`); `sheet_image` says where every object and nozzle is.
+- **What the catalogs did not have**: a `QT` says whether it is a counter, an **electric power meter** or a **gas detector** (measured gas,
+  principle, range in % LEL or ppm, alarm levels); carbon steel for tanks, columns and reactors; the usual **ATEX markings** of the
+  instruments, and any other written as on the certificate; the **nitrogen** nozzle of evaporators and separators; the hazards of a flow
+  meter. Nothing new is asked of the objects you have.
+- **A motor with a drive is fed by the drive**: a VSD has a power output; the motor list and the power list say what feeds each motor, and the
+  Check tells when a motor is wired to the board as well.
+- **Carbon steel pipe classes** from DN15 to DN400: `B2` for flammable solvents, `B3` for water circuits. Walls and limits are for an engineer
+  to verify.
+- Clearer messages: alarms missing in many states (one row with state `*` is enough), a drain valve on a vessel (the `connect` to
+  run), a project folder copied by hand (`openpnid save-as`), draw.io installed as a snap, the short form of an option.
+
+## 0.17.2
+
+- **Who placed what** (#39): every symbol of a sheet of the P&ID and every route with waypoints remembers who placed it — *auto*
+  (Generate), *ai* (an operation of an assistant) or *person* (moved in draw.io); everything drawn before counts as the person's.
+  Generate never moves what a person placed; an assistant reads it (`sheet_geometry`) and asks before touching it; `placed_reset` gives
+  a selection back to the program.
+- **Placing on a sheet** (#37, #40): `sheet_place` moves only the objects and routes it lists — by coordinates or by relation (on a line
+  between two of its objects, between two objects, left of / right of / above / below an object with a gap, the nozzles aligned);
+  never onto another symbol or text (the nearest free place, and the answer says what was in the way); what a person placed only when
+  asked. The drawing must be closed in draw.io; the version before is kept and the session of an assistant can undo it (the Undo of a
+  session now takes the drawings back too).
+- **Space the header** (#41): a button of the form of a line that runs through a tee (operation `header_space`) spreads the tees of the
+  header evenly between its ends and puts the boxes at the ends of the branches under them, on two rows when they do not fit; a tee
+  placed by a person stays; without room nothing moves and the message says it. Only when asked, never by itself at Generate.
+- **Notes for the AI** (#43): a text drawn on a sheet that starts with `AI:` is a note for the assistant — on the layer *AI notes*, not
+  printed in the PDF; `sheet_notes` reads it with what is near and what its arrow points to; once the proposals are accepted
+  `sheet_note_done` greys it with the date. Status counts the open notes.
+- **Values to confirm** (#44): a page (button on the page of the control model) with every row of the control model still proposed —
+  setpoints, alarms, thresholds, plant states, interlocks — by equipment and typical, safety values first; *Confirm selected*, *Confirm
+  the group*, *Confirm all shown*, a value corrected on the way; filters; ODS. Check says how many are left beside OK.
+- **Before / after** (#42): a button of each waiting request on the page Requests — the pages of the P&ID it would change, drawn on a
+  copy of the project before and after (new in green, removed in red, the old place of what moved in grey). The project does not change.
+- **Changes for two projects** (#45): save-as writes the map of the copy (`00_management/identity_map.json`); `requests_replay` offers
+  requests accepted in one project to the other, previewed there first — applicable, already there, not applicable with the reason; an
+  object made after the copy is never matched by its tag alone. *Only for this project* marks a request that is not offered.
+- Fixed: the layer *AI notes* was copied as a hand cell at every Generate (found by Before / after before the release).
+
+## 0.17.1
+
+- **A safety valve on a tank** (`mount_by_role`, Connect by role): a PSV or PSE goes on the safety valve nozzle of the tank (role
+  `psv`) — a free one, or a new one — and a tank may have more than one; before, it took a pressure tap.
+- **A group of steps of an AI may remove something** (`propose_group` with a delete, a disconnect, a dismount…): the preview names the
+  steps that remove, and the group waits as a request that a person approves in the dashboard (Requests) — it is never accepted in the
+  chat. A group of a person runs as before.
+- **Import from a file** takes the file from the browser too (*or upload it*): it is kept in `01_documents/imports/` with the date and
+  time in front of its name, and read from there.
+- **The fields of a line written by an AI** — service, pipe class, DN, design pressure and temperature, insulation — are *proposed*:
+  the form of the line marks them, the Check warns *line(s) with fields proposed by an AI*, until a person ticks *Confirm the fields
+  proposed by an AI*, changes them, writes them again, or runs `line_set` with `confirm`. An AI cannot confirm.
+- **Codes of the Check**: five codes that were given to pieces of a message (`component.typical`, `component.finding`, `port.line`,
+  `typical.input`, `control.states`) are retired and never given again; the finding of a component of an object of a typical has the
+  code of the same finding on a plain object, so a fix that knows it applies there too.
+- The database gets the column `line.proposed` (schema 0.17.1: `init` adds it, with the safety copy of the project).
+
 ## 0.17.0
 
 - **Third public release.** What is new since 0.16.10, in short (the CHANGELOG says more, version by version):

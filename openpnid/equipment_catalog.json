@@ -499,7 +499,7 @@
     "BE": "Flame element (flame detector)",
     "BS": "Flame switch",
     "MT": "Moisture transmitter",
-    "QT": "Quantity transmitter (counts, totals)",
+    "QT": "Quantity transmitter (counts, totals, electric energy, gas detector)",
     "QI": "Quantity indicator (local counter, no signal)",
     "KT": "Time transmitter (timer, clock)",
     "RT": "Radiation transmitter"

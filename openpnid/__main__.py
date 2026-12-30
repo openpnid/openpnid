@@ -77,16 +77,16 @@ from .i18n import _
 from . import project as prj
 
 
-def cmd_load(db: ProjectDB, model_path: Path, prune: bool) -> int:
+def cmd_load(db: ProjectDB, model_path: Path, prune: bool, say=print) -> int:
     """The `load` command (0.11.9: also run by an equipment-mode blueprint import). Prints the report; returns 0, or 2 when
-    records were skipped."""
+    records were skipped. `say` gets the lines: the operations run it in their own process (ops/core.py)."""
     model = json.loads(model_path.read_text(encoding="utf-8"))
     from . import snapshot as snap
     auto = snap.before_load(db.root, db.config, str(model.get("level", "BFD")).upper(), db, prj.current_user())   # 0.11.9
     if auto and not auto["nothing"]:
-        print(_("Snapshot {hash} taken before the load ({n} files changed)").format(hash=auto["hash"], n=auto["files"]))
+        say(_("Snapshot {hash} taken before the load ({n} files changed)").format(hash=auto["hash"], n=auto["files"]))
     elif auto and auto.get("skipped"):
-        print("  ! warn: " + auto["skipped"])
+        say("  ! warn: " + auto["skipped"])
     n = db.load_model(model, prune=prune)
     level = n.pop("level")
     pruned = n.pop("pruned", [])
@@ -101,39 +101,63 @@ def cmd_load(db: ProjectDB, model_path: Path, prune: bool) -> int:
     skipped = n.pop("skipped", [])
     sheet_notes = n.pop("sheet_notes", [])               # 0.14.2
     sheets_written = n.pop("sheets_written", False)
-    print(_("Loaded {level}: {summary}").format(level=level, summary=", ".join(f"{v} {k}" for k, v in n.items() if v)))
+    say(_("Loaded {level}: {summary}").format(level=level, summary=", ".join(f"{v} {k}" for k, v in n.items() if v)))
     if retired:
-        print(_("Retired (no longer in the typical): {tags}").format(tags=", ".join(retired)))
+        say(_("Retired (no longer in the typical): {tags}").format(tags=", ".join(retired)))
     for w in warnings:
-        print("  " + _("warn: {message}").format(message=w))
+        say("  " + _("warn: {message}").format(message=w))
     for w in sheet_notes:
-        print("  " + _("sheets: {message}").format(message=w))
+        say("  " + _("sheets: {message}").format(message=w))
     if new_eq or write_back:   # write the ids / line numbers / suggested values assigned by the DB back into the model file
         model_path.write_text(json.dumps(model, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     if new_eq:
-        print(_("New equipment ids (written back to the model file): {ids}").format(ids=", ".join(new_eq)))
+        say(_("New equipment ids (written back to the model file): {ids}").format(ids=", ".join(new_eq)))
     if new_lines:
-        print(_("New line numbers (written back to the model file): {numbers}").format(numbers=", ".join(new_lines)))
+        say(_("New line numbers (written back to the model file): {numbers}").format(numbers=", ".join(new_lines)))
     elif units_rewritten:
-        print(_("Units of {n} equipment rewritten as cell + unit (e.g. 30010) in the model file").format(n=units_rewritten))
+        say(_("Units of {n} equipment rewritten as cell + unit (e.g. 30010) in the model file").format(n=units_rewritten))
     elif identities:
-        print(_("Tags and retired objects written back to the model file (the file records what the database decided)"))
+        say(_("Tags and retired objects written back to the model file (the file records what the database decided)"))
     elif write_back and not sheets_written:
-        print(_("Suggested values written back to the model file"))
+        say(_("Suggested values written back to the model file"))
     if sheets_written:
-        print(_("Sheets of the P&ID written back to the model file"))
+        say(_("Sheets of the P&ID written back to the model file"))
     if new_tags:
-        print(_("New tags assigned: {tags}").format(tags=", ".join(new_tags)))
+        say(_("New tags assigned: {tags}").format(tags=", ".join(new_tags)))
     if pruned:
-        print(_("Pruned: {items}").format(items=", ".join(pruned)))
+        say(_("Pruned: {items}").format(items=", ".join(pruned)))
     if skipped:                # 0.11.6: records with an error were not loaded — the rest is in the database
-        print(_("SKIPPED — {n} record(s) with errors were NOT loaded (the database keeps their previous version); everything else is loaded:").format(n=len(skipped)))
+        say(_("SKIPPED — {n} record(s) with errors were NOT loaded (the database keeps their previous version); everything else is loaded:").format(n=len(skipped)))
         for s_ in skipped:
-            print("  ERROR: " + s_)
+            say("  ERROR: " + s_)
         db.mark_skipped(level, model_path, len(skipped))      # 0.13.13: the tile of the model stays red until a complete Load
         return 2
     db.mark_loaded(level, model_path)      # 0.11.8: the dashboard tells 'changed since the last load' from this hash (a partial load does not count)
     return 0
+
+
+def load_command(db: ProjectDB, model_path: Path, prune: bool, force: bool = False, say=print) -> int:
+    """`openpnid load`: the guard against a second numbering, the Load, the Check after it when the settings ask for it."""
+    if not force and not prj.env("ALLOW_RENUMBER") and not db.scalar("SELECT 1 FROM sqlite_master WHERE name = 'sub_equipment'") is None \
+            and not db.scalar("SELECT 1 FROM sub_equipment LIMIT 1") and not db.files_record_identities():
+        try:
+            level = str(json.loads(model_path.read_text(encoding="utf-8")).get("level", "")).upper()
+        except (OSError, ValueError):
+            level = ""
+        if level == "PFD":                       # 0.12.5: the tags of this project are in a database on another computer
+            say(_("ERROR: this database has no tagged item yet and the PFD model does not record the tags (a project of before 0.12.5, "
+                    "or an item without its tag): loading it here would number the tags again. Load the project first on the computer that "
+                    "has its database (OpenPnID 0.12.5), wait for the synchronisation, then load here — or add --force for a new numbering."))
+            return 1
+    rc = cmd_load(db, model_path, prune, say)
+    if (db.config.get("toolchain") or {}).get("check") == "after_load":       # 0.15.49 (point 38): Settings › Program › Check
+        from .ops.read import issues as _issues, split_proposed, store_issues
+        found = _issues(db)
+        store_issues(db, found)
+        say(_("Check after the Load: {e} error(s), {w} warning(s) — the forms of the objects show theirs").format(
+            e=sum(1 for i in found if i["severity"] == "error"), w=sum(1 for i in split_proposed(found)[0] if i["severity"] == "warning"))
+              + (" · " + _("{n} proposed, not confirmed yet").format(n=len(split_proposed(found)[1])) if split_proposed(found)[1] else ""))
+    return rc
 
 
 def identities(con) -> dict:
@@ -263,6 +287,7 @@ def main():
     ld.add_argument("--prune", action="store_true", help=_("delete records of this level not present in the model"))
     ld.add_argument("--force", action="store_true", help=_("load a PFD model of an older version (no tags in the file) into an empty database: the tags are numbered again"))
     ck = sub.add_parser("check", help=_("consistency checks"))
+    ck.add_argument("--proposed", action="store_true", help=_("list every object whose proposed attributes are not validated, not only how many"))
     ck.add_argument("--json", action="store_true", help=_("the issues as data (severity, message, the tags and lines named), in English"))
     from .ops import cli as ops_cli
     ops_cli.add_parsers(sub)
@@ -559,24 +584,7 @@ def main():
             print(_("Database moved out of the project folder: {old} -> {new} (0.12.5: a local copy on each computer, rebuilt from the model files)").format(old=db.moved_from.name, new=db.path))
         print(_("Database ready: {file} (schema {version})").format(file=db.path, version=version))
     elif a.cmd == "load":
-        if not a.force and not prj.env("ALLOW_RENUMBER") and not db.scalar("SELECT 1 FROM sqlite_master WHERE name = 'sub_equipment'") is None \
-                and not db.scalar("SELECT 1 FROM sub_equipment LIMIT 1") and not db.files_record_identities():
-            try:
-                level = str(json.loads(Path(a.model).read_text(encoding="utf-8")).get("level", "")).upper()
-            except (OSError, ValueError):
-                level = ""
-            if level == "PFD":                       # 0.12.5: the tags of this project are in a database on another computer
-                print(_("ERROR: this database has no tagged item yet and the PFD model does not record the tags (a project of before 0.12.5, "
-                        "or an item without its tag): loading it here would number the tags again. Load the project first on the computer that "
-                        "has its database (OpenPnID 0.12.5), wait for the synchronisation, then load here — or add --force for a new numbering."))
-                sys.exit(1)
-        rc = cmd_load(db, Path(a.model), a.prune)
-        if (db.config.get("toolchain") or {}).get("check") == "after_load":       # 0.15.49 (point 38): Settings › Program › Check
-            from .ops.read import issues as _issues, store_issues
-            found = _issues(db)
-            store_issues(db, found)
-            print(_("Check after the Load: {e} error(s), {w} warning(s) — the forms of the objects show theirs").format(
-                e=sum(1 for i in found if i["severity"] == "error"), w=sum(1 for i in found if i["severity"] == "warning")))
+        rc = load_command(db, Path(a.model), a.prune, a.force)
         if rc:
             sys.exit(rc)
     elif a.cmd == "verify":
@@ -590,11 +598,31 @@ def main():
         from .ops.read import issues as _issues, store_issues
         found = _issues(db)
         store_issues(db, found)                      # 0.15.49 (point 38): the forms of the objects show what concerns them
-        issues = ["warn: " + i["message"] if i["severity"] == "warning" else i["message"] for i in found]
+        from .ops.read import split_proposed
+        look, wait = split_proposed(found)
+        issues = ["warn: " + i["message"] if i["severity"] == "warning" else i["message"] for i in look]
         errors = [i for i in issues if not i.startswith("warn:")]
-        print("\n".join(f"  ! {i}" for i in issues) if issues else _("OK — no issues"))
-        if issues and not errors:
-            print(_("OK — warnings only"))
+        try:                                         # 0.17.2 (issue #44): what is left to confirm, beside OK
+            from .ops.confirm import proposed as _proposed
+            from .webui.models import Models as _Models
+            left = len(_proposed(db, _Models(db).files["ctrl"].data))
+        except Exception:                            # noqa: BLE001 — a control model that cannot be read: the Check says why
+            left = 0
+        more = (" · " + _("{n} value(s) to confirm (page Values to confirm)").format(n=left)) if left else ""
+        if issues or not wait:
+            print("\n".join(f"  ! {i}" for i in issues) if issues else _("OK — no issues") + more)
+        if wait:                                     # apart, after the others: only a confirmation is missing
+            print(_("Proposed, not confirmed yet ({n} finding(s)):").format(n=len(wait)))
+            attrs = [i for i in wait if i["code"] == "pfd.proposed_attribute_validated"]
+            short = len(attrs) > 5 and not a.proposed
+            for i in wait:
+                if not (short and i in attrs):
+                    print("  ! warn: " + i["message"])
+            if short:
+                print("  ! warn: " + _("{n} object(s) with proposed attributes not validated: {sample} … (openpnid check --proposed lists them)").format(
+                    n=len(attrs), sample=", ".join(i["tags"][0] for i in attrs[:4] if i["tags"])))
+        if (issues or wait) and not errors:
+            print(_("OK — warnings only") + more)
         sys.exit(1 if errors else 0)
     elif a.cmd == "tags":
         items = db.equipment_list(include_deleted=a.deleted, include_fittings=a.fittings)
@@ -765,9 +793,10 @@ def main():
         for w in res.get("warnings", []):
             print("  " + _("warn: {msg}").format(msg=w))
     elif a.cmd == "motors":                            # 0.14.8
+        feeds = db.power_feeds()                       # 0.17.3
         for r in db.rows("SELECT tag15p, class_code, name, drives, driven_by FROM v_sub_equipment WHERE class_code IN ('MO', 'VSD') "
                          "AND status = 'active' ORDER BY class_code DESC, tag15p"):
-            print(f"{r['tag15p']:<12} {r['class_code']:<4} {r['name'] or '':<34} -> {r['drives'] or '-':<12} <- {r['driven_by'] or '-'}")
+            print(f"{r['tag15p']:<12} {r['class_code']:<4} {r['name'] or '':<34} -> {r['drives'] or '-':<12} <- {r['driven_by'] or '-':<12} {_('fed by')} {feeds.get(r['tag15p'], '-')}")
         if a.ods:
             from .ods_export import MotorListODS
             code = db.scalar("SELECT code FROM project")
@@ -816,7 +845,7 @@ def main():
             print(_("No signal connected to a control terminal yet — Connections page, or 'connections' in the control model (PLC-01:AI03)"))
         for r in rows:
             print(f"{r['tag15p']:<12} {r['component']:<6} {r['io_type']:<3} {r['type'] or '':<14} {r['plc'] or ''}:{r['channel'] or ''}  {r['item']}" + (f"  [{r['alarms']} alarms]" if r["alarms"] else ""))
-        pw = db.rows("SELECT * FROM v_power")
+        pw = db.power_rows()                                  # 0.17.3: and the motors fed by their drive
         if pw:
             print("\n" + _("Power ({n}):").format(n=len(pw)))
             for r in pw:
@@ -1104,11 +1133,17 @@ def main():
         print(text.format(file=path.relative_to(db.root).as_posix(), pages=r.pages, kept=r.kept, placed=r.placed))
         if r.history is not None:
             print("  " + _("the drawing as it was is kept in {file} (tab Drawings › versions: go back to it)").format(file=r.history.relative_to(db.root).as_posix()))
+        if r.relayout_report:
+            from .pid import reposition
         for pid_, rep_ in sorted(r.relayout_report.items()):                            # 0.15.83 (point 68): Reposition
-            print("  " + _("Reposition of {sheet}: {moved} object(s) placed from the topology ({nodes} nodes, {edges} lines between them); crossings {before}{after}{fits}").format(
+            print("  " + _("Reposition of {sheet}: {moved} object(s) placed from the topology ({nodes} nodes, {edges} lines between them); what overlaps {before}{after}{fits}").format(
                 sheet=pid_, moved=rep_["moved"], nodes=rep_.get("nodes", 0), edges=rep_.get("edges", 0),
-                before="" if rep_.get("crossings_before") is None else f"{rep_['crossings_before']} → ", after=rep_["crossings_after"],
-                fits="" if rep_["fits"] else " — " + _("warn: {message}").format(message=_("it does not fit its format: choose a larger one in the tab Sheets"))))
+                before="" if rep_.get("overlaps_before") is None else f"{rep_['overlaps_before']} → ", after=rep_.get("overlaps_after", 0),
+                fits="" if rep_["fits"] else " — " + _("warn: {message}").format(message=reposition.proposal(rep_))))
+            if rep_.get("no_way"):                                                      # 0.17.3
+                print("    " + _("warn: {message}").format(message=_("no free way for {list}: left without corners").format(list=", ".join(rep_["no_way"]))))
+        if r.rerouted:                                                                  # 0.17.3
+            print("  " + _("{n} line(s) and signal(s) routed again: their symbols were moved").format(n=sum(map(len, r.rerouted.values()))))
         for m_ in r.relayouts:                                                           # 0.15.48 (point 49a): the order along a line changed
             print("  " + m_)
         if r.placed_near:                                                                # 0.15.30 (point 18)
@@ -1260,8 +1295,16 @@ def main():
         kind = a.cmd.upper()
         renderer = BFDRenderer if kind == "BFD" else PFDRenderer
         codes = [a.diagram] if a.diagram else [r["code"] for r in db.rows("SELECT code FROM diagram WHERE type = ?", (kind,))]
+        if not codes:                                    # a new project has no 'diagrams' entry: it is written, as `generate` does
+            from . import diagrams as dg
+            said = dg.ensure(db, kind, prj.current_user())
+            if said:
+                print(said)
+                cmd_load(db, db.model_path(a.cmd), False)
+                codes = [r["code"] for r in db.rows("SELECT code FROM diagram WHERE type = ?", (kind,))]
         if not codes:
-            print(_("No {kind} diagram in the database — add a 'diagrams' entry to the {kind} model").format(kind=kind))
+            print(_("No {kind} diagram: there is nothing to draw yet, or the model changed since its last Load — Load it, then Generate again").format(kind=kind))
+            sys.exit(dg.NOTHING_DRAWN)
         out_dir = db.root / db.config["paths"][a.cmd]
         exe = drawio_export.find_exe(db.config)
         for code in codes:
@@ -1310,7 +1353,8 @@ def run():
         # 0.15.116: a project folder whose database was never built on this computer (copied, synchronised, cloned) — the
         # dashboard builds it at the first opening; the command line says what to do instead of a traceback
         print(_("ERROR: the database of this project is not built on this computer ({detail}): run openpnid init, then openpnid load "
-                "of each model file — or open the project in the dashboard, which builds it by itself.").format(detail=e), file=sys.stderr)
+                "of each model file — or open the project in the dashboard, which builds it by itself. The database is outside the project folder: to copy a "
+                "project use openpnid save-as, which copies both.").format(detail=e), file=sys.stderr)
         sys.exit(1)
 
 

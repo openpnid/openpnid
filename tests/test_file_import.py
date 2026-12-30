@@ -147,6 +147,40 @@ class FileImport(unittest.TestCase):
             httpd.server_close()
             server.Handler.apps = {}
 
+    def test_the_page_with_an_upload(self):
+        """0.17.1 (decision of 30/12): the file chosen in the browser is uploaded, kept in 01_documents/imports and read from there."""
+        from http.server import ThreadingHTTPServer
+        from openpnid.webui import server
+        plugins.set_active("example_summary", True)
+        server.Handler.apps = {}
+        app = server.open_app(server.Handler.apps, root=self.root)
+        httpd = ThreadingHTTPServer(("127.0.0.1", 0), server.Handler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        data = (self.root / "00_incoming" / "drying_demo.dexpi.xml").read_bytes()
+        bound = "----openpnidtest"
+        parts = []
+        for k, v in (("importer", "example_summary:dexpi_file"), ("file", ""), ("unit", "30010"), ("go", "read")):
+            parts.append(f'--{bound}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode())
+        parts.append(f'--{bound}\r\nContent-Disposition: form-data; name="upload"; filename="drawing from the client.dexpi.xml"\r\n'
+                     f"Content-Type: application/xml\r\n\r\n".encode() + data + b"\r\n")
+        body = b"".join(parts) + f"--{bound}--\r\n".encode()
+        try:
+            con = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1], timeout=120)
+            con.request("POST", f"/p/{app.code}/import-file", body=body, headers={"Content-Type": f"multipart/form-data; boundary={bound}"})
+            r = con.getresponse()
+            page = r.read().decode("utf-8")
+            con.close()
+            self.assertEqual(200, r.status)
+            self.assertIn("What it would add", page)
+            kept = list((self.root / "01_documents" / "imports").glob("*_drawing from the client.dexpi.xml"))
+            self.assertEqual(1, len(kept))
+            self.assertEqual(data, kept[0].read_bytes())
+            self.assertEqual(self.pfd_subs(), [])
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            server.Handler.apps = {}
+
 
 if __name__ == "__main__":
     unittest.main()

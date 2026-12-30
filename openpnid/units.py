@@ -3,7 +3,7 @@
 "le unità di misura non sono più libere ma puoi prenderle solo da voci della tabella. La tabella ha un ID, ha l'unità di misura
 come sigla, ha il tipo di cosa che misura, ha la descrizione. La tabella viene modificata dall'utente nella tabella settings."
 
-    uom_catalog.csv              the standard table of the program (100 units, 41 quantities;
+    uom_catalog.csv              the standard table of the program (102 units, 41 quantities;
                                  absolute and gauge pressure are different quantities, plus 'pressure difference'; no conversion)
     project.json › units         the table of the project, once it is changed in the tab Settings (absent: the standard one)
     database › uom               id, symbol (unique), quantity, description — written from those two at every opening (sync)

@@ -286,8 +286,12 @@ def lay_out(root: Path) -> None:
             c = e if e.tag == "mxCell" else e.find("mxCell")
             g = c.find("mxGeometry") if c is not None else None
             if g is not None:
-                g.set("x", str(LAYOUT[e.get("id")][0]))
-                g.set("y", str(LAYOUT[e.get("id")][1]))
+                x, y = LAYOUT[e.get("id")]
+                if e.get("id").startswith(("b:", "x:")):           # a connector is as large as its text: the place is that of a 72 x 24 one
+                    w, h = float(g.get("width")), float(g.get("height"))
+                    x, y = (x + 72 - w if x > 1000 else x), y + 12 - h / 2
+                g.set("x", str(x))
+                g.set("y", str(y))
     tree.write(f, encoding="utf-8")
 
 

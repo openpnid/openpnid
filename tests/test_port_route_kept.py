@@ -94,6 +94,8 @@ class PortRouteKept(unittest.TestCase):
     def add_point(self, page_id, end, x, y):
         tree, cell = self.edge(page_id, end)
         g = cell.find("mxGeometry")
+        for old in g.findall("./Array[@as='points']"):                  # 0.17.3: the way the first layout gave it
+            g.remove(old)
         ET.SubElement(ET.SubElement(g, "Array", **{"as": "points"}), "mxPoint", x=str(x), y=str(y))
         tree.write(self.drawing, encoding="utf-8", xml_declaration=True)
 

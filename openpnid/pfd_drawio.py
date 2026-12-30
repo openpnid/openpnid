@@ -25,6 +25,7 @@ class PFDRenderer(BFDRenderer):
         self._pfd_terminals()
         self._pfd_streams()
         self._title_block()
+        self._page_size(mxfile)
         return mxfile
 
     def _layout_and_blocks(self):

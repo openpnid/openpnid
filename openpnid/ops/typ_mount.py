@@ -237,6 +237,8 @@ def mount(db, pfd: dict, piping: dict, m: dict, after: str | None = None, tap_ro
         kind = tap_role or ("instrument" if item["class"] in db.catalog.get("instrument_codes", {}) else "spare" if item["class"] == "CAP" else None)
         taps.append({k: v for k, v in (("role", kind), ("item", ref)) if v})
         po.place(ln, "tap", len(taps) - 1, k_after)
-        message = _("a new tap on {line} carries {tag} — its name (T1, T2…) comes with the Load").format(line=label, tag=ref)
+        left, right = po.between(ln, ref)
+        message = _("a new tap on {line} carries {tag}, between {left} and {right} — its name (T1, T2…) comes with the Load").format(
+            line=label, tag=ref, left=left, right=right)
     added = cn.complete_for_mount(db, rec, item["class"])
     return {"model": "piping", "index": idx, "pfd_changed": bool(added), "added": added, "message": message + every + cn._added_text(added)}

@@ -244,10 +244,10 @@ class SheetBuilder:
 
 
 LAYERS = [("equipment", "Equipment"), ("lines", "Lines"), ("instrumentation", "Instrumentation"), ("tags", "Tags"), ("names", "Names"),
-          ("nozzle_descriptions", "Nozzle descriptions"), ("reducer_sizes", "Reducer sizes"), ("notes", "Notes"), ("parking", "Parking"),
-          ("sheet", "Sheet frame (locked)")]
+          ("nozzle_descriptions", "Nozzle descriptions"), ("reducer_sizes", "Reducer sizes"), ("notes", "Notes"),
+          ("ai_notes", "AI notes (not printed)"), ("parking", "Parking"), ("sheet", "Sheet frame (locked)")]
 # 0.15.1: Tags and Names; 0.15.30: the parking of the new objects; 0.15.46: the descriptions of the nozzles (off by default);
-# 0.16.43: the two sizes of the reducers
+# 0.16.43: the two sizes of the reducers; 0.17.2 (issue #43): the notes for the AI (a text that starts with AI:), not in the PDF
 
 
 class DrawioPage:

@@ -18,6 +18,7 @@ the Generate (drawing history).
 """
 from __future__ import annotations
 
+from ..i18n import _
 from . import autolayout as al
 from . import sheets as shm
 
@@ -154,6 +155,15 @@ def plan_page(r, plan, pid: str) -> dict:
     return {"geo": geo, "drop": {gid for gid, _o in objs}, "fits": bool(res["fits"]) and not outside, "outside": len(outside), "moved": moved,
             "crossings_before": al.crossings(before, nodes, edges) if len(before) == len(nodes) else None,
             "crossings_after": al.crossings(nodes_after, nodes, edges), "nodes": len(nodes), "edges": len(edges)}
+
+
+def proposal(rep: dict) -> str:
+    """0.17.3: what to do with a sheet its content does not fit (said, never done)."""
+    if rep.get("outside"):
+        return _("{n} object(s) would be outside the frame, ").format(n=rep["outside"]) + proposal(dict(rep, outside=0))
+    if rep.get("needs"):
+        return _("it does not fit its format: {format} would do (tab Sheets, sheets_edit)").format(format=rep["needs"])
+    return _("it does not fit even on A0: put part of its equipment on another sheet (tab Sheets, sheets_edit)")
 
 
 def resolve(plan, ref: str) -> str | None:

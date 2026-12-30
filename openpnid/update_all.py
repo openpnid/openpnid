@@ -4,6 +4,8 @@ dashboard (a background job), the command `openpnid update-all` and the operatio
 
   * A Load that fails stops everything: nothing is drawn from a model that did not load. A Load that skips records goes on (the
     drawings and lists are made without them; the end says so), as the other buttons do.
+  * The BFD or the PFD of a new project has no entry `diagrams` yet: its command writes it (diagrams.py). A drawing with nothing to draw
+    is named at the end and not counted as done.
   * A drawing or a list that fails does not stop the others: it is named at the end.
   * Not included: the RFQ packages (one per group of items to buy: on their own button) and the export of the views (Export views).
   * Every list is made again, not only those older than their models (that is Regenerate the red ones), each as its own button
@@ -12,6 +14,7 @@ dashboard (a background job), the command `openpnid update-all` and the operatio
 
 from __future__ import annotations
 
+from .diagrams import NOTHING_DRAWN
 from .i18n import _
 
 LOAD_ORDER = ("bfd", "pfd", "bal", "ctrl", "team", "piping")        # the chain (ops/core.py)
@@ -56,10 +59,13 @@ def summary(results: list[tuple[str, list[str], int]]) -> list[str]:
     """The lines at the end: what was loaded and written, what failed, what was skipped."""
     ok = [lb for lb, _c, rc in results if rc == 0]
     partial = [lb for lb, _c, rc in results if rc == 2]
-    failed = [lb for lb, _c, rc in results if rc not in (0, 2)]
+    empty = [lb for lb, _c, rc in results if rc == NOTHING_DRAWN]
+    failed = [lb for lb, _c, rc in results if rc not in (0, 2, NOTHING_DRAWN)]
     out = [_("Update all: {ok} of {n} steps done").format(ok=len(ok) + len(partial), n=len(results))]
     if partial:
         out.append(_("with records skipped (see above): {list}").format(list=", ".join(partial)))
+    if empty:
+        out.append(_("nothing to draw: {list}").format(list=", ".join(empty)))
     if failed:
         out.append(_("failed: {list}").format(list=", ".join(failed)))
     return out
@@ -80,7 +86,7 @@ def run(db, say=print) -> tuple[int, list[tuple[str, list[str], int]]]:
         results.append((label, cmd, code))
         if code == 2:
             partial = True
-        elif code != 0:
+        elif code not in (0, NOTHING_DRAWN):
             if is_load(cmd):
                 say(_("{step} failed: nothing more is written").format(step=label))
                 failed = True

@@ -328,6 +328,233 @@
         }
       },
       "note": "limits: PROVISIONAL derating of the flanges (EN 1092-1, material group of the flanges) — typical values, verify against the standard before an issue; the tube itself is not the limit at these sizes"
+    },
+    {
+      "code": "B2",
+      "description": "Carbon steel, PN16 — flammable solvents and their vapours, vacuum tight",
+      "material": "P235GH / 1.0345",
+      "tube_standard": "EN 10216-2 seamless, dimensions EN 10220",
+      "joining": "butt welding (all joints that can be welded; flanges only at equipment and valves)",
+      "connection": "flanges EN 1092-1 PN16 type 11, P250GH",
+      "gasket": "spiral wound 316L / PTFE — no EPDM, no rubber",
+      "surface_finish_ra_um": null,
+      "rating": "PN16",
+      "limits": [
+        [
+          -10,
+          16.0
+        ],
+        [
+          20,
+          16.0
+        ],
+        [
+          50,
+          15.6
+        ],
+        [
+          100,
+          14.8
+        ],
+        [
+          150,
+          13.9
+        ],
+        [
+          200,
+          13.0
+        ]
+      ],
+      "services": [
+        "PROD",
+        "PV",
+        "ACE",
+        "ETH",
+        "CHEM",
+        "N2",
+        "VAC",
+        "VE",
+        "DR"
+      ],
+      "hygienic": false,
+      "dn": {
+        "15": {
+          "od_mm": 21.3,
+          "wall_mm": 2.0
+        },
+        "20": {
+          "od_mm": 26.9,
+          "wall_mm": 2.3
+        },
+        "25": {
+          "od_mm": 33.7,
+          "wall_mm": 2.6
+        },
+        "32": {
+          "od_mm": 42.4,
+          "wall_mm": 2.6
+        },
+        "40": {
+          "od_mm": 48.3,
+          "wall_mm": 2.6
+        },
+        "50": {
+          "od_mm": 60.3,
+          "wall_mm": 2.9
+        },
+        "65": {
+          "od_mm": 76.1,
+          "wall_mm": 2.9
+        },
+        "80": {
+          "od_mm": 88.9,
+          "wall_mm": 3.2
+        },
+        "100": {
+          "od_mm": 114.3,
+          "wall_mm": 3.6
+        },
+        "125": {
+          "od_mm": 139.7,
+          "wall_mm": 4.0
+        },
+        "150": {
+          "od_mm": 168.3,
+          "wall_mm": 4.5
+        },
+        "200": {
+          "od_mm": 219.1,
+          "wall_mm": 6.3
+        },
+        "250": {
+          "od_mm": 273.0,
+          "wall_mm": 6.3
+        },
+        "300": {
+          "od_mm": 323.9,
+          "wall_mm": 7.1
+        },
+        "350": {
+          "od_mm": 355.6,
+          "wall_mm": 8.0
+        },
+        "400": {
+          "od_mm": 406.4,
+          "wall_mm": 8.8
+        }
+      },
+      "note": "to be verified by an engineer before an issue: the walls are the normal walls of DIN 2448 (diameters and walls of EN 10220 series 1), chosen, not calculated for the project — check them with EN 13480-3 for the pressure, the vacuum, the corrosion allowance and the loads; limits: PROVISIONAL derating of the flanges (EN 1092-1, P250GH)"
+    },
+    {
+      "code": "B3",
+      "description": "Carbon steel, PN16 — closed water circuits and cooling water",
+      "material": "P235GH / 1.0345",
+      "tube_standard": "EN 10217-2 welded, dimensions EN 10220",
+      "joining": "butt welding",
+      "connection": "flanges EN 1092-1 PN16 type 11, P250GH",
+      "gasket": "EPDM",
+      "surface_finish_ra_um": null,
+      "rating": "PN16",
+      "limits": [
+        [
+          -10,
+          16.0
+        ],
+        [
+          20,
+          16.0
+        ],
+        [
+          50,
+          15.6
+        ],
+        [
+          100,
+          14.8
+        ],
+        [
+          150,
+          13.9
+        ]
+      ],
+      "services": [
+        "CWS",
+        "CWR",
+        "CHS",
+        "CHR",
+        "HWS",
+        "HWR",
+        "VE",
+        "DR"
+      ],
+      "hygienic": false,
+      "dn": {
+        "15": {
+          "od_mm": 21.3,
+          "wall_mm": 2.0
+        },
+        "20": {
+          "od_mm": 26.9,
+          "wall_mm": 2.3
+        },
+        "25": {
+          "od_mm": 33.7,
+          "wall_mm": 2.6
+        },
+        "32": {
+          "od_mm": 42.4,
+          "wall_mm": 2.6
+        },
+        "40": {
+          "od_mm": 48.3,
+          "wall_mm": 2.6
+        },
+        "50": {
+          "od_mm": 60.3,
+          "wall_mm": 2.9
+        },
+        "65": {
+          "od_mm": 76.1,
+          "wall_mm": 2.9
+        },
+        "80": {
+          "od_mm": 88.9,
+          "wall_mm": 3.2
+        },
+        "100": {
+          "od_mm": 114.3,
+          "wall_mm": 3.6
+        },
+        "125": {
+          "od_mm": 139.7,
+          "wall_mm": 4.0
+        },
+        "150": {
+          "od_mm": 168.3,
+          "wall_mm": 4.5
+        },
+        "200": {
+          "od_mm": 219.1,
+          "wall_mm": 6.3
+        },
+        "250": {
+          "od_mm": 273.0,
+          "wall_mm": 6.3
+        },
+        "300": {
+          "od_mm": 323.9,
+          "wall_mm": 7.1
+        },
+        "350": {
+          "od_mm": 355.6,
+          "wall_mm": 8.0
+        },
+        "400": {
+          "od_mm": 406.4,
+          "wall_mm": 8.8
+        }
+      },
+      "note": "to be verified by an engineer before an issue: the walls are the normal walls of DIN 2448 (diameters and walls of EN 10220 series 1), chosen, not calculated for the project — check them with EN 13480-3 for the pressure, the vacuum, the corrosion allowance and the loads; limits: PROVISIONAL derating of the flanges (EN 1092-1, P250GH)"
     }
   ]
 }

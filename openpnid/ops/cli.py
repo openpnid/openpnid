@@ -12,7 +12,7 @@ from .. import i18n
 from .. import project as prj
 from ..i18n import _
 
-COMMANDS = ("ops", "do", "status", "describe", "review", "requests", "approve", "reject", "mcp", "ai-guide", "parts", "plugins")
+COMMANDS = ("ops", "do", "status", "describe", "review", "requests", "approve", "reject", "mcp", "ai-guide", "parts", "plugins", "authorise")
 
 
 PARTS_ACTIONS = {"catalogs": "parts_catalogs", "tree": "parts_tree", "search": "parts_search", "show": "part_show", "suppliers": "parts_suppliers",
@@ -45,6 +45,12 @@ def add_parsers(sub) -> None:
     ap.add_argument("request", type=int)
     rj = sub.add_parser("reject", help=_("reject a request of an AI"))
     rj.add_argument("request", type=int)
+    au = sub.add_parser("authorise", help=_("accept a whole job of an AI: its writes in one working session are carried out as they come, until an hour or the "
+                                            "end of the session (a person, on a terminal); without options: what is authorised now"))
+    au.add_argument("--hours", type=float, help=_("how long, from 0.25 to 12"))
+    au.add_argument("--note", default="", help=_("what the job is, in a few words"))
+    au.add_argument("--withdraw", action="store_true", help=_("end it now"))
+    au.add_argument("--summary", action="store_true", help=_("what was written in the last job, line by line"))
     mc = sub.add_parser("mcp", help=_("the operations as tools for an AI (Model Context Protocol on standard input / output)"))
     mc.add_argument("--actor", help=_("name of the AI in the audit trail (default: ai:<name of the client>)"))
     mc.add_argument("--follow", action="store_true", help=_("no fixed folder: every call works on the project open in the dashboard of this computer "
@@ -288,6 +294,8 @@ def handle(a) -> int | None:
                 print("       " + _("could not be carried out: {error} (openpnid reject {n} dismisses it)").format(error=(r.get("error") or {}).get("message") or "?", n=r["id"]))
         return 0
     user = prj.current_user() or "user"
+    if a.cmd == "authorise":
+        return _authorise(root, a, user)
     if a.cmd == "reject":
         r = rq.reject(root, a.request, user)
         print(_("Request {n} rejected.").format(n=r["id"]))
@@ -322,3 +330,32 @@ def handle(a) -> int | None:
         print(_("Request {n} carried out.").format(n=a.request))
         return 0
     return None
+
+
+def _authorise(root, a, user: str) -> int:
+    """0.17.3: openpnid authorise — a person accepts a whole job of an AI (ops/authorisation.py)."""
+    from . import authorisation as au
+    if a.withdraw:
+        rec = au.close(root, "withdrawn", user)
+        print(au.sentence(rec) if rec else _("No job is authorised."))
+        return 0
+    if a.hours is None:
+        rec = au.last(root)
+        print(au.sentence(rec) if rec else _("No job is authorised."))
+        if rec:
+            info = au.summary(root, rec)
+            for name, n in sorted(info["operations"].items()):
+                print(f"  {n:>5} × {name}")
+            for line in info["lines"] if a.summary else []:
+                print("  " + line)
+        return 0
+    if not (sys.stdin.isatty() and sys.stdout.isatty()):
+        raise ValueError(_("authorise asks a person for confirmation: run it on a terminal (or use the strip of the dashboard)"))
+    code = json.loads((Path(root) / "project.json").read_text(encoding="utf-8")).get("project", {}).get("code") or Path(root).name
+    print(_("For {hours:g} hour(s), or until its working session is closed, what the AI writes in the project {code} is carried out without asking you "
+            "each time. Removals, safety parameters and confirmations still wait for you.").format(hours=a.hours, code=code))
+    if input(_("Type '{word}' to authorise it: ").format(word=code)).strip() != code:
+        print(_("Not authorised: nothing was changed."))
+        return 1
+    print(au.sentence(au.grant(root, user, a.hours, a.note)))
+    return 0

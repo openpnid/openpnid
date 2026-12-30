@@ -121,7 +121,7 @@ If you delete a unit or a battery limit from the file and load, it is removed fr
 :::
 
 ::: note
-**The BFD drawing.** The BFD drawing is generated from the database (**Generate** on the *BFD drawing* tile). It needs a `diagrams` entry in `bfd_model.json`; without it Generate says "No BFD diagram in the database — add a 'diagrams' entry to the BFD model". There is no form for `diagrams` yet: add it with the raw JSON editor, for example `"diagrams": [{"code": "15P-DRY-BFD-001", "type": "BFD", "title": "Block flow diagram"}]`, then Load. The code becomes the name of the `.drawio` file. See [Drawings](help:drawings).
+**The BFD drawing.** The BFD drawing is generated from the database (**Generate** on the *BFD drawing* tile). It needs a `diagrams` entry in `bfd_model.json`: when the model has none, the first Generate (or Update all) writes `"diagrams": [{"code": "<project code>-BFD-001", "type": "BFD", "title": "Block flow diagram"}]` by itself and says so; change code and title with the raw JSON editor if you want others, then Load. The code becomes the name of the `.drawio` file. See [Drawings](help:drawings).
 :::
 
 ::: example

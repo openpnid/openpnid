@@ -155,6 +155,28 @@ def overlaps(geo: dict, area: tuple | None = None) -> list[dict]:
     return out
 
 
+def boxes_of(root: ET.Element, geo: dict, area: tuple | None = None) -> list[dict]:
+    """0.17.3: where every object is, in px of the page (the coordinates of sheet_place and line_route): symbols, taps, end boxes,
+    connectors with their box, and the centre of every nozzle inside its symbol's entry."""
+    out, by = [], {}
+    kinds = ("sub_equipment", "tap", "terminal", "offpage", "offpage_signal", "port")
+    for e in root.iter("object"):
+        cid = e.get("id") or ""
+        r = geo["all"].get(cid)
+        if r is None or (area is not None and not _overlap(r, area, 0)):
+            continue
+        if e.get("p15_type") in kinds:
+            by[cid] = {"id": cid, "ref": e.get("p15_ref") or "", "class": e.get("pid_class") or e.get("p15_type"),
+                       "x": round(r[0], 1), "y": round(r[1], 1), "w": round(r[2], 1), "h": round(r[3], 1)}
+            out.append(by[cid])
+    for e in root.iter("object"):
+        cid = e.get("id") or ""
+        if e.get("p15_type") == "nozzle" and cid.rsplit(":", 1)[0] in by and cid in geo["all"]:
+            r = geo["all"][cid]
+            by[cid.rsplit(":", 1)[0]].setdefault("nozzles", {})[cid.rsplit(":", 1)[1]] = [round(r[0] + r[2] / 2, 1), round(r[1] + r[3] / 2, 1)]
+    return out
+
+
 def _cut(root: ET.Element, geo: dict, area: tuple) -> ET.Element:
     """A copy of the page with only what is in `area`: the layers, the objects and texts that touch it (with their children) and the
     lines with an end among them."""
@@ -224,7 +246,8 @@ def render(xml: str, out: Path, scale: float, clip: tuple | None) -> None:
 
 @op("sheet_image", "read", "0.16.63 (issue #36): look at a sheet of the P&ID — a PNG of the page (or of the area around a tag) drawn as the "
                            "dashboard draws it, its path, and the list of what overlaps there: a symbol on a symbol, a text on a text, a line "
-                           "through a box that is not one of its ends (with the ids). Nothing in the project changes; through the MCP server the "
+                           "through a box that is not one of its ends (with the ids); and the box of every object with the centre of its nozzles, in px of "
+                           "the page: the coordinates of sheet_place and line_route. Nothing in the project changes; through the MCP server the "
                            "image itself is in the answer. Needs Playwright with Chromium on this computer: without them the answer says what to "
                            "install (the list of overlaps comes anyway). Use it after every Generate that placed something new, before telling "
                            "the user that it is done.", group="read",
@@ -261,7 +284,8 @@ def sheet_image(ws, p, preview):
         side = float(p.get("size") or 600)
         area = (r[0] + r[2] / 2 - side / 2, r[1] + r[3] / 2 - side / 2, side, side)
     found = overlaps(geo, area)
-    data = {"sheet": pid, "drawing_no": dno, "file": f.relative_to(ws.root).as_posix(), "overlaps": found, "image": None}
+    data = {"sheet": pid, "drawing_no": dno, "file": f.relative_to(ws.root).as_posix(), "overlaps": found, "image": None,
+            "objects": boxes_of(root, geo, area)}
     warnings = []
     try:
         import playwright.sync_api  # noqa: F401

@@ -22,12 +22,50 @@
       return;
     }
     registered = true;
+    registerStep();
     var all = window.OPENPNID_STENCILS || {};
     for (var name in all) {
       if (Object.prototype.hasOwnProperty.call(all, name) && !window.mxStencilRegistry.getStencil(name)) {
         window.mxStencilRegistry.addStencil(name, new window.mxStencil(window.mxUtils.parseXml(all[name]).documentElement));
       }
     }
+  }
+
+  // the arrow of the sheet connectors and battery limits (shape=step of draw.io, which mxGraph alone does not have): its outline
+  // and its perimeter, so that a line stops at the edge of the arrow and does not cross its text (0.17.3)
+  function stepOutline(b, style, scale) {
+    var size = parseFloat(window.mxUtils.getValue(style, 'size', '0.2'));
+    var s = window.mxUtils.getValue(style, 'fixedSize', '0') !== '0' ? Math.min(b.width, size * scale) : b.width * Math.min(1, size);
+    var P = window.mxPoint, x = b.x, y = b.y, w = b.width, h = b.height;
+    return [new P(x, y), new P(x + w - s, y), new P(x + w, y + h / 2), new P(x + w - s, y + h), new P(x, y + h), new P(x + s, y + h / 2)];
+  }
+
+  function registerStep() {
+    if (window.mxStyleRegistry.getValue('stepPerimeter')) {
+      return;
+    }
+    function Step() {
+      window.mxActor.call(this);
+    }
+    window.mxUtils.extend(Step, window.mxActor);
+    Step.prototype.redrawPath = function (c, x, y, w, h) {
+      this.addPoints(c, stepOutline({ x: 0, y: 0, width: w, height: h }, this.style, this.scale || 1), false, 0, true);
+      c.end();
+    };
+    window.mxCellRenderer.registerShape('step', Step);
+    window.mxStyleRegistry.putValue('stepPerimeter', function (bounds, vertex, next, orthogonal) {
+      var pts = stepOutline(bounds, vertex ? vertex.style : {}, vertex ? vertex.view.scale : 1);
+      var from = new window.mxPoint(bounds.getCenterX(), bounds.getCenterY());
+      if (orthogonal) {
+        if (next.x < bounds.x || next.x > bounds.x + bounds.width) {
+          from.y = next.y;
+        } else {
+          from.x = next.x;
+        }
+      }
+      pts.push(pts[0]);
+      return window.mxUtils.getPerimeterPoint(pts, from, next);
+    });
   }
 
   // the named styles and the defaults of draw.io that the drawings of OpenPnID use ("text;…", "ellipse;…")

@@ -11,7 +11,7 @@ An **interlock** states under which condition an object is allowed to work, and 
 
 1. First define what the logic will point to: the alarms and thresholds of the probes, the switches ([Switches](help:switches)), the plant states ([Control](help:control)).
 2. **Control model** page › section **Interlocks** › **+ New**. Give a **code** (`IL-PU-RUN`), the **target** (the pump, valve or loop), the **kind**, and the **logic**.
-3. Write the logic as the **healthy condition**: what must be true for the target to work. The target goes to its `safe_state` when it is false.
+3. Write the logic as **the condition that lets the target run**, not as the cause that trips it: `NOT 30010LS002 AND NOT 30010HS001`, never `30010LS002 OR 30010HS001`. The target goes to its `safe_state` when it is false.
 4. **Load** the control model, then **Check**.
 5. Dashboard › **Interlocks** tile › **Generate**: it lists the interlocks and writes the workbook (`.ods`) and the drawing (`.drawio`).
 :::
@@ -28,7 +28,7 @@ Each interlock has a target and a condition:
 | `logic` | the **healthy** condition, in the notation below |
 | `safe_state` | `off` (default) or `on`: where the target goes when the logic is false. `on` is for a fail-open valve |
 | `delay_s` | a delay in seconds; it is stored and printed in the workbook (column *Delay [s]*) |
-| `reset` | `auto` or `manual`. The default is `manual` for a `trip` and `auto` for the other kinds |
+| `reset` | `auto` or `manual`. The default is `manual` for a `trip` and `auto` for the other kinds; the Check warns when kind and reset contradict each other |
 | `description`, `note` | free text |
 
 An interlock holds in **every plant state**. The key `states` is refused (`interlock {code}: 'states' is not allowed — an interlock holds in every plant state (a plant state can be a term: state:RUN)`). If a condition is valid in one state only, use the state as a term: `state:RUN`.
@@ -45,6 +45,15 @@ An interlock holds in **every plant state**. The key `states` is refused (`inter
 The kind is information for the cause and effect list and the drawing; the logic is written the same way for all four.
 
 ## Writing the logic
+
+**The logic is the condition that lets the target run** (that lets it leave its safe state). It is not the list of the causes that trip it. A pump that must stop on the low-low level or on the emergency stop:
+
+| | Logic | What it does |
+|---|---|---|
+| right | `NOT 30010LS002 AND NOT 30010HS001` | runs while neither is active; stops when either is |
+| **wrong** | `30010LS002 OR 30010HS001` | would run **only** while the level is low-low or the emergency stop is pressed |
+
+Whoever thinks in causes turns them round: every cause gets a NOT, and the OR between causes becomes AND. The operation `interlock_set` does it by itself with `trips_if`.
 
 The logic is a text in the bubble notation: an **AND of groups**. A group is one term, or several terms with **OR** inside parentheses. A term can be preceded by **NOT**. The words are written in capitals or lower case.
 
@@ -95,7 +104,7 @@ These are errors of the **load**: nothing is written to the database. The messag
 :::
 
 ::: note
-**AI:** the operation `interlock_set`. An assistant writes the logic **structured** — a list of groups (ANDed), each a list of terms (ORed), every term a reference with `not` when negated: `[[{"ref": "30010LS002", "not": true}], [{"ref": "30010XV001.on"}, {"ref": "state:RUN"}]]` — and the program writes the text of this section in the file; the answer gives the terms with their ids (`g1t1`, `g2t1`…). The interlock it writes stays *proposed* until you confirm it ([Rows written by an AI](help:control#rows-written-by-an-ai)); `control_row_delete` with `section interlocks` takes one out (with your approval).
+**AI:** the operation `interlock_set`. An assistant writes the logic **structured** — a list of groups (ANDed), each a list of terms (ORed), every term a reference with `not` when negated: `[[{"ref": "30010LS002", "not": true}], [{"ref": "30010XV001.on"}, {"ref": "state:RUN"}]]` — and the program writes the text of this section in the file; the answer gives the terms with their ids (`g1t1`, `g2t1`…) and says the logic in words: *30010PU001 may run only while: …*, *30010PU001 stops if any of: …*, and the safe state. Instead of `groups` it can give **`trips_if`**, the causes, any one of which stops the target — `[{"ref": "30010LS002"}, {"ref": "30010HS001"}]`; a cause made of conditions that must hold together is a list, `[[{"ref": "30010LS002"}, {"ref": "30010XV001.off"}]]` — and the program writes the condition. Both together are refused. The interlock it writes stays *proposed* until you confirm it ([Rows written by an AI](help:control#rows-written-by-an-ai)); `control_row_delete` with `section interlocks` takes one out (with your approval).
 :::
 
 ## What the check says
@@ -112,6 +121,23 @@ These are errors of the **load**: nothing is written to the database. The messag
 | `warn: interlock {code}: {tag}.{ref} is defined in {have} but not in {missing} — an interlock holds in every state: define it on state '*' or on every state` | the alarm exists, but not in every state of its equipment | define it on `*` or in the missing states |
 | `warn: interlocks form a cycle: {path} (allowed, but check it is wanted)` | interlocks that use each other | check that it is intended |
 | `warn: {n} interlockable object(s) without any interlock ({sample}) — see view v_interlock_missing` | active devices or loops that are the target of no interlock. The warning appears as soon as the model has at least one interlock | write interlocks for them, or accept the warning |
+
+### Logic that is probably not meant
+
+The Check also reads what the logic **means**. Nothing is simulated and nothing is changed; it says only what the data prove, and *possible* when it depends on a value of the process.
+
+| Message | Meaning | What to do |
+|---|---|---|
+| `warn: interlock {code}: written without NOT: {terms} — the logic is the condition that lets {tag} leave its safe state ({safe}), not the cause that trips it…` | an `HH` or `LL` alarm, a high-high or low-low switch or an emergency stop is a condition to run: the logic is probably written backwards | write NOT before each and join them with AND, or accept it |
+| `warn: interlock {code} ({kind}): {tag} may leave its safe state while {ref} ({what}) is active, when {others}…` | a `trip` or an `absolute` with an OR that goes round one of its dangers | give the danger a group of its own, or accept it |
+| `warn: interlock {code}: a trip is latched and reset by hand, but its reset is auto…` and `…the kind {kind} comes back by itself, but its reset is manual…` | the kind and the reset say two different things | change one of the two, or accept it |
+| `warn: interlock {code}: the state table commands {tag} {command} in {states}, but the logic cannot be true there ({why})…` | the setpoints, the plant state or the alarms not used in that state make the logic false for certain | correct the setpoint, the alarm or the logic |
+| `warn: circular wait at the start-up: {chain}…`, `warn: possible circular wait at the start-up: {chain}…` | A waits for B and B for A: a valve that needs the pump running, a pump that needs a level that only that valve brings | take one of the conditions out, or let it hold only once running: `(30010PU001.on OR NOT state:RUN)` |
+| `warn: interlock {code}: possible block at the start-up — {ref} is active below {value} °C, so also with the plant at rest…` | a low temperature trip above 20 °C is already active before the start | set the alarm *not used* in the states before the temperature is reached |
+
+Levels are followed along the lines, from the battery limits to the vessel that carries the level switch or transmitter; flows and pressures are not followed.
+
+**Accept it with a reason.** A permission that really waits for a high-high level is legitimate. Project › *Status* › **Interlocks to read again** › **Accept…** asks for the reason and keeps it with the name and the date (operation `review_decide` with the `key` of the finding; an AI only proposes it). The finding stays there in grey and is no longer counted. When the logic it was accepted for changes, it comes back.
 
 The views `v_interlock` (one row per interlock, with the logic rebuilt as text), `v_interlock_term` (one row per term), `v_cause_effect` and `v_interlock_missing` are on the Views page ([Views](help:ref-views)). The Tree shows on the card of a tag the interlocks of the object and the ones in which it is a cause (*Interlocks of this object*, *Used as a cause in*).
 

@@ -905,7 +905,8 @@
     "u",
     "r",
     "s",
-    "."
+    ".",
+    "0.17.3: EV, EW, SEP — the place of the role nitrogen (starting places, to review on the symbol review sheet)."
   ],
   "style_common": "html=1;whiteSpace=wrap;dashed=0;outlineConnect=0;fontFamily=Liberation Sans;fontSize=8;strokeColor=#1a1a1a;fillColor=#ffffff;",
   "label_below": "verticalLabelPosition=bottom;verticalAlign=top;align=center;",
@@ -2987,6 +2988,10 @@
             "cip_spray": [
               0.742,
               0.087
+            ],
+            "nitrogen": [
+              0.258,
+              0.087
             ]
           },
           "drawio": "shape=mxgraph.pid.heat_exchangers.thin-film_evaporator"
@@ -3069,6 +3074,10 @@
             "cip_spray": [
               0.761,
               0.087
+            ],
+            "nitrogen": [
+              0.239,
+              0.087
             ]
           },
           "drawio": "shape=mxgraph.pid.heat_exchangers.thin-film_evaporator"
@@ -3114,6 +3123,10 @@
         "cip_spray": [
           0.22,
           0.0
+        ],
+        "nitrogen": [
+          0.843,
+          0.2
         ]
       }
     },
@@ -3186,6 +3199,10 @@
         ],
         "cip_spray": [
           0.337,
+          0.13
+        ],
+        "nitrogen": [
+          0.663,
           0.13
         ]
       }
@@ -5438,6 +5455,10 @@
         "psv": [
           0.5,
           0.1
+        ],
+        "nitrogen": [
+          0.275,
+          0.1
         ]
       },
       "variants": {
@@ -5494,6 +5515,10 @@
             "psv": [
               0.25,
               0.0112
+            ],
+            "nitrogen": [
+              0.0,
+              0.35
             ]
           },
           "style": "shape=stencil(zVXLboMwEPwaH5GCDRL3NP2NaiELWHUwWjuB/H2N7KqQCqiltOptH+PZHY8lM3E0LfTI+KGDCzLxwjg32AOB1fRmKrqWJZIrOsTg2/nBp61PUx5yMD1W1hdvQBJKhb5jLOl3HOTZhjOya5GknbrixMSx1oQN6Wt39nkPE3KKLvo2LTf6c2HSPUwOKeOvHgxUuZQCmOe+TQ/wMYFRmoS0BSt1t2BWQA0mjiepFTSLlhkQ+1k5DWzLS1lbTckO19H/ScneapXSBucFF3z5VUulvN1zyJqfxWLWp8yVS8v4NnrrqWR5jB9ZDHURZfU39PO23qHOo7h3qBee/9zvNI8xPF0aLvg2uthGP/Pd8igdPEoH/0MdIkqHiNIhfkGHCx6/ClfyP5g4fQA=);"

@@ -411,6 +411,9 @@ def screen_op(ws, p, preview):
     out.update(_not_carried_out(ws))           # 0.15.99
     out["suggestions"] = [{k: s.get(k) for k in ("id", "text", "state", "closed_by")} for s in _suggestions(ws.root)[-5:]]
     out["proposals_on"] = proposals_on(ws.root)
+    from . import authorisation
+    job = authorisation.current(ws.root)       # 0.17.3
+    out["authorised_job"] = {k: job.get(k) for k in ("by", "until", "session", "actor", "note", "writes")} if job else None
     if not sc:
         out["note"] = _("the dashboard has not been opened on this computer since the program started, or the strip of the assistant "
                         "could not tell it: ask the user which page and object they mean")

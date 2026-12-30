@@ -305,7 +305,10 @@ def load_layouts(r) -> int:
     if folder.is_dir():
         for f in sorted(folder.glob("*.json")):
             try:
-                n += apply_layout(r, json.loads(f.read_text(encoding="utf-8")), f.stem)
+                k = apply_layout(r, json.loads(f.read_text(encoding="utf-8")), f.stem)
+                n += k
+                if k:
+                    r.layout_codes.add(f.stem)             # 0.17.3: its new page keeps this layout, it is not laid out again
             except (OSError, ValueError):
                 continue
     return n

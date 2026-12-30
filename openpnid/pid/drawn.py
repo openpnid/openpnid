@@ -22,7 +22,7 @@ from xml.etree import ElementTree as ET
 from ..i18n import _
 
 READ_PAGES = re.compile(r"^(pid-|typ-)")
-GENERATED_ID = re.compile(r"^(0|equipment|lines|instrumentation|nozzle_descriptions|reducer_sizes|notes|parking|sheet|sh\d+|note-sh\d+|[otisblxgpmd]:.*|nd:.*|rs:.*|lw:.*|ex:.*|pk:.*|dg:.*)$")
+GENERATED_ID = re.compile(r"^(0|equipment|lines|instrumentation|nozzle_descriptions|reducer_sizes|notes|ai_notes|parking|sheet|sh\d+|note-sh\d+|[otisblxgpmd]:.*|nd:.*|rs:.*|lw:.*|ex:.*|pk:.*|dg:.*)$")
 
 
 def _dn(v) -> int | None:

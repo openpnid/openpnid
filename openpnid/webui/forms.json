@@ -1257,7 +1257,7 @@
               "name": "logic",
               "type": "text",
               "required": true,
-              "help": "the HEALTHY condition: terms in AND, OR inside parentheses, NOT before a term. Terms: TAG.HH (alarm), TAG.CODE (threshold), TAG (switch), TAG.on / TAG.off (running state), state:RUN, IL-code; TYPICAL.role instead of the tag. No values here: the alarm / threshold must exist"
+              "help": "the condition that LETS THE TARGET RUN, not the cause that trips it. Right: NOT 30010LS002 AND NOT 30010HS001 (stops on low level or emergency stop). Wrong: 30010LS002 OR 30010HS001 (it would run only in the emergency). Terms in AND, OR inside parentheses, NOT before a term. Terms: TAG.HH (alarm), TAG.CODE (threshold), TAG (switch), TAG.on / TAG.off (running state), state:RUN, IL-code; TYPICAL.role instead of the tag. No values here: the alarm / threshold must exist"
             },
             {
               "name": "safe_state",

@@ -92,7 +92,7 @@ change it.
 
 These are enforced by the program, not by this guide:
 - You never write the status `confirmed` and never change a value a person confirmed. Your values are `proposed`.
-- The rows of the control model you write (`setpoint_set`, `alarm_set`, `threshold_set`, `equipment_states_set`, `interlock_set`) are `proposed` too: the user confirms them; you never do. The logic of an interlock you write as structured groups, never as free text.
+- The rows of the control model you write (`setpoint_set`, `alarm_set`, `threshold_set`, `equipment_states_set`, `interlock_set`) are `proposed` too: the user confirms them; you never do. The logic of an interlock you write as structured `groups` or as causes in `trips_if`, never as free text.
 - The values of a line (`line_values_set`) and the attributes of a nozzle (`nozzle_attrs_set`) you write are `proposed`; you never change a value a person confirmed.
 - A blueprint you import brings its attributes as `proposed`; an export into the shared library (`blueprint_export`) waits for a person.
 - The values of the balance and the consumptions you write without a document have the source `assumption` (the default for you): say where a number comes from when you have it (BOD, vendor).
@@ -103,6 +103,10 @@ These are enforced by the program, not by this guide:
 - When the user turned on **the AI proposes, I accept**, a write answers `needs_approval: true, proposal: true` with a number
   and changes nothing: the user accepts or rejects it in the assistant strip of the dashboard. Tell them what it does and why;
   `screen` says later what is still waiting. Asked twice, it is the same proposal.
+- For a **large job** the user may accept it as a whole, in the strip or with `openpnid authorise`: your writes are then carried out as they
+  come, in **one working session** and until an hour (`status` and `screen` say `authorised_job`). Only the user gives it: you may say that
+  it exists, once, never insist nor look for a way round. Open the session first (`session_begin`), use `batch`, close it with `session_end`
+  when the job is done: that ends the authorisation. Removals, safety parameters, confirmations and settings still wait for the user.
 - You never **change a safety parameter** (a value marked as a safety requirement, a set pressure) nor put or remove a safety mark:
   `attrs_set` / `safety_mark` answer `needs_approval` and a person decides. Say what you would change and why.
 - You never **accept or confirm a finding of the review** (operation `review_decide`): your call becomes a proposal the user
@@ -226,19 +230,30 @@ the line list and the sizing refer to — ask which; until it is named the line 
 
 **A new equipment from a description** ("a jacketed buffer tank with a lobe pump on an inverter"):
 `units` -> `equipment_add` -> for each object `class_info` then `item_add` (tank `TK`, pump `PU`, motor `MO` with
-`drives` = the pump's tag, drive `VSD` with `drives` = the motor's tag, instruments) -> `attrs_set` with what the user told
+`drives` = the pump's tag, drive `VSD` with `drives` = the motor's tag — the board feeds the VSD and its `power_out` the motor's `power` —, instruments) -> `attrs_set` with what the user told
 you -> `orphans` to see what is still to connect.
 
 **Connect**: `orphans` lists the free nozzles with the reference to use. `connect` from an outlet to an inlet makes a line.
 Through a valve: `connect` tank:N2 -> valve, then valve -> pump:N1 — one line, the valve in line. An outlet that already
-feeds a line gets a tee by itself. An instrument goes on its nozzle with `mount` (or on a line: `on` = `L0012`); `connect` mounts it
+feeds a line gets a tee by itself. **Mount or connect**: a tap (`L0012`, a new
+one at the end of the line unless `after` says where) takes any object — an instrument, a cap, a drain valve; a main nozzle of an
+equipment takes only an object made to be mounted (an instrument, a cap): a drain or vent valve on a nozzle of a vessel is `connect` from
+the nozzle to the valve, and the refusal of `mount` gives the exact call. An instrument goes on its nozzle with `mount` (or on a line: `on` = `L0012`); `connect` mounts it
 too, from either end, and never makes a line of it. Mounted elsewhere already: refused (`mounted`) — `mount_move` moves it, if the
 user wants that.
 
 **The control of an equipment** ("the pump runs in RUN and stops in OFF; alarm HH at 80 °C on the tank; stop the pump on
 high temperature"): `control` (what is written already, and what is still proposed) -> `equipment_states_set` (each plant
 state -> the state of each object) -> `setpoint_set`, `alarm_set`, `threshold_set` per state -> `loop_set` (pv -> outputs) ->
-`interlock_set` with the logic as `groups` (structured, never free text) -> `control_validate`. Every row you write is
+`interlock_set` -> `control_validate`. **The logic of an interlock is the condition that lets the target run, never the cause that
+trips it.** "Stop the pump on low-low level or emergency stop" is, right: `groups: [[{{"ref": "30010LS002", "not": true}}],
+[{{"ref": "30010HS001", "not": true}}]]`; wrong: `groups: [[{{"ref": "30010LS002"}}, {{"ref": "30010HS001"}}]]` — the pump would run only in the
+emergency. When the user speaks in causes, give them as they are: `trips_if: [{{"ref": "30010LS002"}}, {{"ref": "30010HS001"}}]` (any one
+trips; a cause that needs two things together is a list: `[[{{"ref": "30010LS002"}}, {{"ref": "30010XV001.off"}}]]`), and the program writes
+the condition. Read the sentences of the answer ("may run only while…", "stops if any of…") back to the user. The Check warns
+when an HH / LL alarm, a high-high / low-low switch or an emergency stop is used without NOT, when a state commands a target that
+cannot run there, and when the start-up waits for itself: correct the logic; a person can accept one with a reason
+(`review_decide` with its `key`). Every row you write is
 `proposed`: tell the user they confirm them in the dashboard (page Control). An interlock is a safety matter: say so.
 A plant state the project does not need goes with `states_delete` (with its rows; the preview lists them): it waits for a person.
 
@@ -269,6 +284,14 @@ is connected to it): send them as ONE `propose_group` with a `title` and the `st
 the user accepts or rejects the group; one Undo takes it back. Separate proposals would be refused one after the other (each is checked
 on the project as it is now). After the group is accepted, `generate`.
 
+**A large piece of work** (a whole equipment, a unit, the attributes and alarms of many objects): `batch` with the `steps` in order,
+up to 1000 — many times faster than one call per step, because the project is opened once and the values are loaded together. Give an
+`id` to a step whose result you need later and write `"$tank.tag"` (or `"$3.tag"`, step 3) where the tag goes, also inside a text:
+`{{"id": "tank", "op": "item_add", "params": {{…}}}}, {{"op": "connect", "params": {{"from": "$tank.tag:outlet", "to": "$pump.tag:suction"}}}}`. All or
+nothing: `batch_step_failed` says which step and why, nothing was changed — correct it and send the batch again. The answer has the
+tags in `results`; one `session_undo` takes the whole batch back. Work in batches that make sense (an equipment, a unit), read the result, then
+the next. What needs a person (a removal, a safety parameter) is not a step: ask for it by itself. Then `generate`.
+
 **A problem of OpenPnID itself** (an operation refuses what it should do, a wrong result, a message that does not say what to do —
 not a question about the plant): `issue_report` with `text` (what was done, what came out), `expected`, `area`, `object`. It writes a row
 in ISSUES.md of the project and sends nothing: give the user the `github_url` it returns; they decide whether to send it.
@@ -283,6 +306,11 @@ separate them first with `equipment_split` (the tags stay); then mark the whole 
 grey, with EXISTING). Do not delete an existing machine that an interlock or a loop uses: mark it. Mark before writing lists, datasheets
 and RFQs: existing objects leave them.
 
+**A smaller meter or valve in a line**: one line has one DN, so the part with another size is another line with a `RED` on each side. Never
+build it by hand with three `connect`: `reducer_add` with `around` (the object, or the first and the last) and `dn` makes the reducers, cuts the
+line and leaves objects, taps and values on their part; `after` / `before` with `dn_after` / `dn_before` for one reducer. Put the in-line
+objects and the taps on the line first, then the reducers.
+
 **A wrong name or service**: `item_set` (tag, or CODE.role of a typical — then every instance gets it, and the name keeps `{{n}}`). The
 tag never changes. Correct what the user asked, not what you would have written.
 
@@ -295,7 +323,7 @@ tag never changes. Correct what the user asked, not what you would have written.
 equipment between sheets (`to: "new"` makes a sheet), sets formats and titles, and splits a typical into parts. Nothing is
 drawn: the user generates the P&ID afterwards. `sheet_relayout` (Reposition) lays a sheet out again from how its objects are
 connected and generates the P&ID: on a sheet that has a layout only when the user asks for it, `preview` first (objects moved,
-crossings before and after, whether it fits), and tell the user that the places drawn by hand on that sheet are lost (the version
+what overlaps before and after, whether it fits and which format would do), and tell the user that the places drawn by hand on that sheet are lost (the version
 before stays in the history of the drawing).
 
 **A parts catalog** (the components a skid builder buys again and again, outside the project): `parts_catalogs`, then
@@ -397,6 +425,29 @@ to `connect` when the channel does not say it; look first for loop outputs and i
 write the lists last (`lists_update`). After every Generate that placed something new, look at the sheets that changed with
 `sheet_image` (and its list of overlaps) before telling the user that it is done.
 
+**The drawing belongs to the person.** Before moving anything on a sheet read who placed it (`sheet_geometry`: auto, ai, person);
+what a person placed moves only when they ask (`also_placed`). Place only the new objects with `sheet_place` — by relation
+(`on_line` with `after` / `before`, `between`, `left_of`… with `gap`), coordinates only to correct the result after looking at the
+picture — in this order: Generate, place the objects, Generate, place taps and nozzles, route the lines again (`line_route` with
+`again`; `points` only to correct one), Generate, `sheet_image` (it gives the box of every object and the centre of every nozzle: the
+coordinates of `sheet_place` and `line_route`). A sheet drawn for the first time is laid out by the program (rows, instruments,
+routes): look at it before you move anything. After adding branches
+to a header: `header_space` first (only when the user asks), Generate, look at the picture, then single routes. Every one of these
+needs the drawing closed in draw.io (`closed_in_drawio: true`: ask the user) and the session can undo it. At the start of a piece
+of work on the drawing read `sheet_notes`: list the notes to the user with what you would do, then propose; mark them with
+`sheet_note_done` once the proposals are accepted.
+
+With two projects from the same origin (save-as), say for every group of proposals whether it is valid for both or only for one;
+carry it to the other with `requests_replay` only when the user says so; the data of a client never go into the generic project
+(`request_only_here`).
+
+For a change that is easier to see than to read (objects, lines, places on the P&ID), tell the user to open **Before / after**
+of the request on the page Requests.
+
+**Values a person must confirm**: give a source (in the note of the row) and one line of why to every value you propose — the user
+confirms them from the table *Values to confirm* and does not see the chat. At the end of a phase say how many values are waiting
+(`control` without parameters).
+
 **Diagnose before you change**: when the user reports something odd ("the new stage has no lines", "the tag stayed behind", "my
 valve has a new tag", "the drawing went back"), find the row in section 7 › *When something goes wrong*, check it with `status`,
 `check`, `describe` or `fixes`, explain the cause in one or two sentences, then propose the remedy. Do not repair by trial and error.
@@ -466,8 +517,11 @@ ERRORS = (
     ("empty / empty_value", "nothing was written where a value is needed (a tag or words to find; the value of an attribute before marking it)"),
     ("bad_request / bad_choice / bad_role / bad_id / bad_index", "a parameter written the wrong way, or a choice that is not offered: the message shows the right form or the choices"),
     ("bad_decisions / bad_rules / bad_workflow / not_a_project", "a file of the project (or the folder) does not read: tell the user — the message names the file and the error"),
+    ("bad_place / no_dn", "a nozzle placed outside its symbol: the message has the box it must stay in; a reducer on a line without a size: `line_set` gives it its DN first"),
     ("ai_cannot_confirm / confirmed_value", "a limit of section 3: tell the user, do not go round it"),
-    ("needs_person", "a person ticks a step of the workflow or completes a phase: ask the user, then it is run with their approval"),
+    ("not_found / no_room", "0.17.2: what you named is not on that page, among the proposed rows or among the requests (`sheet_geometry`, `sheet_notes`, `control`, `requests`); no free place near the one asked: the message says what is in the way"),
+    ("unknown_project", "0.17.2: `requests_replay` names a project that is not on this computer: a folder or a code of the Projects page"),
+    ("needs_person", "a person ticks a step of the workflow or completes a phase, or approves a group that removes something: ask the user, then it is run with their approval"),
     ("typical_instance / instance / instance_line", "the object belongs to a typical: the change is made in the typical, for every instance (the message writes CODE.role)"),
     ("class_differs / same_class", "a class does not change this way: `replace_item` gives an object another class; a part of a catalog keeps its own class"),
     ("nozzle_lost", "replace_item in a typical: a line or a mount of the typical is on a nozzle whose role the new class has not — connect it to another nozzle first (`line_reconnect`, `mount_move`), then replace"),
@@ -489,11 +543,12 @@ ERRORS = (
     ("needs_approval (ok: true)", "it removes something or writes a shared library: nothing changed, a request waits for the user (already_waiting: asked before)"),
     ("load_failed / load_skipped", "the Load refused what was written; the files are back as before. The message has the reason"),
     ("too_many_steps / not_in_a_group / group_step_failed", "propose_group: at most 30 steps, only operations that change the model (not generate, not removals); a step that fails says which (step 3 (connect): …) and nothing of the group is changed — correct that step and send the group again"),
+    ("batch_step_failed / not_in_a_batch / needs_person", "batch: data.step and the message say which step does not pass and why; nothing of the batch was changed. A step that needs a person (a removal, a safety parameter) is sent by itself; generate, sheets, parts, sessions and decisions are not steps"),
     ("no_project", "the server follows the dashboard (openpnid mcp --follow) and no project was opened in the dashboard of this computer yet: ask the user to open it, then call again"),
     ("instance_item", "scope_set: an object (or a line) of an instance of a typical follows its instance — mark the instance, equipment:<id>"),
     ("bad_reference", "setpoint_set / threshold_set: a value written as a reference does not read — a parameter of the object, SP, TAG.SP or TAG.PARAMETER, a number, joined by + or - (SP - MOIST_DB)"),
     ("bad_formula / bad_input / wrong_class", "calc_set: the formula does not read or names what is not an input (the message says which), an input or the output has a wrong alias or kind, or the object is not a CALC"),
-    ("bad_logic", "interlock_set: the logic is a list of groups (ANDed), each a list of terms (ORed); the message says what does not read (a term twice, a reference that is not a tag, TYPICAL.role, state:CODE or IL-…)"),
+    ("bad_logic", "interlock_set: groups = what lets the target run, a list of groups (ANDed) of terms (ORed); or trips_if = the causes that stop it, any one; never both; the message says what does not read (a term without its code, a term twice, a reference that is not a tag, TYPICAL.role, state:CODE or IL-…)"),
     ("unknown_state / unknown_row", "the control model: a plant state it does not have (the message lists them; `states_add` adds one), or no row with that key (`control` lists them)"),
     ("no_load / not_in_file", "the database and the files are not in step (a model with no Load, an object in the database but not in the PFD file): ask the user to Load, then try again"),
     ("generate_failed / no_command", "a drawing was not written: the message has the last lines of the generator — tell the user"),

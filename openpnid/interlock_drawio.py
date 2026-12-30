@@ -17,6 +17,7 @@ the objects. `interlock_data()` is also what the cause & effect ODS reads.
 
 import html
 import json
+import math
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
@@ -202,7 +203,70 @@ class InterlockRenderer:
                 for k in range(len(edge_ids) - 1):          # arc between consecutive arrows of an OR group
                     oid = f"{u}:o:{il['code']}:{gi}:{k}"
                     self._edge(root, oid, "OR", self.st["il_or_arc"], edge_ids[k], edge_ids[k + 1], p15_type="il_or", p15_ref=il["code"])
+        self._place_labels(root)
         self._legend(root, u, unit)
+
+    def _place_labels(self, root) -> None:
+        """0.17.3: with many terms the arrows meet at their target and NEG / OR, all at the middle of their arrow, covered one another. A
+        label goes along its arrow, from the side of its cause, to the first place where it covers no other label and no bubble; one that
+        has a place in the drawing (moved by hand, or put there by an earlier Generate) keeps it."""
+        cells = {o.get("id"): o for o in root.findall("object")}
+        boxes, middle = {}, {}
+        for cid, o in cells.items():
+            c, g = o.find("mxCell"), o.find("mxCell/mxGeometry")
+            if c.get("vertex") == "1":
+                boxes[cid] = tuple(float(g.get(k, 0)) for k in ("x", "y", "width", "height"))
+
+        def centre(cid):
+            b = boxes.get(cid)
+            return (b[0] + b[2] / 2, b[1] + b[3] / 2) if b else middle.get(cid)
+
+        def hits(q, r):
+            return q[0] < r[0] + r[2] and r[0] < q[0] + q[2] and q[1] < r[1] + r[3] and r[1] < q[1] + q[3]
+        taken = []
+        for arcs, placed in ((False, True), (True, True), (False, False), (True, False)):     # the arrows first: an arc of an OR joins two of them
+            for cid, o in cells.items():
+                c, g = o.find("mxCell"), o.find("mxCell/mxGeometry")
+                if c.get("edge") != "1" or (o.get("p15_type") == "il_or") != arcs or (g.get("x") is not None) != placed:
+                    continue
+                a, b = centre(c.get("source")), centre(c.get("target"))
+                if a is None or b is None:
+                    continue
+                way = [a] + [(float(p.get("x")), float(p.get("y"))) for p in g.findall("Array/mxPoint")] + [b]
+                total = sum(math.dist(p, q) for p, q in zip(way, way[1:])) or 1.0
+
+                def at(f):
+                    left = f * total
+                    for p, q in zip(way, way[1:]):
+                        n = math.dist(p, q)
+                        if left <= n or q is way[-1]:
+                            t = left / n if n else 0.0
+                            return p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t
+                        left -= n
+                    return b
+                middle[cid] = at(0.5)
+                if not o.get("label"):
+                    continue
+                w, h = 8.0 + 7.0 * len(o.get("label")), 13.0
+                off = g.find("mxPoint[@as='offset']")
+                dx, dy = (float(off.get("x", 0)), float(off.get("y", 0))) if off is not None else (0.0, 0.0)
+                now = (float(g.get("x") or 0) + 1) / 2
+
+                def free(f, dx=0.0, dy=0.0):
+                    x, y = at(f)
+                    q = (x + dx - w / 2, y + dy - h / 2, w, h)
+                    return q if placed or (not any(hits(q, r) for r in taken) and not any(hits(q, r) for r in boxes.values())) else None
+                box = free(now, dx, dy)
+                if box is None:
+                    f = next((f for f in [k / 40 for k in ([20 - n * s for n in range(1, 19) for s in (1, -1)] if arcs else range(6, 38))] if free(f)), None)
+                    if f is None:
+                        continue                                        # no room anywhere on the arrow: where it was
+                    box = free(f)
+                    g.set("x", f"{2 * f - 1:.3f}")
+                    g.set("y", "0")
+                    if off is not None:
+                        g.remove(off)
+                taken.append(box)
 
     def _legend(self, root, u: str, unit: dict):
         p = self.db.rows("SELECT * FROM project")[0]

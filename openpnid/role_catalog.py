@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import copy
 import json
+import pickle
 from pathlib import Path
 
 from .i18n import _
@@ -166,11 +167,11 @@ def load(root=None, config: dict | None = None) -> dict:
     key = ("load", str(root), str(files["library"]))
     hit = _cache.get(key)
     if hit and hit[0] == stamp:
-        return copy.deepcopy(hit[1])
+        return pickle.loads(hit[1])                   # a copy of its own for each caller (our own bytes, made below): faster than deepcopy
     if not layers and not problems:
-        out = standard()
+        out = pickle.dumps(standard())
         _cache[key] = (stamp, out)
-        return copy.deepcopy(out)
+        return pickle.loads(out)
     cat = copy.deepcopy(standard())
     origins = {"roles": {}, "rules": {}}
     for level, data in layers:
@@ -179,8 +180,8 @@ def load(root=None, config: dict | None = None) -> dict:
             continue
         _apply(cat, data, level, origins, problems)
     cat["_origins"], cat["_problems"] = origins, problems
-    _cache[key] = (stamp, cat)
-    return copy.deepcopy(cat)
+    _cache[key] = (stamp, pickle.dumps(cat))
+    return cat
 
 
 def origin_of_role(cat: dict, role: str) -> str:

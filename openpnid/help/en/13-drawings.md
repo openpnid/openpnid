@@ -34,7 +34,9 @@ Both add a small title block with the company of the project's title block (tab 
 
 ## Making the first drawing
 
-Both commands need a `diagrams` entry in the model; without it you get `No BFD diagram in the database — add a 'diagrams' entry to the BFD model` (or PFD). The entry has `code` (the name of the file), `type` (`BFD` or `PFD`) and `title`. `openpnid bfd` or `openpnid pfd` with no argument draws every diagram of that type; with a code it draws just that one. The operation `generate` (what an AI assistant uses, [Working with an AI](help:ai)) adds the PFD entry `<project code>-PFD-001` by itself when the PFD model has none, and says so.
+Both commands need a `diagrams` entry in the model: when there is none they add `<project code>-BFD-001` (or `-PFD-001`), say so (`BFD diagram … added to the BFD model (a new project has none yet)`) and draw it. With nothing to draw yet the answer is `No BFD diagram: there is nothing to draw yet, or the model changed since its last Load…`, and the step is not counted as done in *Update all* (`nothing to draw: …`). The entry has `code` (the name of the file), `type` (`BFD` or `PFD`) and `title`. `openpnid bfd` or `openpnid pfd` with no argument draws every diagram of that type; with a code it draws just that one. The operation `generate` (what an AI assistant uses, [Working with an AI](help:ai)) does the same, with `what` = `pfd`, `pid`, `both` (the two, the default), `bfd` or `all`.
+
+**The page.** The page of the drawing is as large as its content needs, from A3 to A0, landscape, so that it prints on one sheet; the title block stays in its corner, unless you moved it: then it stays where you put it.
 
 The files go to the folders named `bfd` and `pfd` in `project.json` (standard: `03_schematics/bfd` and `03_schematics/pfd`), as `<code>.drawio`.
 

@@ -42,7 +42,41 @@ def code_of(message: str) -> str:
     return ""
 
 
+# The findings that only say "proposed, no person confirmed it yet": in a project an AI built they are most of the list, and hide the others
+PROPOSED_CODES = ("pfd.proposed_attribute_validated", "control.control_row_proposed_ai_confirmed", "piping.line_fields_proposed_ai_confirmed",
+                  "piping.line_value_proposed_ai_confirmed")
+
+
+def split_proposed(found: list) -> tuple[list, list]:
+    """(the findings to look at, those that only wait for a confirmation) — counted and shown apart everywhere."""
+    return [i for i in found if i.get("group") != "proposed"], [i for i in found if i.get("group") == "proposed"]
+
+
+def _decide(db, found: list) -> tuple[list, list]:
+    """(the findings left, the accepted ones): a finding of the Check with a key that a person accepted with a reason
+    (review_decide) is not shown again, unless what it was accepted for has changed — then it is back, and says so."""
+    if not any(i.get("key") for i in found):
+        return found, []
+    from .review import apply_decisions, read_decisions
+    try:
+        decisions = read_decisions(db.root).get("decisions", [])
+    except OpError:                                    # a decisions file that does not read hides nothing
+        return found, []
+    apply_decisions([i for i in found if i.get("key")], decisions)
+    return [i for i in found if i.get("state") != "decided"], [i for i in found if i.get("state") == "decided"]
+
+
+def accepted_issues(db) -> list[dict]:
+    """The findings of the Check a person accepted with a reason: never lost, shown apart."""
+    return _decide(db, _issues(db))[1]
+
+
 def issues(db) -> list[dict]:
+    """The Check as data, without the findings a person accepted (accepted_issues has them)."""
+    return _decide(db, _issues(db))[0]
+
+
+def _issues(db) -> list[dict]:
     """The Check as data: [{severity: error | warning, message, code, areas: [phase ids] (0.14.8), tags: [...], lines: [...]}].
     0.15.134: `code` is the stable name of the finding; 0.16.5: given by code_of() from openpnid/check_codes.json."""
     out = [{"severity": "warning", "message": m, "code": getattr(m, "code", "") or "", "areas": [], "tags": [], "lines": []}
@@ -52,7 +86,10 @@ def issues(db) -> list[dict]:
         msg = text[5:].strip() if warn else text
         out.append({"severity": "warning" if warn else "error", "message": msg, "code": getattr(text, "code", "") or code_of(msg),
                     "areas": list(getattr(text, "areas", ()) or ()),
-                    "tags": sorted(set(TAG_IN_TEXT.findall(msg))), "lines": sorted(set(LINE_IN_TEXT.findall(msg)))})
+                    "tags": sorted(set(TAG_IN_TEXT.findall(msg))), "lines": sorted(set(LINE_IN_TEXT.findall(msg))),
+                    **({"key": text.key, "covers": text.covers} if getattr(text, "key", "") else {})})
+        if out[-1]["code"] in PROPOSED_CODES:
+            out[-1]["group"] = "proposed"
     return out
 
 
@@ -159,7 +196,7 @@ def _attr_specs(db, class_code: str) -> list[dict]:
         if r["key"] in seen:
             continue
         seen.add(r["key"])
-        rec = {k: r[k] for k in ("key", "uom", "level", "group", "options", "help") if r.get(k) not in (None, "")}
+        rec = {k: r[k] for k in ("key", "uom", "level", "group", "options", "open", "help") if r.get(k) not in (None, "")}
         ch = option_choices(rec.get("options"))
         if ch:
             rec["choices"] = ch            # 0.15.98: the value stored, its short code and its label, apart
@@ -188,9 +225,11 @@ def option_match(value, options) -> str | None:
     if raw in opts:
         return raw
     low = raw.lower()
+    before = lambda o: re.sub(r"\s*\(.*\)\s*$", "", o).strip()          # noqa: E731 — 'cast iron' for 'cast iron (GG25)', 'yes' for 'yes (flash point)'
     for test in (lambda o: o.lower() == low,
                  lambda o: (option_parts(o) or ("", ""))[0].lower() == low,
-                 lambda o: (option_parts(o) or ("", ""))[1].lower() == low):
+                 lambda o: (option_parts(o) or ("", ""))[1].lower() == low,
+                 lambda o: "(" in o and before(o).lower() == low):
         hits = [o for o in opts if test(o)]
         if len(hits) == 1:
             return hits[0]
@@ -227,14 +266,27 @@ def status(ws, p, preview):
                      "AND a.status = 'proposed' AND se.status = 'active'")
     if proposed:
         todo.append(_("{n} attribute value(s) proposed and not validated by a person").format(n=proposed))
+    try:                                                 # 0.17.2 (issue #43): the notes for the AI on the sheets
+        from .placing import all_notes
+        open_notes = sum(1 for n in all_notes(ws) if not n["done"])
+    except Exception:                                    # noqa: BLE001 — a drawing that cannot be read: no count
+        open_notes = 0
+    if open_notes:
+        todo.append(_("{n} note(s) for the AI on the sheets of the P&ID: sheet_notes").format(n=open_notes))
+    from .authorisation import current
+    job = current(ws.root)                         # 0.17.3: a person accepted a whole job of an AI: until when, for which session
+    job = {k: job.get(k) for k in ("by", "until", "session", "actor", "note", "writes")} if job else None
     return {"data": {
         "project": {k: proj.get(k) for k in ("code", "name", "client") if k in proj},
         "counts": {"units": count("SELECT COUNT(*) FROM unit"), "equipment": count("SELECT COUNT(*) FROM equipment WHERE status = 'active'"),
                    "tagged_items": count("SELECT COUNT(*) FROM v_tag WHERE status = 'active'"), "lines": count("SELECT COUNT(*) FROM line WHERE status = 'active'"),
                    "typicals": count("SELECT COUNT(*) FROM typical")},
-        "check": {"errors": sum(1 for i in found if i["severity"] == "error"), "warnings": sum(1 for i in found if i["severity"] == "warning")},
+        "check": {"errors": sum(1 for i in found if i["severity"] == "error"),
+                  "warnings": sum(1 for i in split_proposed(found)[0] if i["severity"] == "warning"),
+                  "to_confirm": len(split_proposed(found)[1])},          # findings that only say: proposed, not confirmed yet
         "to_do": todo,
         "requests_waiting": [{"id": r["id"], "op": r["op"], "summary": r.get("summary", [])} for r in rq.pending(ws.root)],
+        **({"authorised_job": job} if job else {}),
         **_not_carried_out(ws),
         **_status_more(ws),
     }}
@@ -271,9 +323,11 @@ def _status_more(ws) -> dict:
 
 
 @op("check", "read", "The consistency checks of the project, as data: every error and warning with its stable code, the tags and lines it names, "
-                     "and `fixes`: the ids of the corrections that answer it (carry one out with the operation fix, preview first).", group="read")
+                     "and `fixes`: the ids of the corrections that answer it (carry one out with the operation fix, preview first). A finding with a `key` can "
+                     "be accepted by a person with a reason (review_decide): it is then in `accepted`, not in `issues`. The findings with group `proposed` only say that a value waits "
+                     "for a person's confirmation: `counts` has them apart; look at the others first.", group="read")
 def check(ws, p, preview):
-    found = issues(ws.db)
+    found, accepted = _decide(ws.db, _issues(ws.db))
     try:                                       # 0.16.11 (rest of point 73): the Fix… of a finding, matched by its code, not by its words
         from .fixes import find, for_message
         fx = find(ws.db, {k: ws.data(k) for k in ("pfd", "piping", "ctrl", "bal") if k in ws.models.files})
@@ -283,7 +337,9 @@ def check(ws, p, preview):
                 i["fixes"] = ids
     except Exception:          # noqa: BLE001 — a model file in a shape the finder does not know: the findings without their corrections
         pass
-    return {"data": {"issues": found}}
+    look, wait = split_proposed(found)
+    counts = {"errors": sum(1 for i in look if i["severity"] == "error"), "warnings": sum(1 for i in look if i["severity"] == "warning"), "to_confirm": len(wait)}
+    return {"data": {"counts": counts, "issues": look + wait, **({"accepted": accepted} if accepted else {})}}
 
 
 @op("units", "read", "The cells and units of the project with their codes and names (a new equipment goes into one of them).", group="read")

@@ -145,7 +145,10 @@ What the copy gets:
 - **every file** of the project folder — model files, drawings with their layout and their versions (`_history`), lists, documents, procurement. Left out: the marker of an open dashboard, a database left next to `project.json` by an old version, SQLite and LibreOffice lock files, `.git`, the folders of the sync tools;
 - **its own database**: a copy of the database of this computer, so the tags, the retired tags and the numbers of the lines are the same as in the project. A project that was never loaded on this computer gives a copy with an empty database: Load its models;
 - **its own history**: the first snapshot of the copy says *Save as: copy of …*. The history of the project stays with the project;
-- in `project.json` a block `copied_from` (code, name, folder, date); a line in `00_management/audit.jsonl`.
+- in `project.json` a block `copied_from` (code, name, folder, date); a line in `00_management/audit.jsonl`;
+- (0.17.2) **the map of the copy**, `00_management/identity_map.json`: every object (tag, class, name, equipment) and every line as they were at the copy. After the copy the same tag can be given to two different objects in the two projects; the map tells which objects the two projects have in common.
+
+**A change valid for both** (a generic skid and its version for a client): a request or proposal accepted in one of them is offered to the other with `requests_replay` (an assistant does it when you ask). Each step is previewed in the other project first and the answer says **applicable**, **already there**, or **not applicable** with the reason — an object made after the copy is never matched by its tag alone: the step stops and asks which object it is there. The applicable ones wait in the other project as proposals: a person accepts them there. On the page Requests of the first project each request says where it was also proposed; **Only for this project** (a button of a request carried out) marks one that must not be offered — a datum of the client never goes into the generic project.
 
 **A new code.** The code is in the names of the files (`15P-DRY-PID-001.drawio`, `15P-DRY-EL-001.ods`) and in the drawing numbers (`15P-DRY-10010-PID-001`). With a new code the copy:
 

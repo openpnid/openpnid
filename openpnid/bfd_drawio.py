@@ -25,6 +25,10 @@ ANCHOR_KEYS = ("exitX", "exitY", "exitDx", "exitDy", "exitPerimeter",
                "entryX", "entryY", "entryDx", "entryDy", "entryPerimeter")
 
 
+PAGES = (("A3", 1654, 1169), ("A2", 2339, 1654), ("A1", 3311, 2339), ("A0", 4681, 3311))     # landscape, px of draw.io (100 per inch)
+TITLE = (1214, 1000, 400, 140)                       # the title block on an A3: 40 px from the right, 29 from the bottom
+
+
 class BFDRenderer:
     def __init__(self, db: ProjectDB, diagram_code: str, styles: dict | None = None):
         self.db = db
@@ -168,7 +172,7 @@ class BFDRenderer:
         diagram = ET.SubElement(mxfile, "diagram", id=self.d["code"], name=self.d["code"])
         model = ET.SubElement(diagram, "mxGraphModel", grid="1", gridSize="10", guides="1", tooltips="1",
                               connect="1", arrows="1", fold="1", page="1", pageScale="1",
-                              pageWidth="1654", pageHeight="1169", math="0", shadow="0")   # A3 landscape
+                              pageWidth=str(PAGES[0][1]), pageHeight=str(PAGES[0][2]), math="0", shadow="0")   # A3 landscape
         self.root = ET.SubElement(model, "root")
         ET.SubElement(self.root, "mxCell", id="0")
         ET.SubElement(self.root, "mxCell", id="1", parent="0")
@@ -183,7 +187,48 @@ class BFDRenderer:
         self._terminals()
         self._streams()
         self._title_block()          # no stream table on the drawing: stream values live in the database / exports
+        self._page_size(mxfile)
         return mxfile
+
+    def _page_size(self, mxfile) -> None:
+        """0.17.3: the page is as large as what is drawn needs (A3 to A0), so that it prints on one sheet. The title block goes with the corner
+        of the page while it is where the program puts it; moved by hand, it stays."""
+        model, title, boxes = mxfile.find("diagram/mxGraphModel"), None, []
+        cells = {}
+        for e in self.root:
+            c = e if e.tag == "mxCell" else e.find("mxCell")
+            if c is not None:
+                cells[e.get("id")] = c
+        for cid, c in cells.items():
+            g = c.find("mxGeometry")
+            if g is None:
+                continue
+            if c.get("vertex") == "1":
+                x, y = float(g.get("x", 0)), float(g.get("y", 0))
+                up = cells.get(c.get("parent"))
+                if up is not None and up.get("vertex") == "1":            # a block inside its unit
+                    x, y = x + float(up.find("mxGeometry").get("x", 0)), y + float(up.find("mxGeometry").get("y", 0))
+                box = (x, y, x + float(g.get("width", 0)), y + float(g.get("height", 0)))
+                if cid == "title-block":
+                    title = (g, box)
+                else:
+                    boxes.append(box)
+            for p in g.findall("Array/mxPoint"):
+                x, y = float(p.get("x", 0)), float(p.get("y", 0))
+                boxes.append((x, y, x, y))
+        places = [(w - 440, h - 169, 400, 140) for _f, w, h in PAGES]
+        placed = title is not None and any(abs(title[1][0] - x) < 0.6 and abs(title[1][1] - y) < 0.6 for x, y, _w, _h in places)
+        if title is not None and not placed:
+            boxes.append(title[1])
+        right, bottom = max((b[2] for b in boxes), default=0.0), max((b[3] for b in boxes), default=0.0)
+        for (_f, w, h), (tx, ty, _tw, _th) in zip(PAGES, places):
+            if right <= w and bottom <= h and not (placed and any(b[2] > tx and b[3] > ty for b in boxes)):
+                break
+        model.set("pageWidth", str(w))
+        model.set("pageHeight", str(h))
+        if placed:
+            title[0].set("x", f"{tx}")
+            title[0].set("y", f"{ty}")
 
     def _units(self):
         for u in self.db.rows("SELECT u.*, c.code AS cell FROM unit u JOIN cell c ON c.id = u.cell_id WHERE in_bfd = 1"):
@@ -242,7 +287,7 @@ class BFDRenderer:
                  f"<tr><td>{l_drawing}</td><td><b>{html.escape(self.d['title'])}</b></td></tr>"
                  f"<tr><td>{l_docno}</td><td>{html.escape(self.d['code'])}</td></tr>"
                  f"<tr><td>{l_rev}</td><td>{html.escape(self.d['revision'])}</td></tr></table>")
-        self._vertex("title-block", label, self.st["text_block"], *self._geom("title-block", (1214, 1000, 400, 140)),
+        self._vertex("title-block", label, self.st["text_block"], *self._geom("title-block", TITLE),
                      p15_type="title_block", p15_ref=self.d["code"])
 
     def write(self, path: Path) -> Path:

@@ -47,8 +47,10 @@ def sheets_edit(ws, p, preview):
 
 
 @op("sheet_relayout", "write", "0.15.83: Reposition — lays out a sheet of the P&ID (or a TYP page, typ-CODE) again from how its objects are connected: "
-                               "the flow from left to right, the process on top and the utilities below, in-line objects on their stretch, mounted "
-                               "objects above what carries them, motors at their machine. The places drawn by hand on that sheet are lost (the "
+                               "every main line on a horizontal row from left to right with its valves, meters and taps at a pitch, vessels next to "
+                               "their lines, instruments above their tap or beside their nozzle, controllers between what they read and move, the "
+                               "connectors on the borders at the height of their line, routes round the symbols and off the texts. The answer counts "
+                               "what overlaps before and after (the list of sheet_image) and, when the sheet is too small, the format that would do. The places drawn by hand on that sheet are lost (the "
                                "version before is kept in the history of the drawing); the other sheets, the notes and the instance blocks do not "
                                "change. On a sheet that has a layout, only when the user asks for it, preview first. Close the drawing in draw.io "
                                "first.", group="build",
@@ -66,18 +68,20 @@ def sheet_relayout(ws, p, preview):
     code = ws.db.scalar("SELECT code FROM project")
     target = ws.root / ws.db.config["paths"].get("pid", "03_schematics/pid") / f"{code}-PID-001.drawio"
     r = PIDRenderer(ws.db)
-    if target.exists():
-        r.load_previous(target)
+    r.legend = r.line_list = False
+    r.auto_layout_new = False
     r.relayout_pages = {pid}
-    rep = reposition.plan_page(r, plan, pid)
-    summary = _("{sheet}: {moved} object(s) placed from the topology ({nodes} nodes, {edges} lines between them); crossings {before}{after}; {fits}").format(
+    try:
+        r.dry_run(target)                             # 0.17.3: the drawing as Reposition would make it, nothing written
+    except ValueError as e:
+        raise OpError("generate_failed", str(e)) from None
+    rep = r.relayout_report.get(pid) or {"moved": 0, "fits": True}
+    summary = _("{sheet}: {moved} object(s) placed from the topology ({nodes} nodes, {edges} lines between them); what overlaps {before}{after}; {fits}").format(
         sheet=pid, moved=rep["moved"], nodes=rep.get("nodes", 0), edges=rep.get("edges", 0),
-        before="" if rep.get("crossings_before") is None else f"{rep['crossings_before']} → ", after=rep["crossings_after"],
-        fits=_("it fits its format") if rep["fits"] else (
-            _("it does not fit its format: {n} object(s) would be outside the frame — choose a larger one (sheets_edit)").format(n=rep["outside"])
-            if rep.get("outside") else _("it does not fit its format: choose a larger one (sheets_edit)")))
-    data = {"sheet": pid, "moved": rep["moved"], "fits": rep["fits"], "outside": rep.get("outside", 0), "crossings_before": rep.get("crossings_before"),
-            "crossings_after": rep["crossings_after"]}
+        before="" if rep.get("overlaps_before") is None else f"{rep['overlaps_before']} → ", after=rep.get("overlaps_after", 0),
+        fits=_("it fits its format") if rep["fits"] else reposition.proposal(rep))
+    data = {"sheet": pid, "moved": rep["moved"], "fits": rep["fits"], "outside": rep.get("outside", 0), "needs": rep.get("needs"),
+            "overlaps_before": rep.get("overlaps_before"), "overlaps_after": rep.get("overlaps_after", 0), "no_way": rep.get("no_way") or []}
     warn = [_("close the drawing in draw.io before: an open draw.io keeps its old copy and saves it over the new one")]
     if preview:
         return {"changes": [summary], "data": data, "warnings": warn}

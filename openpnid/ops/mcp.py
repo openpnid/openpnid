@@ -25,7 +25,8 @@ INSTRUCTIONS = (
     "written as structured groups. Balance values without a document keep the source 'assumption'. What removes something waits for the approval of a person: say so, and what the request does. "
     "The review gives observations for the user: present them, do not act on them unasked. "
     "When a change needs steps that depend on each other (free a nozzle, then connect it; take a line away, then make it again; add a "
-    "tap, then mount on it), send them as one propose_group, not as separate proposals. "
+    "tap, then mount on it), send them as one propose_group, not as separate proposals. For a large piece of work use batch: many steps in "
+    "one call, far faster than one call per step, all or nothing. "
     "The hierarchy cell > unit > equipment > item is fixed: fill it, never add, remove or change a level, never change the structure "
     "of the model files or the tag format; if the plant does not seem to fit, tell the user (the guide, section 2)."
 )

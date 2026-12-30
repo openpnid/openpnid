@@ -938,7 +938,8 @@ class SafetyListODS(OdsBook):
 
 
 class MotorListODS(OdsBook):
-    """Motor list (0.14.8): the package for the electrical engineering — sheet Motors (every MO: the machine it drives, its drive,
+    """Motor list (0.14.8): the package for the electrical engineering — sheet Motors (every MO: the machine it drives, its drive, what
+    feeds it (0.17.3: a motor with a VSD takes its power from the VSD),
     power, voltage, frequency, poles, speed, starting, efficiency class, protection, ATEX, supply) and sheet Drives (every VSD:
     the motor it drives, power, voltage, current, control mode, braking, fieldbus, safe torque off). The values are those of the
     attributes; a value not yet confirmed is marked (proposed / work in progress)."""
@@ -954,6 +955,7 @@ class MotorListODS(OdsBook):
         today = date.today().isoformat()
         items = {i["tag15p"]: i for i in db.equipment_list()}
         rel = {r["tag15p"]: dict(r) for r in db.rows("SELECT tag15p, drives, driven_by FROM v_sub_equipment WHERE status = 'active'")}
+        feeds = db.power_feeds()                                              # 0.17.3: the board and feeder, or the drive
         mark = {"proposed": _d("proposed"), "wip": _d("work in progress")}
         old = [i for i in items.values() if i["scope"] == "existing" and i["class_code"] in ("MO", "VSD")]     # 0.16.55 (issue #31)
 
@@ -972,15 +974,15 @@ class MotorListODS(OdsBook):
                  (_d("Power"), _d("Voltage"), _d("Frequency"), _d("Poles"), _d("Speed"), _d("Starting"), _d("Efficiency"), _d("Protection"), _d("ATEX"), _d("Supply"))),
                 ("VSD", _d("Drives"), _d("Drive list — every variable speed drive with the motor it drives"), self.DRIVE_KEYS,
                  (_d("Power"), _d("Voltage"), _d("Current"), _d("Control"), _d("Braking"), _d("Fieldbus"), _d("STO"), _d("Supply")))):
-            sh = Sheet(sname, [2.2, 3.6, 3.6, 2.6, 1.4] + [1.6] * len(keys))
+            sh = Sheet(sname, [2.2, 3.6, 3.6, *([2.6] if cls == "MO" else []), 2.6, 1.4] + [1.6] * len(keys))
             sh.add((title, "title")); sh.add((sub, "subtitle")); sh.add()
-            sh.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Drives"), _d("Driven by") if cls == "MO" else _d("Fed by"), _d("Unit"), *heads)])
+            sh.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Drives"), *([_d("Driven by")] if cls == "MO" else []), _d("Fed by"), _d("Unit"), *heads)])
             for tag, i in items.items():
                 if i["class_code"] != cls or i["scope"] == "existing":
                     continue
                 r = rel.get(tag) or {}
-                sh.add((tag, "text_b"), (i["name"] or "", "text"), (name(r.get("drives")), "text"), (name(r.get("driven_by")), "text"), (i["unit"] or "", "text"),
-                       *[val(i, k) for k in keys])
+                sh.add((tag, "text_b"), (i["name"] or "", "text"), (name(r.get("drives")), "text"), *([(name(r.get("driven_by")), "text")] if cls == "MO" else []),
+                       (feeds.get(tag, ""), "text"), (i["unit"] or "", "text"), *[val(i, k) for k in keys])
             sheets.append(sh)
         sheets[0].add(); sheets[0].add((_d("Generated {date} by OpenPnID from the database (openpnid motors --ods). The values are the attributes of the items: "
                                             "change them in the PFD model, not in this sheet.").format(date=today), "note"))
@@ -1040,7 +1042,7 @@ class IOListODS(OdsBook):
         pw = Sheet(_d("Power"), [2.2, 4.0, 1.2, 1.8, 2.6, 2.0, 1.8, 1.4, 1.6, 2.6, 1.8, 1.6, 1.6])
         pw.add((title, "title")); pw.add((_d("Power list — every electrical connection (consumer ← board / feeder, or item ← item)"), "subtitle")); pw.add()
         pw.add(*[(h, "head") for h in (_d("Tag"), _d("Item"), _d("Class"), _d("Component"), _d("Type"), _d("Board"), _d("Feeder"), _d("kW"), _d("V"), _d("Fed by"), _d("Cable"), _d("Unit"), _d("Scope"))])
-        for r in db.rows("SELECT * FROM v_power"):
+        for r in db.power_rows():                      # 0.17.3: and the motors fed by their drive
             def num(v):
                 try:
                     return (float(v), "num")

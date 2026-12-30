@@ -131,7 +131,7 @@ def attr_specs(class_code: str) -> list[dict]:
         if r["key"] in seen:
             continue
         seen.add(r["key"])
-        out.append({k: r[k] for k in ("key", "uom", "level", "group", "options", "help") if r.get(k) not in (None, "")})
+        out.append({k: r[k] for k in ("key", "uom", "level", "group", "options", "open", "help") if r.get(k) not in (None, "")})
     for k in sorted(keys - seen - skip):
         out.append({"key": k})
     return out

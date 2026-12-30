@@ -21,7 +21,8 @@ from . import connections as cn
 MOUNT_ROLES = {
     "LS": ("level_switch_high", "level_switch_low", "level_switch"),      # 0.15.6: one high nozzle, one low (level_switch: older tanks)
     "PDT": ("pressure_tap_in", "pressure_tap_out", "pressure_tap"), "PDS": ("pressure_tap_in", "pressure_tap_out", "pressure_tap"),
-    "PSV": ("relief", "pressure_tap"), "PSE": ("relief", "pressure_tap"),   # 0.15.98: the relief nozzle where the class has one (pump, compressor)
+    "PSV": ("relief", "psv", "pressure_tap"), "PSE": ("relief", "psv", "pressure_tap"),   # 0.15.98: the relief nozzle where the class has one
+    # (pump, compressor); 0.17.1 (decision of 30/12): on a tank its safety valve nozzle `psv`, before a pressure tap
     "PDI": ("pressure_tap_in", "pressure_tap_out", "pressure_tap"),             # 0.15.121: the classes of group A
     "PVRV": ("vent", "psv"), "VB": ("vent",), "FA": ("vent",),
     "BE": ("flame_detector",), "BS": ("flame_detector",), "BRN": ("burner",),

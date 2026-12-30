@@ -28,7 +28,7 @@ PKG_DIR = Path(__file__).resolve().parent
 SCHEMA_FILE = PKG_DIR / "schema.sql"
 VIEWS_FILE = PKG_DIR / "views.sql"
 MIGRATIONS_DIR = PKG_DIR / "migrations"
-SCHEMA_VERSION = "0.16.55"            # the version schema.sql writes into meta: a database with another one is upgraded by init
+SCHEMA_VERSION = "0.17.1"            # the version schema.sql writes into meta: a database with another one is upgraded by init
 CATALOG_FILE = PKG_DIR / "equipment_catalog.json"
 COMPONENT_CATALOG_FILE = PKG_DIR / "component_catalog.json"
 BEHAVIOURS_FILE = PKG_DIR / "behaviours.json"
@@ -170,7 +170,7 @@ OPEN_END = "open"                     # 0.13.11 lines, 0.15.3 PFD streams: 'from
 
 
 
-VARIANT_KEYS = ("symbol", "type", "valve_type", "actuator_type", "filter_type")     # 0.15.34: filter_type (bag, pressure leaf)
+VARIANT_KEYS = ("symbol", "type", "valve_type", "actuator_type", "filter_type", "quantity_type")     # 0.15.34: filter_type (bag, pressure leaf)
 
 
 def _attr_words(attrs: dict) -> str:
@@ -350,11 +350,15 @@ class Issue(str):
     empty until one is given; the corrections (Fix…) and an AI will then match the code instead of words of the text."""
     areas: tuple = ()
     code: str = ""
+    key: str = ""             # a finding a person can accept with a reason (review_decide): the key of the decision…
+    covers: dict = {}         # …and what it was accepted for: when that changes the finding comes back
 
-    def __new__(cls, text: str, areas=(), code: str | None = None):
+    def __new__(cls, text: str, areas=(), code: str | None = None, key: str | None = None, covers: dict | None = None):
         obj = str.__new__(cls, text)
         obj.areas = tuple(areas)
         obj.code = code or getattr(text, "code", "") or ""
+        obj.key = key or getattr(text, "key", "") or ""
+        obj.covers = dict(covers or getattr(text, "covers", None) or {})
         return obj
 
 
@@ -587,7 +591,8 @@ class ProjectDB:
                    ("threshold", "delay_ref", "TEXT"),
                    ("equipment", "scope", "TEXT"),                                                # 0.16.55 (issue #31)
                    ("sub_equipment", "scope", "TEXT"),
-                   ("line", "scope", "TEXT"))
+                   ("line", "scope", "TEXT"),
+                   ("line", "proposed", "TEXT"))                                                  # 0.17.1: fields of a line an AI wrote
 
     def _relax_stream_ends(self) -> None:
         """0.15.3: the table stream of an older database requires exactly one end object per side; an open end (the equipment it
@@ -1148,7 +1153,7 @@ class ProjectDB:
                         | {design|value, target?, min?, max?, uom?, source?, status?}}   (ranged attribute)
         — REPLACES the owner's attributes (the model file is the source: an attribute absent from the file is removed).
         status: proposed (suggested, not validated) | wip (default: written by the engineer) | confirmed (final, by hand)."""
-        self.con.execute("DELETE FROM attr WHERE owner_kind = ? AND owner_id = ?", (owner_kind, owner_id))
+        new = {}
         for key, spec in (attrs or {}).items():
             target = vmin = vmax = None
             safety = spec.get("safety") if isinstance(spec, dict) and isinstance(spec.get("safety"), dict) else {}     # point 71
@@ -1168,12 +1173,18 @@ class ProjectDB:
             status = status or "wip"
             if status not in ATTR_STATUS:
                 raise ValueError(_("attribute {key}: status '{status}' not in {allowed}").format(key=key, status=status, allowed=ATTR_STATUS))
-            self.con.execute("INSERT OR REPLACE INTO attr (owner_kind, owner_id, key, value, uom, source, status, target, vmin, vmax, "
-                             "safety_ref, safety_by, safety_on, safety_log) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                             (owner_kind, owner_id, key, str(value), uom, source or "design", status,
-                              None if target is None else str(target), None if vmin is None else str(vmin), None if vmax is None else str(vmax),
-                              safety.get("ref") if safety else None, safety.get("by") if safety else None, safety.get("on") if safety else None,
-                              json.dumps(safety["log"], ensure_ascii=False) if safety.get("log") else None))
+            new.pop(key, None)
+            new[key] = (key, str(value), uom, source or "design", status,
+                        None if target is None else str(target), None if vmin is None else str(vmin), None if vmax is None else str(vmax),
+                        safety.get("ref") if safety else None, safety.get("by") if safety else None, safety.get("on") if safety else None,
+                        json.dumps(safety["log"], ensure_ascii=False) if safety.get("log") else None)
+        cols = "key, value, uom, source, status, target, vmin, vmax, safety_ref, safety_by, safety_on, safety_log"
+        have = [tuple(r) for r in self.con.execute(f"SELECT {cols} FROM attr WHERE owner_kind = ? AND owner_id = ? ORDER BY rowid", (owner_kind, owner_id))]
+        if have == list(new.values()):                 # nothing changed (almost every owner, at a Load after one change): nothing written
+            return
+        self.con.execute("DELETE FROM attr WHERE owner_kind = ? AND owner_id = ?", (owner_kind, owner_id))
+        self.con.executemany(f"INSERT INTO attr (owner_kind, owner_id, {cols}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                             [(owner_kind, owner_id, *v) for v in new.values()])
 
     # ----------------------------------------------------------- model load
     def _guard(self, what: str, fn, *args):
@@ -3758,6 +3769,36 @@ class ProjectDB:
         cur = self.con.execute(f"SELECT * FROM {view}")
         return [d[0] for d in cur.description], cur.fetchall()
 
+    # -------------------------------------------------------------- power of the motors behind a drive (0.17.3)
+    def power_rows(self) -> list[dict]:
+        """The rows of the power list: the power connections (v_power), and every motor fed by the VSD that drives it whose power
+        is not connected in the control model — 'fed_by' says the drive (its power_out when it has one), without a cable yet."""
+        rows = [dict(r) for r in self.rows("SELECT * FROM v_power")]
+        done = {(r["tag15p"], r["component"]) for r in rows}
+        for r in self.rows(
+                "SELECT t.tag15p, m.name AS item, m.class_code, c.name AS component, dt.tag15p AS drive, u.unit_full, "
+                "(SELECT o.name FROM component o WHERE o.sub_equipment_id = d.id AND o.role = 'power_out' ORDER BY o.id LIMIT 1) AS out, "
+                "(SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = m.id AND key IN ('power', 'power_rated') ORDER BY key LIMIT 1) AS power_kw, "
+                "(SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = m.id AND key = 'voltage' LIMIT 1) AS voltage "
+                "FROM sub_equipment d JOIN sub_equipment m ON m.id = d.drives_id JOIN v_tag t ON t.sub_equipment_id = m.id "
+                "JOIN v_tag dt ON dt.sub_equipment_id = d.id JOIN component c ON c.sub_equipment_id = m.id AND c.role = 'power' "
+                "LEFT JOIN v_unit u ON u.unit_id = m.unit_id "
+                "WHERE d.class_code = 'VSD' AND d.status = 'active' AND m.status = 'active' ORDER BY t.tag15p"):
+            if (r["tag15p"], r["component"]) not in done:
+                rows.append({"id": None, "tag15p": r["tag15p"], "item": r["item"], "class_code": r["class_code"], "component": r["component"], "type": None,
+                             "board": None, "feeder": None, "fed_by": r["drive"] + (f":{r['out']}" if r["out"] else ""), "cable": None, "note": None,
+                             "unit_full": r["unit_full"], "power_kw": r["power_kw"], "voltage": r["voltage"]})
+        return sorted(rows, key=lambda r: (r["tag15p"] or "", r["component"] or ""))
+
+    def power_feeds(self) -> dict:
+        """{tag: what feeds it}: 'MCC-01:F01', or the object (a motor: its drive)."""
+        out = {}
+        for r in self.power_rows():
+            text = f"{r['board']}:{r['feeder'] or ''}".rstrip(":") if r["board"] else (r["fed_by"] or "")
+            if text and text not in out.setdefault(r["tag15p"], []):
+                out[r["tag15p"]].append(text)
+        return {k: ", ".join(v) for k, v in out.items() if v}
+
     # -------------------------------------------------------------- checks
     def check(self) -> list[str]:
         """Consistency checks — returns a list of problems (empty = OK). 'warn:' items don't fail."""
@@ -3784,6 +3825,17 @@ class ProjectDB:
         if req:
             sample = ", ".join(f"{t}:{c}" for t, c, _k in sorted(req)[:5]) + (", …" if len(req) > 5 else "")
             issues.append(Issue("warn: " + _("{n} required signal / power component(s) not connected: {sample} — Connections page").format(n=len(req), sample=sample),
+                                ("pid_connect",)))
+        two = self.rows("SELECT DISTINCT t.tag15p, dt.tag15p AS drive, trm.code AS board FROM sub_equipment d JOIN sub_equipment m ON m.id = d.drives_id "
+                        "JOIN v_tag t ON t.sub_equipment_id = m.id JOIN v_tag dt ON dt.sub_equipment_id = d.id "
+                        "JOIN component o ON o.sub_equipment_id = d.id AND o.role = 'power_out' "       # 0.17.3: only a drive with its output
+                        "JOIN component c ON c.sub_equipment_id = m.id AND c.role = 'power' "
+                        "JOIN connection cn ON (cn.to_sub_equipment_id = m.id AND cn.to_component = c.name) OR (cn.from_sub_equipment_id = m.id AND cn.from_component = c.name) "
+                        "JOIN terminal trm ON trm.id = COALESCE(cn.from_terminal_id, cn.to_terminal_id) "
+                        "WHERE d.class_code = 'VSD' AND d.status = 'active' AND m.status = 'active' ORDER BY t.tag15p")
+        for r in two:
+            issues.append(Issue("warn: " + _("{motor} is fed by its drive {drive}, and its power is connected to {board} too — connect the power output of the drive "
+                                             "to the motor and the drive to the board; leave both only for a bypass").format(motor=r["tag15p"], drive=r["drive"], board=r["board"]),
                                 ("pid_connect",)))
         uncommanded = self._uncommanded()
         if uncommanded:
@@ -4373,7 +4425,7 @@ class ProjectDB:
                            "AND NOT EXISTS (SELECT 1 FROM equipment_state es WHERE es.equipment_id = se.equipment_id AND es.state_id = a.state_id)"):
             issues.append("warn: " + _("{tag}: alarm in state {state} that its equipment does not go through").format(tag=r["tag15p"], state=r["state"]))
         for view, msg in (("v_setpoint_missing", _("setpoint missing for {n} object/state pairs ({sample}) — see view v_setpoint_missing")),
-                          ("v_alarm_missing", _("no alarm defined for {n} object/state pairs ({sample}) — see view v_alarm_missing"))):
+                          ("v_alarm_missing", _("no alarm defined for {n} object/state pairs ({sample}) — one row with the state * and not used (used: false) says it for every state that has no row of its own; see view v_alarm_missing"))):
             rows = self.rows(f"SELECT tag15p, state FROM {view} ORDER BY tag15p, state")
             if rows:
                 sample = ", ".join(f"{r['tag15p']}/{r['state']}" for r in rows[:4]) + (", ..." if len(rows) > 4 else "")
@@ -4470,6 +4522,8 @@ class ProjectDB:
                         issues.append("warn: " + _("interlock {code}: {tag}.{ref} is defined in {have} but not in {missing} — an interlock holds in every "
                                                    "state: define it on state '*' or on every state").format(code=r["code"], tag=r["tag15p"], ref=r["ref_code"],
                                                                                                              have=", ".join(sorted(states)), missing=", ".join(missing)))
+        from . import interlock_check                      # the meaning of the logic: dangers without NOT, waits at the start-up…
+        issues += [Issue("warn: " + f.text, key=f.key, covers=f.covers) for f in interlock_check.findings(self)]
         # cycles between interlocks used as terms
         edges = {}
         for r in self.rows("SELECT il.code AS a, ref.code AS b FROM interlock_term it JOIN interlock il ON il.id = it.interlock_id "

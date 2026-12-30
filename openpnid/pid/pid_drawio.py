@@ -39,13 +39,13 @@ from .newplace import NewPlaces, obj_of
 from .relayout import Relayout
 
 SYMBOLS_FILE = Path(__file__).resolve().parent / "symbols.json"
-GENERATED_ID = re.compile(r"^(0|equipment|lines|instrumentation|tags|names|nozzle_descriptions|reducer_sizes|notes|parking|sheet|sh\d+|note-sh\d+|[otisblxgpmd]:.*|xs:.*|tg:.*|nm:.*|nd:.*|rs:.*|lw:.*|ex:.*|pk:.*|dg:.*)$")
-LAYER_IDS = {"equipment", "lines", "instrumentation", "tags", "names", "nozzle_descriptions", "reducer_sizes", "notes", "parking", "sheet"}
+GENERATED_ID = re.compile(r"^(0|equipment|lines|instrumentation|tags|names|nozzle_descriptions|reducer_sizes|notes|ai_notes|parking|sheet|sh\d+|note-sh\d+|[otisblxgpmd]:.*|xs:.*|tg:.*|nm:.*|nd:.*|rs:.*|lw:.*|ex:.*|pk:.*|dg:.*)$")
+LAYER_IDS = {"equipment", "lines", "instrumentation", "tags", "names", "nozzle_descriptions", "reducer_sizes", "notes", "ai_notes", "parking", "sheet"}
 HIDDEN_LAYERS = {"nozzle_descriptions"}        # 0.15.46 (point 48): off until the user turns it on in draw.io; then it stays on
 # 0.15.46 (point 48): the data of a shape, readable in draw.io (Edit Data) — written from the database at every Generate, never read back
 DATA_KEYS = ("tag", "client_tag", "name", "description", "role", "class", "typical", "nozzle", "service", "size")
 TEXT_LAYERS = {"tags", "names"}                  # 0.15.1: the tag and the name of a symbol, texts of their own
-DB_FIELDS = {"client", "project", "cell", "unit", "drawing_no", "pagenumber", "pagecount", "p15_blocks", "p15_auto"}     # title-block data owned by the database
+DB_FIELDS = {"client", "project", "cell", "unit", "drawing_no", "pagenumber", "pagecount", "p15_blocks", "p15_auto", "p15_routes", "p15_ends"}     # title-block data owned by the database
 AUTO_FIELDS = ("title", "rev", "legal_owner", "doc_status")   # 0.14.3: written by the program, kept only when changed by hand in draw.io
 GENERATED_PAGE = re.compile(r"^(pid-|typ-|inst-|leg-|lst-)")         # 0.11.13: legend and line list pages
 DRAWN_LAYERS = {"equipment", "lines", "instrumentation"}
@@ -183,6 +183,24 @@ def nozzle_xy(prev, default: tuple, before, tol: float = 1.5) -> tuple:
     if any(abs(prev[0] - b[0]) <= tol and abs(prev[1] - b[1]) <= tol for b in befores):
         return default
     return prev[0], prev[1]
+
+
+def moved_by(mark: str, at: tuple) -> str:
+    """0.17.3: the mark of a moved nozzle read again: 'ai:x,y' while it is where an operation of an assistant put it, else '1' (a person)."""
+    try:
+        x, y = (float(v) for v in mark[3:].split(",")) if mark.startswith("ai:") else (None, None)
+    except ValueError:
+        return "1"
+    return mark if x is not None and abs(at[0] - x) <= 0.5 and abs(at[1] - y) <= 0.5 else "1"
+
+
+def nozzle_moved(prev, auto: tuple, default: tuple, marked: bool, tol: float = 0.5) -> bool:
+    """0.17.3: was a nozzle moved on purpose? The drawing carries the place the program gave it last (p15_auto) and, once it was moved,
+    a mark (p15_moved). A nozzle that is neither there nor at its place of now was moved, also when it was put on an older place of
+    the program or on the mirror image of one."""
+    def at(p):
+        return abs(prev[0] - p[0]) <= tol and abs(prev[1] - p[1]) <= tol
+    return marked or not (at(auto) or at(default))
 
 
 def turn(p, deg: float, w: float, h: float):
@@ -395,6 +413,15 @@ def _blocks_parse(text: str) -> dict:
     return out
 
 
+PROGRAM_ENDS = ((0.0, 0.5), (1.0, 0.5), (0.5, 0.0), (0.5, 1.0))     # 0.17.3: where the program ends a line on a connector
+
+
+def line_end(style: str | None, which: str):
+    """0.17.3: the point of a shape an edge is fixed to ('exit' or 'entry' of its style, fractions of the box); None: a floating end."""
+    m = [re.search(rf"(?:^|;){which}{a}=(-?[0-9.]+)", style or "") for a in "XY"]
+    return (float(m[0][1]), float(m[1][1])) if all(m) else None
+
+
 CONNECTORS = ("offpage", "offpage_signal", "terminal")     # 0.16.8: the arrows whose way round follows the flow
 
 
@@ -453,6 +480,7 @@ class PIDRenderer(NewPlaces, Relayout):
         self.prev_page_edges = {}     # 0.15.83: page id -> ids of the edges drawn on it last time
         self.prev_sym = {}        # 0.15.12: cell id of a symbol -> the symbol it was drawn with (another one: its nozzles start again)
         self.prev_flip = {}       # 0.15.13: cell id of a symbol -> (flipH, flipV) given to it in draw.io: kept
+        self.prev_tsize = {}      # 0.17.3: text id -> (width, height) in the previous drawing
         self.prev_rs = {}         # 0.16.43: cell id of the sizes of a reducer -> its place against the corner of the symbol
         self.prev_rot = {}        # 0.16.45 (issue #2): cell id of a symbol -> the rotation given to it in draw.io (degrees): kept
         self.hand_flip = {}       # 0.16.8: connector or port id -> its way round, turned by hand in draw.io: kept
@@ -477,6 +505,12 @@ class PIDRenderer(NewPlaces, Relayout):
         self.kept_typ = []        # 0.15.7: codes of the typicals without instances whose page was kept as it was
         self.kept_pages = set()   # 0.15.7: their page ids (not carried over a second time)
         self.prev_nauto = {}      # 0.15.37: nozzle cell id -> (x, y) the program gave it at the last Generate (p15_auto)
+        self.prev_nmoved = {}     # 0.17.3: nozzle cell id -> its mark (p15_moved: 1, or ai:x,y): moved on purpose, it stays where it is
+        self.prev_ends = {}       # 0.17.3: (page id, edge id) -> {'exit'/'entry': (x, y)}: a line end put by hand on another side of a connector
+        self.placed_prev = {}     # 0.17.2 (issue #39): symbol id -> (auto | ai | person, x, y) of the previous drawing (pid/placed.py)
+        self.route_ends = {}      # 0.17.3: page id -> (p15_ends, p15_routes, the routes read) of a page the program laid out
+        self.rerouted = {}        # 0.17.3: page id -> the lines and signals looked for again: their symbols were moved
+        self.routes_prev = {}     # 0.17.2: edge id of a line or signal -> (auto | ai | person, waypoints)
         self.prev_nrole = {}      # 0.15.37: nozzle cell id -> its role in the drawing
         self.prev_layers = {}     # 0.15.46: page id -> the ids of the layers the drawing had (a layer new to it starts as HIDDEN_LAYERS says)
         self.data_edited = []     # 0.15.46: shapes whose data fields were changed in draw.io (not read back: the database is the master)
@@ -499,6 +533,8 @@ class PIDRenderer(NewPlaces, Relayout):
         self.page_taps = {}       # 0.13.1: page id -> {mounted sub_equipment id: (tap cell id, geometry id)}
         self.page_pos = {}        # 0.13.1: page id -> {sub_equipment id: (x, y, w, h)} — where a tap of a line starts, under its object
         self.taps_drawn = self.mounts_drawn = 0
+        self.layout_codes = set()     # 0.17.3: the typicals whose layout came with them
+        self.prev_measure = {}    # 0.17.3: page id -> (overlaps, {symbol id: place}) of a page asked for Reposition, before it
         self.layouts = 0          # cells / edges seeded from the layout layer of imported typicals
         self.typ_geo = {}         # 0.14.2: geometry id of a TYP page cell -> (x, y, w, h) as drawn this time
         self.cell_off = {}        # 0.14.2: page id -> {cell id: (dx, dy)} the cell is its TYP geometry moved by this
@@ -542,7 +578,10 @@ class PIDRenderer(NewPlaces, Relayout):
         return n
 
     def load_previous(self, path: Path):
-        tree = ET.parse(path)
+        self.load_tree(ET.parse(path))
+
+    def load_tree(self, tree: ET.ElementTree):
+        """What a drawing says about the places, the routes and what was drawn by hand (0.17.3: also of a drawing not written yet)."""
         self._port_renames(tree.getroot())                       # 0.15.38: renamed ports keep their places
         from . import drawn
         reg = drawn.registered(self.db, tree.getroot())          # 0.11.13: hand lines that are lines of the database now
@@ -569,10 +608,23 @@ class PIDRenderer(NewPlaces, Relayout):
             self.prev_layers[pid] = {c.get("id") for c in root.findall("mxCell") if c.get("id") in LAYER_IDS}
             self.prev_line_edges[pid] = {c.get("id"): (c.get("source") or "", c.get("target") or "") for c in root.iter("mxCell")      # 0.15.30
                                          if c.get("edge") == "1" and (c.get("id") or "").startswith("l:")}
+            if pid in self.relayout_pages:                          # 0.17.3: Reposition says what it changed
+                from . import firstlayout
+                self.prev_measure[pid] = firstlayout.state_of(root, diag, self.db.config)
             self.prev_page_edges[pid] = {c.get("id") for c in root.iter("mxCell") if c.get("edge") == "1" and c.get("id")}       # 0.15.83
             self._read_line_views(pid, root)
+            for c in root.iter("mxCell"):                # 0.17.3: per page: the same line has a piece of the same id on its two sheets
+                if c.get("edge") == "1" and (c.get("id") or "").startswith(("s:", "l:")):
+                    self.prev_ends[pid, c.get("id")] = {k: v for k, v in ((k, line_end(c.get("style"), k)) for k in ("exit", "entry")) if v}
             self._read_flips(root)
             self._read_marks(pid, root)                  # 0.16.53: texts and lines, kept free by the new objects
+            from . import placed as placed_mod            # 0.17.2 (issue #39): who placed each symbol and route
+            syms_, routes_ = placed_mod.read_page(root)
+            self.placed_prev.update(syms_)
+            self.routes_prev.update(routes_)
+            ends_ = placed_mod.ends_of(root)
+            if ends_ is not None:
+                self.route_ends[pid] = (ends_, placed_mod._routes_of(cell0), routes_)
             for obj in root.iter("object"):
                 cid = obj.get("id") or ""
                 if obj.get("p15_data") and obj.get("p15_data") != data_sig(dict(obj.attrib)):     # 0.15.46: data typed in draw.io
@@ -581,18 +633,12 @@ class PIDRenderer(NewPlaces, Relayout):
                 g = c.find("mxGeometry") if c is not None else None
                 if g is None or c.get("vertex") != "1" or g.get("relative") == "1":
                     continue                       # relative = nozzle of 0.10.4 (not draggable): placed again
-                if cid.startswith("rs:"):                     # 0.16.43: the sizes of a reducer, against the corner of its symbol
-                    try:
-                        ax, ay = (float(v) for v in (obj.get("p15_anchor") or "").split(","))
-                        self.prev_rs[cid] = (float(g.get("x", 0)) - ax, float(g.get("y", 0)) - ay)
-                    except ValueError:
-                        pass
-                    continue
-                if cid.startswith(("tg:", "nm:", "nd:")):      # 0.15.1: where the text is against the corner of its symbol (0.15.46: of its nozzle)
+                if cid.startswith(("tg:", "nm:", "nd:", "rs:")):      # 0.15.1: where the text is against the corner of its symbol (0.15.46: of its nozzle)
                     try:
                         ax, ay = (float(v) for v in (obj.get("p15_anchor") or "").split(","))
                         rd = tuple(float(v) for v in obj.get("p15_rel").split(",")) if obj.get("p15_rel") else None
                         text_raw[cid] = (float(g.get("x", 0)), float(g.get("y", 0)), ax, ay, rd)
+                        self.prev_tsize[cid] = (float(g.get("width", 0)), float(g.get("height", 0)))
                     except ValueError:
                         pass
                     if cid.startswith(("nd:", "tg:", "nm:")):  # 0.15.56 (point 53): the box it had (0.15.63: tags and names too)
@@ -639,8 +685,13 @@ class PIDRenderer(NewPlaces, Relayout):
                             self.prev_nauto[cid] = tuple(float(v) for v in obj.get("p15_auto").split(","))[:2]
                         except ValueError:
                             pass
+                    if obj.get("p15_moved"):
+                        self.prev_nmoved[cid] = moved_by(obj.get("p15_moved"), self.prev[cid])
         for tid, (tx, ty, ax, ay, rd) in text_raw.items():      # 0.15.8: the place of a text against its symbol
             sym = self._anchor_prev(tid)
+            if rd is None and sym is not None and tid.startswith("rs:"):     # 0.17.3: the sizes of a reducer had no p15_rel: by default above it
+                tw, th = self.prev_tsize[tid]
+                rd = (sym[2] / 2 - tw / 2, -th - 1)
             rel = (tx - ax, ty - ay)                     # its own move kept, and it follows its symbol wherever that went
             if rd is not None and sym is not None:
                 sx, sy = sym[0] - ax, sym[1] - ay        # how far the symbol was moved in draw.io
@@ -653,7 +704,10 @@ class PIDRenderer(NewPlaces, Relayout):
                         here = (tx - sym[0], ty - sym[1])
                         if math.hypot(*here) < math.hypot(*rel):
                             rel = here
-            self.prev_rel[tid] = rel
+            if tid.startswith("rs:"):                    # 0.17.3: like a tag: it follows its reducer, moved alone or with it
+                self.prev_rs[tid] = rel
+            else:
+                self.prev_rel[tid] = rel
         for c in tree.iter("mxCell"):
             if c.get("edge") == "1" and (c.get("id") or "").startswith(("s:", "l:", "m:", "d:")) and c.find("mxGeometry") is not None:
                 self.prev_edges[c.get("id")] = copy.deepcopy(c.find("mxGeometry"))
@@ -772,22 +826,29 @@ class PIDRenderer(NewPlaces, Relayout):
                 if c.get("edge") == "1":
                     for side in ("source", "target"):
                         if c.get(side):
-                            edges.setdefault(c.get(side), (c, side))
+                            edges.setdefault(c.get(side), []).append((c, side))
 
-            def centre_x(cid):
-                g, x = cells[cid].find("mxGeometry"), 0.0
+            def centre(cid):
+                g = cells[cid].find("mxGeometry")
                 if g is None:
                     return None
-                x = float(g.get("width", 0)) / 2
+                x, y = float(g.get("width", 0)) / 2, float(g.get("height", 0)) / 2
                 while cid in cells and cells[cid].find("mxGeometry") is not None:
                     x += float(cells[cid].find("mxGeometry").get("x", 0))
+                    y += float(cells[cid].find("mxGeometry").get("y", 0))
                     cid = cells[cid].get("parent")
-                return x
+                return x, y
+
+            def centre_x(cid):
+                p = centre(cid)
+                return None if p is None else p[0]
             for o in conns:
                 cid, auto = o.get("id"), False
                 c = cells[cid]
                 if cid in edges:
-                    e, side = edges[cid]
+                    for e_, side_ in edges[cid]:
+                        self._stop_at_the_edge(d.get("id"), e_, side_, cid, cells, centre)
+                    e, side = edges[cid][0]
                     far = e.get("source" if side == "target" else "target")
                     port = kinds.get(far)
                     if port is not None and port.get("p15_type") == "port" and port.get("direction") != "bidir":
@@ -855,6 +916,33 @@ class PIDRenderer(NewPlaces, Relayout):
                                    style=f"text;html=1;align=center;verticalAlign=bottom;fontSize=7;fontStyle=1;fontColor={grey};")
                 ET.SubElement(ex, "mxGeometry", x=f"{x + w / 2 - 30:.1f}", y=f"{y - 12:.1f}", width="60", height="10", **{"as": "geometry"})
 
+    def _stop_at_the_edge(self, page_id: str, e, side: str, cid: str, cells: dict, centre) -> None:
+        """0.17.3: a line or a signal ends on the edge of its connector, on the side it comes from, not at the centre across the text:
+        the end is written in the style of the edge (exitX / entryX), again at every Generate. An end put by hand in draw.io on
+        another point of the connector stays there; a connector turned by hand keeps its floating end."""
+        which = "exit" if side == "source" else "entry"
+        if not (e.get("id") or "").startswith(("s:", "l:")) or self.hand_rot.get(cid) or line_end(e.get("style"), which) is not None:
+            return
+        at = self.prev_ends.get((page_id, e.get("id")), {}).get(which)
+        if at is None or at in PROGRAM_ENDS:
+            box, mid = cells[cid].find("mxGeometry"), centre(cid)
+            if box is None or mid is None:
+                return
+            near = [(float(p.get("x", 0)), float(p.get("y", 0))) for p in e.findall("./mxGeometry/Array[@as='points']/mxPoint")]
+            near = near[:1] if side == "source" else near[-1:]
+            far = e.get("target" if side == "source" else "source")
+            if not near and far in cells and centre(far) is not None:
+                near = [centre(far)]
+            if not near:
+                return
+            dx, dy = near[0][0] - mid[0], near[0][1] - mid[1]
+            if abs(dx) > float(box.get("width", 0)) / 2 or abs(dy) <= float(box.get("height", 0)) / 2:
+                at = (1.0, 0.5) if dx > 0 else (0.0, 0.5)
+            else:                                        # straight above or below it
+                at = (0.5, 1.0) if dy > 0 else (0.5, 0.0)
+        st = e.get("style") or ""
+        e.set("style", st + ("" if not st or st.endswith(";") else ";") + f"{which}X={at[0]:g};{which}Y={at[1]:g};{which}Dx=0;{which}Dy=0;")
+
     def _keep_turns(self, mxfile: ET.Element) -> None:
         """0.16.54: a connector, a battery limit or a port turned in draw.io (Arrange › Rotate, or the rotation handle) keeps its turn at
         every Generate, as a symbol does (0.16.45). A port of an instance takes the turn of the port on the TYP page, as its flip does."""
@@ -916,7 +1004,64 @@ class PIDRenderer(NewPlaces, Relayout):
         return page
 
     # --------------------------------------------------------------- pages
+    LAST = ("fit", "parked_tags", "groups_parked", "lines_waiting", "lone_connectors", "page_info", "page_objs", "page_pos", "page_spec", "page_taps",
+            "page_ports", "page_fmt", "typ_geo", "block_off", "taps_drawn", "mounts_drawn", "lines_drawn", "drives_drawn")
+
     def build(self) -> ET.Element:
+        """The drawing. 0.17.3: a page drawn for the first time, or asked for Reposition, is then laid out as a P&ID is drawn by hand
+        (firstlayout.py), and the drawing is made again with those places as if they had been there: first the pages of the typicals,
+        then the sheets, so that the instance blocks follow. What this returns is what the next Generate finds and keeps."""
+        mxfile = self._build_once()
+        if self.relayout_pages:
+            mxfile = self._first_layout(mxfile)
+        return self._follow_symbols(mxfile)
+
+    def _built_again(self, mxfile: ET.Element) -> ET.Element:
+        """The drawing made again from this one, as the next Generate would."""
+        again = PIDRenderer(self.db)
+        again.legend, again.line_list, again.auto_layout_new = self.legend, self.line_list, False
+        again.load_tree(ET.ElementTree(mxfile))
+        mxfile = again._build_once()
+        for k in self.LAST:
+            if hasattr(again, k):
+                setattr(self, k, getattr(again, k))
+        return mxfile
+
+    def _follow_symbols(self, mxfile: ET.Element) -> ET.Element:
+        """0.17.3: a symbol moved in draw.io leaves the corners of its lines where they were. On the pages the program laid out, the routes
+        of the program whose ends moved are looked for again round what is there; those of a person or of an AI stay."""
+        from . import placed, router
+        for d in mxfile.iter("diagram"):
+            pid = d.get("id")
+            if pid not in self.route_ends or pid in self.relayout_pages or pid in self.kept_pages:
+                continue
+            probe = diagram_root(copy.deepcopy(d))
+            if probe is None or not placed.left_behind(probe, *self.route_ends[pid]):
+                continue
+            root = diagram_root(d)
+            again = placed.left_behind(root, *self.route_ends[pid])
+            page = router.PageGeometry(root)
+            frame, corner = router.area_of(d, self.db.config)
+            router.Router(page, frame, corner).run(again, keep=[e for e in page.edges if router.kind_of(e) != router.OTHER and e not in again])
+            router.place_labels(page, frame, set(again))
+            placed.set_placed(root, set(again), "auto")
+            self.rerouted[pid] = again
+        return self._built_again(mxfile) if self.rerouted else mxfile
+
+    def _first_layout(self, mxfile: ET.Element) -> ET.Element:
+        from . import firstlayout
+        pages = {p for p in self.relayout_pages if not (self.relayout_report.get(p) or {}).get("failed")}
+        for typical in (True, False):
+            todo = [d for d in mxfile.iter("diagram") if d.get("id") in pages and bool(shm.typ_page(d.get("id"))) == typical]
+            if not any([firstlayout.lay_page(self, d) for d in todo]):
+                continue
+            mxfile = self._built_again(mxfile)
+        for d in mxfile.iter("diagram"):
+            if d.get("id") in pages:
+                firstlayout.report_page(self, d)
+        return mxfile
+
+    def _build_once(self) -> ET.Element:
         mxfile = ET.Element("mxfile", host="openpnid", type="device")
         p = self.db.rows("SELECT * FROM project")[0]
         self.project = p
@@ -934,6 +1079,8 @@ class PIDRenderer(NewPlaces, Relayout):
                 if s_["id"] not in self.prev_pages:
                     self.relayout_pages.add(s_["id"])
             for t_ in self.db.rows("SELECT code FROM typical ORDER BY code"):
+                if t_["code"] in self.layout_codes:      # 0.17.3: the layout imported with the typical is its first layout
+                    continue
                 for k_ in range(1, plan.n_parts(t_["code"]) + 1):
                     if shm.typ_page_id(t_["code"], k_) not in self.prev_pages and shm.typ_page_id(t_["code"], k_) not in self.prev_typ:
                         self.relayout_pages.add(shm.typ_page_id(t_["code"], k_))
@@ -971,9 +1118,14 @@ class PIDRenderer(NewPlaces, Relayout):
         self._grey_existing(mxfile)                              # 0.16.57 (issue #31)
         for _pid, (_kind, _rec, page) in list(self.page_info.items()):      # 0.15.30: the frame of the parking where something is parked
             self._parking_frame(page)
+        from . import placed as placed_mod
         for d in mxfile.findall("diagram"):                     # 0.15.82 (point 67): the drive trains move together in draw.io
             r_ = d.find("./mxGraphModel/root")
             if r_ is not None:
+                if d.get("id") not in self.kept_pages:          # 0.17.2 (issue #39): who placed what, on the geometry of the page
+                    placed_mod.mark_page(r_, self.placed_prev, self.routes_prev)
+                    if d.get("id") in self.route_ends:
+                        placed_mod.write_ends(r_, self.route_ends[d.get("id")][2])
                 group_chains(r_)
         n = len(order)
         if self.legend:                                          # 0.11.13
@@ -985,8 +1137,74 @@ class PIDRenderer(NewPlaces, Relayout):
         self._carry_over(mxfile)
         self._removed_pages(mxfile, gone)
         self._connector_zones(mxfile)
+        self._fit_connectors(mxfile)
+        self._fit_title_blocks(mxfile)
         self._fit(mxfile)
         return mxfile
+
+    ARROW = (7.0, 6.5, 6.0, 5.5, 5.0, 4.5, 4.0)       # 0.17.3: the sizes of the text of a connector
+
+    def _fit_connectors(self, mxfile: ET.Element) -> None:
+        """0.17.3: the text of a sheet connector or of a battery limit stays inside its arrow. A new one is as large as its text needs, up to
+        120 x 40 px; one that is in the drawing keeps its size and its text gets smaller."""
+        def inner(w):
+            return w * 0.74 - 6                          # between the notch and the point of the arrow
+        for d in mxfile.iter("diagram"):
+            root = d.find("./mxGraphModel/root")
+            if root is None or d.get("id") in self.kept_pages:
+                continue
+            width = float(d.find("mxGraphModel").get("pageWidth") or 0)
+            for o in root.findall("object"):
+                c = o.find("mxCell")
+                g = c.find("mxGeometry") if c is not None else None
+                if o.get("p15_type") not in CONNECTORS or g is None:
+                    continue
+                parts = [(html.unescape(re.sub(r"<[^>]+>", "", x)).strip(), "<b>" in x) for x in re.split(r"<br\s*/?>", o.get("label") or "")]
+                parts = [x for x in parts if x[0]]
+                w, h = float(g.get("width", 72)), float(g.get("height", 24))
+                if o.get("id") not in self.prev:
+                    for nw, nh in ((w, h), (84, 26), (96, 28), (108, 30), (120, 32), (120, 40)):
+                        if nw >= w and nh >= h and textsize.fitting_size(parts, inner(nw), nh - 2, self.ARROW[:1])[1]:
+                            break
+                    x = float(g.get("x", 0))
+                    if x + w / 2 > width / 2:
+                        g.set("x", f"{x + w - nw:.1f}")
+                    g.set("y", f"{float(g.get('y', 0)) + (h - nh) / 2:.1f}")
+                    g.set("width", f"{nw:.1f}")
+                    g.set("height", f"{nh:.1f}")
+                    w, h = nw, nh
+                size = textsize.fitting_size(parts, inner(w), h - 1, self.ARROW)[0]
+                st = re.sub(r"spacing(Left|Right)=[0-9.]+;?", "", c.get("style") or "")
+                st = re.sub(r"(^|;)fontSize=[0-9.]+", rf"\g<1>fontSize={size:g}", st)
+                side = (w - inner(w)) / 2
+                c.set("style", st + ("" if st.endswith(";") else ";") + f"spacingLeft={side:.0f};spacingRight={side:.0f};")
+
+    def _fit_title_blocks(self, mxfile: ET.Element) -> None:
+        """0.17.3: a long title, project or client name is not cut by its box in the title block: smaller, or on two lines."""
+        for d in mxfile.iter("diagram"):
+            root = d.find("./mxGraphModel/root")
+            cell0 = root.find("./object[@id='0']") if root is not None else None
+            if cell0 is None or d.get("id") in self.kept_pages:
+                continue
+            for o in root.findall("UserObject"):
+                keys = re.findall(r"%(\w+)%", o.get("label") or "")
+                c = o.find("mxCell")
+                g = c.find("mxGeometry") if c is not None else None
+                if g is None or not keys or any(cell0.get(k) is None for k in keys):
+                    continue
+                text = re.sub(r"%(\w+)%", lambda m: cell0.get(m[1]), o.get("label"))
+                st = c.get("style") or ""
+                m = re.search(r"fontSize=([0-9.]+)", st)
+                size, bold = float(m[1]) if m else 8.0, "fontStyle=1" in st
+                w, h = float(g.get("width")), float(g.get("height"))
+                if textsize.text_width(text, size, bold) <= w:
+                    continue
+                sizes = [size - 0.5 * k for k in range(int((size - 4) * 2) + 1)]
+                one = next((s for s in sizes if textsize.text_width(text, s, bold) <= w), sizes[-1])
+                two, n = textsize.fitting_size([(text, bold)], w, h, sizes, 1.15)
+                best = two if n and two > one else one
+                st = re.sub(r"fontSize=[0-9.]+", f"fontSize={best:g}", st)
+                c.set("style", st.replace("whiteSpace=nowrap", "whiteSpace=wrap") if n and two > one else st)
 
     def _connector_zones(self, mxfile: ET.Element):
         """0.15.104: an off-page connector says the zone of the frame where its partner is, on the sheet it names: '→ <drawing no>
@@ -1081,6 +1299,9 @@ class PIDRenderer(NewPlaces, Relayout):
             if c is not None:
                 if c.get("parent") and c.get("parent") not in ids:     # its group / object is gone: onto the Notes layer
                     c.set("parent", "notes")
+                from .notes import is_ai_note
+                if c.get("parent") in LAYER_IDS and is_ai_note(e):     # 0.17.2 (issue #43): a note for the AI, on its layer (not printed)
+                    c.set("parent", "ai_notes")
                 for end in ("source", "target"):
                     if c.get(end) and c.get(end) not in ids:
                         self.dangling.append(f"{diag.get('name')}: {e.get('id')} ({end} {c.get(end)})")
@@ -1274,6 +1495,13 @@ class PIDRenderer(NewPlaces, Relayout):
         occ = (min(r[0] for r in here), min(r[1] for r in here), max(r[0] + r[2] for r in here), max(r[1] + r[3] for r in here))
         if not any(_overlap(box, (r[0], r[1], r[0] + r[2], r[1] + r[3])) for r in here):
             return (0.0, 0.0)
+        for o in self._plain_objects(eid):              # 0.17.3: and its tags and names, which may stand beside their symbol
+            sym = self.prev.get(f"o:{o['tag15p']}")
+            for tid in (f"tg:o:{o['tag15p']}", f"nm:o:{o['tag15p']}"):
+                rel, tw = self.prev_rel.get(tid), (self.prev_tbox.get(tid) or (0,))[0] or 0
+                if sym and rel:
+                    rects.append((sym[0] + rel[0], sym[1] + rel[1], tw, 10))
+        box = (min(r[0] for r in rects), min(r[1] for r in rects), max(r[0] + r[2] for r in rects), max(r[1] + r[3] for r in rects))
         x1, y1, x2, y2, _res = self._area(page_id)
         k = self.k
         if occ[2] + GAP + (box[2] - box[0]) <= x2 * k - 20:
@@ -1451,12 +1679,17 @@ class PIDRenderer(NewPlaces, Relayout):
                 befores.append(auto)
             elif prev is not None and self.prev_nrole.get(f"{gid or cid}:{c['name']}", c["role"] or "") not in ("", c["role"] or ""):
                 befores.append((prev[0], prev[1]))       # a drawing made before 0.15.37: the role changed since then, it follows it
-            default = (nx, ny)
-            nx, ny = nozzle_xy(prev, (nx, ny), befores)
+            default, moved, mark = (nx, ny), False, self.prev_nmoved.get(f"{gid or cid}:{c['name']}")
+            if prev is not None and auto is not None:                # 0.17.3: the drawing says where the program put it: only that counts, not
+                moved = nozzle_moved(prev, auto, default, bool(mark))     # the older rules nor their mirror
+                nx, ny = (prev[0], prev[1]) if moved else default
+            else:
+                nx, ny = nozzle_xy(prev, (nx, ny), befores)
             cap = self.capped().get((o["id"], c["name"]))            # 0.15.12: closed by a cap that is not drawn
             ndata, tip = self._nozzle_data(o, c, cap, cid != (gid or cid) or not (gid or cid).startswith("t:"))     # 0.15.46 (point 48)
             nobj = ET.SubElement(page.root, "object", id=f"{cid}:{c['name']}", label=c["name"], p15_type="nozzle", p15_ref=c["name"],
-                                 tooltip=tip, **({"p15_cap": cap} if cap else {}), p15_auto=f"{default[0]:.1f},{default[1]:.1f}", **ndata)
+                                 tooltip=tip, **({"p15_cap": cap} if cap else {}), p15_auto=f"{default[0]:.1f},{default[1]:.1f}",
+                                 **({"p15_moved": mark or "1"} if moved else {}), **ndata)
             ncell = ET.SubElement(nobj, "mxCell", style=self.sym["nozzle_style"] + (self.sym.get("nozzle_closed", "") if cap else ""), vertex="1", parent=cid)
             ET.SubElement(ncell, "mxGeometry", x=f"{nx:.1f}", y=f"{ny:.1f}", width=f"{ns}", height=f"{ns}", **{"as": "geometry"})
             self._nozzle_text(page, cid, gid or cid, c, (x, y, w, h), (nx, ny), ns)
@@ -1571,7 +1804,8 @@ class PIDRenderer(NewPlaces, Relayout):
         text = f"{max(dns):g}x{min(dns):g}"
         tw, th = len(text) * 3.2 + 2, 7
         rel = self.prev_rs.get(f"rs:{gid}") or self.prev_rs.get(f"rs:{cid}") or (w / 2 - tw / 2, -th - 1)
-        obj = ET.SubElement(page.root, "object", id=f"rs:{cid}", label=text, p15_type="reducer_sizes", p15_anchor=f"{x:.1f},{y:.1f}")
+        obj = ET.SubElement(page.root, "object", id=f"rs:{cid}", label=text, p15_type="reducer_sizes", p15_anchor=f"{x:.1f},{y:.1f}",
+                            p15_rel=f"{rel[0]:.1f},{rel[1]:.1f}")
         cell = ET.SubElement(obj, "mxCell", style=f"text;html=1;align=center;verticalAlign=middle;fontSize={REDUCER_TEXT_FONT};fontFamily=Liberation Sans;"
                                                    "fontColor=#555555;strokeColor=none;fillColor=none;whiteSpace=nowrap;", vertex="1", parent="reducer_sizes")
         ET.SubElement(cell, "mxGeometry", x=f"{x + rel[0]:.1f}", y=f"{y + rel[1]:.1f}", width=f"{tw:g}", height=f"{th}", **{"as": "geometry"})
@@ -1892,7 +2126,7 @@ class PIDRenderer(NewPlaces, Relayout):
             return
         g.set("x", f"{x:.1f}")
         g.set("y", f"{y:.1f}")
-        for pre in ("tg", "nm"):
+        for pre in ("tg", "nm", "rs"):
             tobj = page.root.find(f"./object[@id='{pre}:{cid}']")
             tg = tobj.find("mxCell/mxGeometry") if tobj is not None else None
             if tg is not None:

@@ -435,8 +435,8 @@ def mount(db, pfd: dict, piping: dict, m: dict, after: str | None = None, tap_ro
         return {"model": "piping", "index": idx, "pfd_changed": bool(added), "added": added,
                 "message": _("{tag} mounted on the tap L{line}:{tap}").format(tag=item["tag"], line=_line_label(ln), tap=m["tap"]) + _added_text(added)}
     k_after = None
+    from .. import piping_order as po
     if after:                                           # 0.16.28: where along the line
-        from .. import piping_order as po
         seq = po.sequence(ln)
         k_after = next((k for k, e in enumerate(seq) if (e["kind"] == "inline" and str(e["ref"]) == after) or (e["kind"] == "tap" and isinstance(e["ref"], dict)
                         and after in (e["ref"].get("name"), f"tap:{e['ref'].get('name')}", str(e["ref"].get("item") or "")))), None)
@@ -445,12 +445,12 @@ def mount(db, pfd: dict, piping: dict, m: dict, after: str | None = None, tap_ro
             raise OpError("not_same_line", _("{other} is not on that line").format(other=after))
     role = tap_role or ("instrument" if item["class"] in db.catalog.get("instrument_codes", {}) else "spare" if item["class"] == "CAP" else None)
     taps.append({k: v for k, v in (("role", role), ("item", item["tag"])) if v})
-    if after:
-        po.place(ln, "tap", len(taps) - 1, k_after)
+    po.place(ln, "tap", len(taps) - 1, k_after)          # without `after`: at the end, written so (a tap with no `after` is read at the start)
+    left, right = po.between(ln, item["tag"])
     added = complete_for_mount(db, _plain_rec(pfd, item["tag"]), item["class"])
     return {"model": "piping", "index": idx, "pfd_changed": bool(added), "added": added,
-            "message": _("a new tap on line {line} carries {tag} — its name (T1, T2…) comes with the Load; role and place along the line in the line form")
-            .format(tag=item["tag"], line=_line_label(ln)) + _added_text(added)}
+            "message": _("a new tap on line {line} carries {tag}, between {left} and {right} — its name (T1, T2…) comes with the Load; role and place along the "
+                         "line in the line form").format(tag=item["tag"], line=_line_label(ln), left=left, right=right) + _added_text(added)}
 
 
 def _taken(piping: dict, ref: str) -> int | None:

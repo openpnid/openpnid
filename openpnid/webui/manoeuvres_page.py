@@ -15,6 +15,7 @@ OPS = {"inline_move": ("tag", "before", "after", "swap_with", "line_index"),
        "mount_move": ("item", "on"),
        "line_reconnect": ("line", "end", "to"),
        "line_disconnect": ("line", "end"),
+       "reducer_add": ("line", "around", "dn", "reducer_type"),
        "replace_item": ("tag", "class", "name")}
 
 
@@ -22,6 +23,7 @@ def titles() -> dict:
     return {"inline_move": _("Move along the line"), "inline_transfer": _("Move to another line"),
             "mount_move": _("Mount elsewhere"), "line_reconnect": _("Reconnect an end of the line"),
             "line_disconnect": _("Disconnect an end of the line"),
+            "reducer_add": _("Another size around"),
             "replace_item": _("Replace with an object of another class")}
 
 
@@ -34,7 +36,11 @@ def params(q: dict) -> tuple[str | None, dict]:
     for k in OPS[name]:
         v = str(q.get(k) or "").strip()
         if v:
-            p[k] = int(v) if k == "line_index" and v.lstrip("-").isdigit() else v
+            p[k] = int(v) if k in ("line_index", "dn") and v.lstrip("-").isdigit() else v
+    if name == "reducer_add" and isinstance(p.get("around"), str):
+        p["around"] = [x.strip() for x in p["around"].split(",") if x.strip()]
+        if q.get("to_last") and q["to_last"] not in p["around"]:
+            p["around"].append(q["to_last"].strip())
     if name == "inline_move" and p.get("how") is None and q.get("how") in ("before", "after", "swap_with") and q.get("other"):
         p[q["how"]] = q["other"].strip()
     if name == "inline_transfer" and q.get("how") in ("before", "after") and q.get("other"):
@@ -62,6 +68,10 @@ def line_box(seq_keys: list, inline_keys: list, index: int, line_name: str, back
         rows.append(f"<form method='get' action='/manoeuvre' class='inline'>{hid}<input type='hidden' name='op' value='inline_transfer'>"
                     f"<b>{E(t['inline_transfer'])}:</b> {sel('tag', inline_keys)} {E(_('to the line'))} <input name='to_line' size='8' placeholder='0012'> "
                     f"<button class='btn sec'>{E(_('Preview…'))}</button></form>")
+        rows.append(f"<form method='get' action='/manoeuvre' class='inline'>{hid}<input type='hidden' name='op' value='reducer_add'>"      # 0.17.3
+                    f"<input type='hidden' name='line' value='#{index}'><b>{E(t['reducer_add'])}:</b> {sel('around', inline_keys)} {E(_('to'))} "
+                    f"{sel('to_last', inline_keys)} DN <input name='dn' size='5' placeholder='50'> "
+                    f"<button class='btn sec' title='{E(_('a reducer on each side: the line becomes three lines, each with its size'))}'>{E(_('Preview…'))}</button></form>")
     rows.append(f"<form method='get' action='/manoeuvre' class='inline'>{hid}<input type='hidden' name='op' value='line_reconnect'>"
                 f"<input type='hidden' name='line' value='#{index}'><b>{E(t['line_reconnect'])}:</b> "
                 f"<select name='end'><option value='from'>from</option><option value='to'>to</option></select> {E(_('to'))} "
@@ -81,7 +91,7 @@ def page(name: str, p: dict, preview: dict, back: str) -> str:
     out += "<ul>" + "".join(f"<li>{E(c)}</li>" for c in preview.get("changes", [])) + "</ul>"
     for w in preview.get("warnings", []):
         out += f"<p class='warn'>{E(w)}</p>"
-    hid = "".join(f"<input type='hidden' name='{E(k)}' value='{E(str(v))}'>" for k, v in p.items())
+    hid = "".join(f"<input type='hidden' name='{E(k)}' value='{E(','.join(v) if isinstance(v, list) else str(v))}'>" for k, v in p.items())
     return out + (f"<form method='post' action='/manoeuvre'><input type='hidden' name='op' value='{E(name)}'>{hid}"
                   f"<input type='hidden' name='back' value='{E(back)}'><button class='btn'>{E(_('Apply'))}</button> "
                   f"<a class='btn sec' href='{E(back or '/')}'>{E(_('Cancel'))}</a></form>"

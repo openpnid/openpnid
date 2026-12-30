@@ -99,3 +99,5 @@ id,symbol,quantity,description
 98,mS/m,electrical conductivity,Millisiemens per metre
 99,µS/m,electrical conductivity,Microsiemens per metre
 100,pH,acidity,pH value
+101,% LEL,dimensionless,Percent of the lower explosive limit (gas detectors)
+102,% vol,dimensionless,Percent by volume (oxygen and gas detectors)

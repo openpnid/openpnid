@@ -17,6 +17,10 @@ never values:
     IL-VAC-OK                another interlock's condition      (ref_kind interlock)
     EVAP_TRAIN.t_out.HH      TYPICAL.role instead of the tag, expanded on every instance
 
+**The meaning: the logic is the condition that LETS THE TARGET RUN** (that lets it leave its safe state), never the cause that trips it.
+A pump that stops on a low-low level or on the emergency stop is `NOT 30010LS002 AND NOT 30010HS001`; written `30010LS002 OR
+30010HS001` it would run only in the emergency. Who thinks in causes gives them to from_trips(): it writes the condition.
+
 Structure: list of groups; group = list of terms; term = Term(neg, ref, kind, obj, code).
 """
 
@@ -159,3 +163,16 @@ def refs(groups: list[list[Term]]) -> list[Term]:
 def evaluate(groups: list[list[Term]], values: dict[str, bool]) -> bool:
     """Truth value of the logic for given term values {ref: bool} (truth tables)."""
     return all(any(values[t.ref] != t.neg for t in g) for g in groups)
+
+
+def from_trips(causes: list[list[Term]]) -> list[list[Term]]:
+    """The causes that stop the target (any one of them does; the terms of a cause hold together) -> the condition that lets it run:
+    not (A or (B and C)) = NOT A AND (NOT B OR NOT C)."""
+    return [[Term(not t.neg, t.ref) for t in cause] for cause in causes]
+
+
+def in_words(groups: list[list[Term]]) -> tuple[list[str], list[str]]:
+    """(the conditions that must all hold for the target to leave its safe state, the causes any one of which brings it back)."""
+    keep = [" OR ".join(t.text() for t in g) for g in groups]
+    stop = [" AND ".join(Term(not t.neg, t.ref).text() for t in g) for g in groups]
+    return keep, stop

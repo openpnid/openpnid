@@ -28,6 +28,7 @@ Global option: `--root PATH` / `--project PATH` = the project folder (default: `
 | [`requests`](#requests) | what an AI asked and a person has to approve |
 | [`approve`](#approve) | approve a request of an AI — it is carried out (asks for confirmation on the terminal) |
 | [`reject`](#reject) | reject a request of an AI |
+| [`authorise`](#authorise) | accept a whole job of an AI: its writes in one working session are carried out as they come, until an hour or the end of the session (a person, on a terminal); without options: what is authorised now |
 | [`mcp`](#mcp) | the operations as tools for an AI (Model Context Protocol on standard input / output) |
 | [`parts`](#parts) | the parts catalogs (library): openpnid parts tree, search text=ball, show code=XV-0001, add …; the actions are the operations of the group parts, the result is JSON |
 | [`plugins`](#plugins) | the plugins installed: openpnid plugins (the list), openpnid plugins enable NAME (shows the rights it asks for, then activates it on this computer), openpnid plugins disable NAME |
@@ -99,11 +100,12 @@ openpnid load [-h] [--prune] [--force] model
 consistency checks
 
 ```
-openpnid check [-h] [--json]
+openpnid check [-h] [--proposed] [--json]
 ```
 
 | Option | Meaning |
 |---|---|
+| `--proposed` | list every object whose proposed attributes are not validated, not only how many |
 | `--json` | the issues as data (severity, message, the tags and lines named), in English |
 
 ## ops
@@ -201,6 +203,22 @@ openpnid reject [-h] request
 | Option | Meaning |
 |---|---|
 | `request` |  |
+
+## authorise
+
+accept a whole job of an AI: its writes in one working session are carried out as they come, until an hour or the end of the session (a person, on a terminal); without options: what is authorised now
+
+```
+openpnid authorise [-h] [--hours HOURS] [--note NOTE] [--withdraw]
+                          [--summary]
+```
+
+| Option | Meaning |
+|---|---|
+| `--hours` | how long, from 0.25 to 12 |
+| `--note` | what the job is, in a few words |
+| `--withdraw` | end it now |
+| `--summary` | what was written in the last job, line by line |
 
 ## mcp
 

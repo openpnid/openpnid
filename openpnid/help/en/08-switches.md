@@ -43,7 +43,7 @@ The point at which the switch changes state is defined in the control model, in 
 - **An alarm** of the type that matches the function: `high` → `H`, `high-high` → `HH`, `low` → `L`, `low-low` → `LL`. Give the value and the unit (`90 %`). Use this for a switch that is an alarm or a protection. `check` warns when the type does not match: `warn: {tag}: alarm {type} on a switch with switch_function '{function}' (expected {want})`.
 - **A threshold** (a condition that triggers an action or a state change), for a switch that is part of the sequence and not an alarm. See [Control](help:control).
 
-The switch behaves like a probe for the completeness views. `check` expects, in **each plant state of its equipment**, an alarm or a threshold (state `*` counts for all states): otherwise it adds to `no alarm defined for {n} object/state pairs ({sample}) — see view v_alarm_missing`. A **`ZS` with `open` or `closed` needs none**: it has no level to trip at.
+The switch behaves like a probe for the completeness views. `check` expects, in **each plant state of its equipment**, an alarm or a threshold (state `*` counts for all states): otherwise it adds to `no alarm defined for {n} object/state pairs ({sample}) — one row with the state * and not used (used: false) says it for every state that has no row of its own; see view v_alarm_missing`. A **`ZS` with `open` or `closed` needs none**: it has no level to trip at.
 
 ::: detail
 **Rules**

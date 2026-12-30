@@ -247,7 +247,7 @@ class WorkedExample(unittest.TestCase):
         for f in sources:
             for m in re.finditer(r"openpnid do ([a-z_]+(?:[^`\n|;]*))", f.read_text(encoding="utf-8")):
                 text = m[1].strip().replace("ai:<your name>", "ai:test")
-                if "…" in text or "<" in text or "[" in text:
+                if "…" in text or "<" in text or "[" in text or "$(" in text:
                     continue                      # a pattern, not an example
                 found.setdefault(text, f.name)
         self.assertGreaterEqual(len(found), 4, found)

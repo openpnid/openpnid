@@ -20,7 +20,8 @@
     "Point 71 (safety parameters): 'safety': true = a safety parameter by default (set pressure of a PSV, burst pressure of a rupture disc, relief set pressure of a positive displacement pump): shown in evidence and in the list of the safety parameters; a person marks a single value as a safety requirement with its reference (the mark lives on the value, in the model file).",
     "0.15.121 (group A of the new classes): COL, RX (the list of TK — agitation, jacket, all of it — plus the reaction), SIL, FDR, BLR, BRN, SEP, MIL, SCR, HOM, PVRV, FA, VB (set pressure / vacuum: safety keys), TCV, FCV, DT (DE), VT (VE, VS + switch_function), BE (BS + switch_function flame on | flame failure), PDI = the list of PI. Added here: the .ods of gen/make_attr_catalog.py is to be realigned.",
     "0.15.122 (group A' — types and variants of the classes there are): HE air cooled, PU metering (stroke_control) / twin screw / vane / submersible / vertical turbine, EJ motive_fluid (ejector / eductor), DY freeze, MX kneader, CY cyclone_type (hydrocyclone), CNV chain, FLT filter press / dust (bag house), CAP spectacle blind, CV foot valve, FT/FE principle orifice / venturi / flow nozzle / variable area, AT dissolved oxygen / dew point / oxygen (gas), TK vessel_type (deaerator…), RX bioreactor / fermenter, PK package_type.",
-    "0.15.123 (group B; codes approved on 24/12, 0.15.138): FRM, TUR, GEN, ENG, FUR, TOX, FLR, PIG, ACL, UVU, OZG, CRN, SSH, SLN, FNL, DSI, DSH, BBS, MT, QT (QI), KT, RT."
+    "0.15.123 (group B; codes approved on 24/12, 0.15.138): FRM, TUR, GEN, ENG, FUR, TOX, FLR, PIG, ACL, UVU, OZG, CRN, SSH, SLN, FNL, DSI, DSH, BBS, MT, QT (QI), KT, RT.",
+    "0.17.3: 'open': true = the options are the usual values, another text is taken as it is written (atex_marking: the marking of a certificate). atex_marking of the instruments with flameproof (Ex db), increased safety, dust; carbon steel in shell_material of TK, COL, RX; hazard of FT at level D; QT quantity_type (counter, electric power meter, gas detector) with the values of each, level D. The .ods of gen/make_attr_catalog.py is to be realigned."
   ],
   "status": "provisional",
   "common": [
@@ -1648,9 +1649,10 @@
           "options": [
             "AISI 316L",
             "AISI 304",
-            "duplex"
+            "duplex",
+            "carbon steel"
           ],
-          "help": "AISI 316L | AISI 304 | duplex"
+          "help": "AISI 316L | AISI 304 | duplex | carbon steel"
         },
         {
           "group": "construction",
@@ -6004,9 +6006,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -6510,7 +6525,8 @@
             "Ex db IIB T4 Gb",
             "Ex tb IIIC T125°C Db"
           ],
-          "help": "none | Ex ec IIC T3 Gc | Ex db IIB T4 Gb | Ex tb IIIC T125°C Db"
+          "help": "none | Ex ec IIC T3 Gc | Ex db IIB T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "construction",
@@ -10495,9 +10511,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -10687,9 +10716,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         }
       ]
     },
@@ -10868,9 +10910,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -11099,9 +11154,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         }
       ]
     },
@@ -11290,9 +11358,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -11470,9 +11551,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         }
       ]
     },
@@ -11550,6 +11644,66 @@
           "source": "design",
           "help": "at operating T",
           "range": true
+        },
+        {
+          "group": "hazard",
+          "key": "toxic",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which, limits)"
+          ],
+          "help": "no | yes (which, limits)"
+        },
+        {
+          "group": "hazard",
+          "key": "abrasive",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes"
+          ],
+          "help": "no | yes"
+        },
+        {
+          "group": "hazard",
+          "key": "caustic_corrosive",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (which: NaOH, acid, chlorides…)"
+          ],
+          "help": "no | yes (which: NaOH, acid, chlorides…)"
+        },
+        {
+          "group": "hazard",
+          "key": "flammable",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "no",
+            "yes (flash point)"
+          ],
+          "help": "no | yes (flash point)"
+        },
+        {
+          "group": "hazard",
+          "key": "food_contact",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "yes",
+            "no"
+          ],
+          "help": "yes | no"
         },
         {
           "group": "measurement",
@@ -11685,9 +11839,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -11920,9 +12087,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         }
       ]
     },
@@ -12100,9 +12280,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -12253,9 +12446,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -12366,9 +12572,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -12486,9 +12705,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -12858,9 +13090,10 @@
           "options": [
             "AISI 316L",
             "AISI 304",
-            "duplex"
+            "duplex",
+            "carbon steel"
           ],
-          "help": "AISI 316L | AISI 304 | duplex"
+          "help": "AISI 316L | AISI 304 | duplex | carbon steel"
         },
         {
           "group": "construction",
@@ -13198,9 +13431,10 @@
           "options": [
             "AISI 316L",
             "AISI 304",
-            "duplex"
+            "duplex",
+            "carbon steel"
           ],
-          "help": "AISI 316L | AISI 304 | duplex"
+          "help": "AISI 316L | AISI 304 | duplex | carbon steel"
         },
         {
           "group": "construction",
@@ -15524,9 +15758,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -15658,9 +15905,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -15775,9 +16035,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -17031,9 +17304,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -17080,11 +17366,24 @@
       "attrs": [
         {
           "group": "measurement",
+          "key": "quantity_type",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "counter / totalizer",
+            "electric power meter",
+            "gas detector"
+          ],
+          "help": "what kind of object it is: it says which of the values below it needs"
+        },
+        {
+          "group": "measurement",
           "key": "measured",
           "uom": "",
           "level": "R",
           "source": "design",
-          "help": "what is counted or totalled"
+          "help": "what is counted, totalled or detected (batches, active energy, hexane in air…)"
         },
         {
           "group": "measurement",
@@ -17092,7 +17391,126 @@
           "uom": "",
           "level": "D",
           "source": "design",
-          "help": "pieces, batches, kg…"
+          "help": "pieces, batches, kWh, % LEL, ppm…"
+        },
+        {
+          "group": "gas detector",
+          "key": "measured_gas",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "gas detector: the gas or vapour it is calibrated for (hexane, methane, CO, O2…)"
+        },
+        {
+          "group": "gas detector",
+          "key": "detection_principle",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "catalytic (pellistor)",
+            "infrared point",
+            "infrared open path",
+            "electrochemical",
+            "semiconductor",
+            "photoionisation (PID)",
+            "paramagnetic (O2)",
+            "ultrasonic leak"
+          ],
+          "help": "gas detector: how it detects the gas"
+        },
+        {
+          "group": "gas detector",
+          "key": "detection_range",
+          "uom": "% LEL",
+          "level": "D",
+          "source": "design",
+          "range": true,
+          "help": "gas detector: 0 to 100 % LEL for a flammable gas; write the unit ppm for a toxic one, % vol for oxygen"
+        },
+        {
+          "group": "gas detector",
+          "key": "alarm_level_1",
+          "uom": "% LEL",
+          "level": "D",
+          "source": "design",
+          "help": "gas detector: the first alarm (pre-alarm), in the unit of the range",
+          "safety": true
+        },
+        {
+          "group": "gas detector",
+          "key": "alarm_level_2",
+          "uom": "% LEL",
+          "level": "D",
+          "source": "design",
+          "help": "gas detector: the second alarm (the one that acts), in the unit of the range",
+          "safety": true
+        },
+        {
+          "group": "gas detector",
+          "key": "response_time_t90",
+          "uom": "s",
+          "level": "V",
+          "source": "vendor",
+          "help": "gas detector: time to 90 % of the reading"
+        },
+        {
+          "group": "gas detector",
+          "key": "sampling",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "diffusion",
+            "aspirated"
+          ],
+          "help": "gas detector: in the air where it stands, or air drawn from the point"
+        },
+        {
+          "group": "power meter",
+          "key": "network",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "options": [
+            "single-phase",
+            "three-phase 3 wires",
+            "three-phase 4 wires"
+          ],
+          "help": "electric power meter: the network it measures"
+        },
+        {
+          "group": "power meter",
+          "key": "voltage",
+          "uom": "V",
+          "level": "D",
+          "source": "design",
+          "help": "electric power meter: voltage of the network"
+        },
+        {
+          "group": "power meter",
+          "key": "current_transformer",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "electric power meter: ratio and class of the current transformers (100/5 A, cl. 0.5)"
+        },
+        {
+          "group": "power meter",
+          "key": "power_range",
+          "uom": "kW",
+          "level": "D",
+          "source": "design",
+          "range": true,
+          "help": "electric power meter: the active power it must read"
+        },
+        {
+          "group": "power meter",
+          "key": "accuracy_class",
+          "uom": "",
+          "level": "D",
+          "source": "design",
+          "help": "electric power meter: class of the active energy (0.5S, 1)"
         },
         {
           "group": "signal",
@@ -17131,9 +17549,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -17228,9 +17659,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",
@@ -17333,9 +17777,22 @@
           "options": [
             "none",
             "Ex ia IIC T4 Ga",
-            "Ex ec"
+            "Ex ia IIC T6 Ga",
+            "Ex ib IIC T4 Gb",
+            "Ex db IIC T6 Gb",
+            "Ex db IIC T4 Gb",
+            "Ex db IIB T4 Gb",
+            "Ex db ia IIC T6 Ga/Gb",
+            "Ex db eb IIC T4 Gb",
+            "Ex eb IIC T4 Gb",
+            "Ex ec",
+            "Ex ec IIC T4 Gc",
+            "Ex ta IIIC T85°C Da",
+            "Ex tb IIIC T85°C Db",
+            "Ex tc IIIC T85°C Dc"
           ],
-          "help": "none | Ex ia IIC T4 Ga | Ex ec"
+          "help": "none | Ex ia IIC T4 Ga | Ex db IIC T6 Gb | Ex db IIC T4 Gb … or the marking of the certificate as it is written",
+          "open": true
         },
         {
           "group": "signal",

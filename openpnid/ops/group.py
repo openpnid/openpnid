@@ -11,7 +11,9 @@ accepted. `propose_group` takes the steps in order (at most 30) and becomes ONE 
 - rejected, nothing happens. Approve selected treats it as one row.
 
 Steps are operations that write (kind write), not generate, not the sessions, not another group: those are not changes of the
-model, or are their own proposals.
+model, or are their own proposals. 0.17.1 (decision of 30/12): removals (operations of kind destructive: delete, replace_item…) may be
+steps too — the preview names them first, and a group that removes something is a request a person approves in the dashboard (never
+accepted in the chat with the rights of the AI).
 """
 
 from __future__ import annotations
@@ -54,15 +56,28 @@ def _steps(p) -> list[tuple[int, str, dict]]:
         o = REGISTRY.get(name)
         if o is None:
             raise OpError("unknown_operation", _("step {k}: unknown operation '{name}' — openpnid ops lists them").format(k=k, name=name))
-        if o.kind != "write" or name in NOT_IN_A_GROUP:
+        if o.kind not in ("write", "destructive") or name in NOT_IN_A_GROUP:
             raise OpError("not_in_a_group", _("step {k}: {name} cannot be a step of a group (only operations that change the model; "
-                                              "a removal is a request of its own, generate comes after the group)").format(k=k, name=name))
+                                              "generate comes after the group)").format(k=k, name=name))
         try:
             params = _check_params(o, s.get("params") or {})
         except OpError as e:
             raise OpError(e.code, _("step {k} ({name}): {message}").format(k=k, name=name, message=e.message)) from None
         out.append((k, name, params))
     return out
+
+
+def removals(steps) -> list[tuple[int, str]]:
+    """0.17.1: the steps that remove something (kind destructive): (number, operation)."""
+    return [(k, name) for k, name, _q in steps if REGISTRY[name].kind == "destructive"]
+
+
+def has_removals(params: dict) -> bool:
+    """0.17.1: does a group (the parameters of propose_group) remove something? False when the steps do not read."""
+    try:
+        return bool(removals(_steps(params)))
+    except OpError:
+        return False
 
 
 def _run_steps(root: Path, actor: Actor, steps, deferred: bool = False) -> tuple[list[str], list[str], dict]:
@@ -125,7 +140,8 @@ def _drop(dst: Path) -> None:
                               "take a line away and make it again, add a tap and mount on it — sent as ONE proposal: its preview runs the steps "
                               "in order on a copy of the project, each on the result of the ones before; accepted, they run in order in a session "
                               "of their own (one Undo takes them all back); one that fails takes back the ones before. At most 30 steps; only "
-                              "operations that change the model (not generate, not removals: a removal is a request of its own).", group="assistant",
+                              "operations that change the model (not generate). 0.17.1: removals may be steps too — then the group is a "
+                              "request a person approves in the dashboard, never accepted in the chat.", group="assistant",
     params={"title": {"type": "string", "description": "what the group does, in a few words (shown above its steps)"},
             "steps": {"type": "array", "items": {"type": "object"}, "description": "[{op, params}] in the order they run"}},
     required=("title", "steps"))
@@ -135,6 +151,14 @@ def propose_group(ws, p, preview):
         raise OpError("empty_value", _("title: say what the group does, in a few words"))
     steps = _steps(p)
     head = _("group '{title}': {n} step(s), accepted or rejected together").format(title=title, n=len(steps))
+    gone = removals(steps)
+    heads = [head]
+    if gone:                                             # 0.17.1: what the group removes, before everything else
+        heads.append(_("it removes something — a person approves it in the dashboard: {list}").format(
+            list=", ".join(_("step {k} ({name})").format(k=k, name=n) for k, n in gone)))
+    if gone and not preview and ws.actor.is_ai and not ws.actor.approved_by:
+        raise OpError("needs_person", _("this group removes something ({list}): a person approves it in the dashboard (strip or page Requests), "
+                                        "not in the chat").format(list=", ".join(n for _k, n in gone)))
     if preview:
         dst = _copy(ws)
         try:
@@ -144,7 +168,8 @@ def propose_group(ws, p, preview):
         finally:
             _drop(dst)
             ws.open()
-        return {"changes": [head] + changes, "warnings": warnings, "data": {"title": title, "steps": [{"op": n, "params": q} for _k, n, q in steps]}}
+        return {"changes": heads + changes, "warnings": warnings, "data": {"title": title, "steps": [{"op": n, "params": q} for _k, n, q in steps],
+                                                                         "removals": [k for k, _n in gone]}}
     from . import session as ses
     opened = None
     if not any(r.get("state") == "open" for r in ses._index(ws)):
@@ -167,7 +192,7 @@ def propose_group(ws, p, preview):
     ws.warnings += warnings
     if opened is not None:
         _session_state(ws, opened, "kept")
-    return {"changes": [head] + changes, "data": {"title": title, "steps": len(steps), "session": opened}}
+    return {"changes": heads + changes, "data": {"title": title, "steps": len(steps), "session": opened}}
 
 
 def _session_state(ws, sid: int, state: str) -> None:

@@ -86,6 +86,19 @@ def place(ln: dict, kind: str, index: int, after: int | None) -> None:
     write(ln, rest)
 
 
+def between(ln: dict, ref) -> tuple[str, str]:
+    """What stands on the two sides of an element along the line (the tag of an in-line object, the name of a tap with what it carries, an
+    end of the line): the element is given by its own record (a tap) or its tag."""
+    seq = sequence(ln)
+    names = [str(ln.get("from") or "?")] + [str(e["ref"]) if e["kind"] == "inline" else
+                                            " ".join(x for x in (str((e["ref"] or {}).get("name") or "tap"), str((e["ref"] or {}).get("item") or "")) if x)
+                                            if isinstance(e["ref"], dict) else "tap" for e in seq] + [str(ln.get("to") or "?")]
+    item = str(ref.get("item") or "") if isinstance(ref, dict) else str(ref)
+    k = next((i for i, e in enumerate(seq) if (isinstance(e["ref"], dict) and str(e["ref"].get("item") or "") == item) or
+              (e["kind"] == "inline" and str(e["ref"]) == item)), None)
+    return ("?", "?") if k is None else (names[k], names[k + 2])
+
+
 def labels(ln: dict) -> list[str]:
     """What each element of the sequence is, for a menu 'after…': the tag of an in-line object, 'tap T2 (drain) 30010HV002'."""
     out = []

@@ -90,7 +90,7 @@ Section **Alarms**: one row per item, state and type. Types: `LL`, `L`, `H`, `HH
 - The alarm list of the project is the view `v_alarm`; `v_alarm_matrix` shows one row per item and state with the four values in columns.
 
 ::: note
-**AI:** the operation `alarm_set` (state `*` = every state; `used` false disables the alarm in that state). What an AI writes stays *proposed* until you confirm it ([Rows written by an AI](#rows-written-by-an-ai)).
+**AI:** the operation `alarm_set` (state `*` = every state; `used` false disables the alarm in that state). For a switch the type is left out: it follows from its `switch_function` (high-high → `HH`), and another type is refused. What an AI writes stays *proposed* until you confirm it ([Rows written by an AI](#rows-written-by-an-ai)).
 :::
 
 ## Thresholds
@@ -173,6 +173,8 @@ The control model has a section **connections**: one row per signal or power con
 
 An assistant writes the rows of the control model with `equipment_states_set`, `setpoint_set`, `alarm_set` and `threshold_set`; `control` shows the rows of an object, an equipment or a typical (without parameters: every row still proposed), and `control_row_delete` takes one row out — asked by an AI, it waits for your approval on the page Requests. Every row an AI writes carries `status: proposed`: the Load takes it as any other row, and Check warns until a person has confirmed it. To confirm, open the row and set **status** to *confirmed* (or leave it empty): the word disappears from the file, the row is now yours. A row you change yourself is yours too. An AI can never confirm a row (`ai_cannot_confirm`).
 
+**Values to confirm** (0.17.2; button on the page of the control model, address `/confirm-values`): every row still proposed in one table — setpoints, alarms, thresholds, plant states and interlocks — grouped by equipment and by typical, the **safety values first** (interlocks, alarms HH and LL, thresholds that trip or bring to a safe state, marked ⚠). Tick rows and **Confirm selected**, or **Confirm the group** on the line of an equipment or a typical, or **Confirm all shown**; a wrong value is corrected in its box before confirming and saved as yours. Filters: one kind, one unit, only the safety values; **ODS** gives the same table to read away from the dashboard. The summary of Check says how many are left beside OK (`OK — warnings only · 12 value(s) to confirm`). For an AI the operation is `control_confirm`, which only a person can run. The values of the balance and the attributes of the objects are confirmed in their own pages for now.
+
 Interlocks are written with `interlock_set` (the logic structured, [Interlocks](help:interlocks#writing-the-logic)) and are proposed too; the process variable and the outputs of a loop with `loop_set`. `control_validate` gives what the Check says of the control model, for a unit or an equipment.
 
 ## Completeness and checks
@@ -182,7 +184,7 @@ The control model is never "complete" by itself; `check` compares it with the be
 | Message | Meaning | What to do |
 |---|---|---|
 | `warn: setpoint missing for {n} object/state pairs ({sample}) — see view v_setpoint_missing` | an item with a setpoint has none in a state of its equipment | add the setpoints, or remove the state from the equipment |
-| `warn: no alarm defined for {n} object/state pairs ({sample}) — see view v_alarm_missing` | a probe or switch has no alarm (or, for a switch, threshold) in a state; state `*` counts for all | add alarms, or `used = off` rows to record the decision |
+| `warn: no alarm defined for {n} object/state pairs ({sample}) — one row with the state * and not used (used: false) says it for every state that has no row of its own; see view v_alarm_missing` | a probe or switch has no alarm (or, for a switch, threshold) in a state; state `*` counts for all | add alarms; for the states where none is wanted **one** row with the state `*` and *used* off is enough: it covers every state that has no row of its own |
 | `warn: {tag}: its equipment has no plant states (ctrl 'equipment_states')` | an item that expects states sits in an equipment with none | fill *Equipment × states* |
 | `warn: {tag}: setpoint in state {state} that its equipment does not go through` / `…alarm in state…` | a row in a state outside the equipment's states | fix the row or the states |
 | `{tag}: has a setpoint but behaviour '{behaviour}' has no has_setpoint` (error) | wrong item for the section | use the right item or change the behaviour |
@@ -208,7 +210,7 @@ Unit 30010 "Feed", equipment #1 "Feed tank": tank `30010TK001`, pump `30010PU001
 
    ```
    ! warn: setpoint missing for 6 object/state pairs (30010PU001/EMPTYING, 30010TIC001/EMPTYING, 30010TIC001/OFF, 30010XV001/EMPTYING, ...) — see view v_setpoint_missing
-   ! warn: no alarm defined for 7 object/state pairs (30010LS001/EMPTYING, 30010LS001/OFF, 30010LS001/RUN, 30010LS002/OFF, ...) — see view v_alarm_missing
+   ! warn: no alarm defined for 7 object/state pairs (30010LS001/EMPTYING, 30010LS001/OFF, 30010LS001/RUN, 30010LS002/OFF, ...) — one row with the state * and not used (used: false) says it for every state that has no row of its own; see view v_alarm_missing
    ```
 
 7. Open the view `v_setpoint_missing` (**Views** page) for the full list. Add the pump in `EMPTYING`, the valve in each state, the loop in `OFF` and `EMPTYING` (value `0`, mode `na`), and the alarms of the level switches on the state `*`. When the lists are empty the warnings disappear.

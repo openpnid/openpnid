@@ -635,7 +635,7 @@ CREATE VIEW v_power AS
            COALESCE(r.to_component, r.from_component) AS component, r.type,
            COALESCE(r.from_terminal, r.to_terminal) AS board, COALESCE(r.from_channel, r.to_channel) AS feeder,
            CASE WHEN r.from_terminal IS NULL AND r.to_terminal IS NULL THEN r.from_ref END AS fed_by, r.cable, r.note, r.unit_full,
-           (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key = 'power' LIMIT 1) AS power_kw,
+           (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key IN ('power', 'power_rated') ORDER BY key LIMIT 1) AS power_kw,
            (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key = 'voltage' LIMIT 1) AS voltage
     FROM v_connection_row r
     JOIN sub_equipment se ON se.id = COALESCE((SELECT sub_equipment_id FROM v_tag WHERE tag15p = r.to_tag), (SELECT sub_equipment_id FROM v_tag WHERE tag15p = r.from_tag))
@@ -653,7 +653,7 @@ CREATE VIEW v_power AS
            CASE WHEN trm.code IS NULL THEN (CASE WHEN cout.from_ref = (CASE WHEN cin.from_sub_equipment_id IS NOT NULL THEN cin.to_ref ELSE cin.from_ref END)
                                                  THEN cout.to_ref ELSE cout.from_ref END) END,
            COALESCE(cout.cable, cin.cable), COALESCE(cout.note, cin.note), c.code || u.code,
-           (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key = 'power' LIMIT 1),
+           (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key IN ('power', 'power_rated') ORDER BY key LIMIT 1),
            (SELECT value FROM attr WHERE owner_kind = 'sub_equipment' AND owner_id = se.id AND key = 'voltage' LIMIT 1)
     FROM connection cin
     JOIN sub_equipment se ON se.id = COALESCE(cin.from_sub_equipment_id, cin.to_sub_equipment_id) JOIN v_tag t ON t.sub_equipment_id = se.id

@@ -73,6 +73,18 @@ def not_found_text() -> str:
     return _(OFF) if is_off() else _(NOT_FOUND)
 
 
+def snap_cannot_see(exe: str, drawing: Path) -> bool:
+    """A draw.io installed as a snap has a /tmp of its own and does not read hidden folders: a drawing there is 'not found' for it."""
+    try:
+        real = str(Path(exe).resolve())
+    except OSError:
+        real = exe
+    if not (str(exe).startswith("/snap/") or real.startswith("/snap/") or real == "/usr/bin/snap"):
+        return False
+    path = Path(drawing).absolute()
+    return str(path).startswith("/tmp/") or any(x.startswith(".") for x in path.parts[1:-1])
+
+
 def is_stale(drawing: Path, fmt: str = "svg") -> bool:
     out = drawing.with_suffix("." + fmt)
     return not out.exists() or out.stat().st_mtime < drawing.stat().st_mtime
@@ -156,7 +168,11 @@ class Exporter:
         r = subprocess.run(argv, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=timeout, env=dict(os.environ))
         lines = [l for l in ((r.stdout or "") + (r.stderr or "")).splitlines()
                  if l.strip() and not l.lstrip().startswith(NOISE) and not any(n in l for n in NOISE_IN)]
-        return r.returncode, "\n".join(lines).strip()
+        text = "\n".join(lines).strip()
+        if (r.returncode != 0 or "not found" in text.lower()) and snap_cannot_see(self.exe, self.drawing):
+            text += ("\n" if text else "") + _("draw.io is installed as a snap here: a snap does not see {folder} (nor /tmp, nor hidden folders) — keep the "
+                                               "project in a normal folder of your home, or install draw.io as .deb or AppImage").format(folder=self.drawing.parent)
+        return r.returncode, text
 
     def _workdir(self):
         """A temporary folder NEXT TO THE DRAWING: a draw.io installed as a snap or a flatpak has a /tmp of its own and does not
@@ -235,7 +251,18 @@ class Exporter:
 
     def pdf(self) -> None:
         target, t0 = self.drawing.with_suffix(".pdf"), time.time()
-        rc, msg = self._one("pdf", target, None)
+        text = self.drawing.read_text(encoding="utf-8", errors="replace")
+        if "ai_notes" in text or "AI:" in text:          # 0.17.2 (issue #43): the notes for the AI do not go to the client
+            from .pid.notes import hide_for_print
+            with self._workdir() as tmp:
+                tree = ET.parse(self.drawing)
+                hide_for_print(tree)
+                copy_ = Path(tmp) / self.drawing.name
+                tree.write(copy_, encoding="utf-8", xml_declaration=False)
+                extra = ["--all-pages"] if self.count > 1 else []
+                rc, msg = self._call(["--export", "--format", "pdf", *extra, "--output", str(target), str(copy_)], 120)
+        else:
+            rc, msg = self._one("pdf", target, None)
         self._line(target, rc, msg, t0)
 
     def _line(self, target: Path, rc: int, msg: str, t0: float) -> None:

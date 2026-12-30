@@ -51,3 +51,37 @@ def style_box(text: str, style: str, hi: float = 400.0) -> float:
     fs = float(m[1]) if m else 8.0
     b = re.search(r"(?:^|;)fontStyle=(\d+)", style or "")
     return box_width(text, fs, hi=hi, bold=bool(b and int(b[1]) & 1))
+
+
+def wrapped(text: str, font_size: float, width: float, bold: bool = False) -> list | None:
+    """0.17.3: the lines of a text in a box `width` px wide, broken where a browser breaks it (at a space, after a hyphen); None: a
+    word alone is wider than the box."""
+    import re
+    lines, now = [], ""
+    for part in re.findall(r"[^\s-]*-+|[^\s-]+|\s+", text or ""):
+        if text_width((now + part).strip(), font_size, bold) <= width:
+            now += part
+            continue
+        if part.strip() and text_width(part, font_size, bold) > width:
+            return None
+        lines.append(now.strip())
+        now = part.lstrip()
+    if now.strip():
+        lines.append(now.strip())
+    return lines
+
+
+def fitting_size(paragraphs: list, width: float, height: float, sizes, line: float = 1.2):
+    """0.17.3: the first of `sizes` at which the paragraphs [(text, bold)] fit a box of width x height px, wrapped: (size, lines) — the
+    last one when none does (lines None)."""
+    for size in sizes:
+        out = []
+        for text, bold in paragraphs:
+            got = wrapped(text, size, width, bold)
+            if got is None:
+                break
+            out += got
+        else:
+            if len(out) * size * line <= height:
+                return size, len(out)
+    return sizes[-1], None

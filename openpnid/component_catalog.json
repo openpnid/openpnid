@@ -23,7 +23,8 @@
     "0.15.98: multiple_roles = the roles an object may have more than once even where its class lists them once — the measuring points (a second temperature probe, a second pressure tap) and the relief nozzle (a second relief valve): component_add and mount_by_role follow the same rule; any other role listed once is refused the second time, with the remedy.",
     "0.15.121 (group A of the new classes): the lists of COL, RX (the roles of TK for agitation and jacket: agitator, jacket_in, jacket_out…), SIL, FDR, BLR, BRN, SEP (variants scrubber, knock-out, demister, electrostatic, clarifier, thickener, flotation), MIL, SCR (variant bar), HOM, PVRV, FA, VB, TCV (variant 3-way), FCV, DT (DE), VT (VE, VS), BE (BS); PDI = the list of PI. New roles: bottoms, reflux, reboiler_return, side_draw, solids_charge, explosion_vent, feedwater_in, steam_out, bottom_blowdown, surface_blowdown, flue_gas_out, burner (tap), chemical_dosing, fuel_in, flame_detector (tap), interface_probe (tap), wash_in, oversize_out, undersize_out, outlet_2, sensing_bulb (internal).",
     "0.15.122 (group A'): HE variant air cooled (the tube side only; the fan is an FN with its MO), FLT variants bag house, filter press, membrane (roles permeate_out, concentrate_out).",
-    "0.15.123 (group B, codes proposed): the lists of FRM … BBS, MT, QT (QI), KT, RT — roles there are only."
+    "0.15.123 (group B, codes proposed): the lists of FRM … BBS, MT, QT (QI), KT, RT — roles there are only.",
+    "0.17.3: role power_out (VSD, level D: the drive feeds its motor); nitrogen on EV, EW, SEP; QT variants electric power meter and gas detector (attribute quantity_type)."
   ],
   "status": "provisional",
   "description_status": "proposal — written 2026-12-03, not yet reviewed by the engineer",
@@ -47,7 +48,8 @@
     "level_switch_high",
     "level_switch_low",
     "relief",
-    "flame_detector"
+    "flame_detector",
+    "psv"
   ],
   "roles": {
     "inlet": {
@@ -333,6 +335,17 @@
       "description": "Electrical power supply of the object (from the MCC or a panel).",
       "kind": "electrical",
       "direction": "in"
+    },
+    "power_out": {
+      "name": "Power output",
+      "description": "Power output of a variable speed drive, to the motor it feeds: the motor takes its power from the drive, not from the distribution board.",
+      "kind": "electrical",
+      "direction": "out",
+      "synonyms": [
+        "motor output",
+        "u v w",
+        "drive output"
+      ]
     },
     "control_signal": {
       "name": "Control signal",
@@ -1636,6 +1649,10 @@
         "level": "O"
       },
       {
+        "role": "nitrogen",
+        "level": "O"
+      },
+      {
         "role": "drain",
         "level": "O"
       },
@@ -1702,6 +1719,10 @@
       },
       {
         "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "nitrogen",
         "level": "O"
       },
       {
@@ -2023,6 +2044,10 @@
       {
         "role": "power",
         "level": "R"
+      },
+      {
+        "role": "power_out",
+        "level": "D"
       },
       {
         "role": "control_signal",
@@ -2846,6 +2871,10 @@
       },
       {
         "role": "vent",
+        "level": "O"
+      },
+      {
+        "role": "nitrogen",
         "level": "O"
       },
       {
@@ -4871,6 +4900,10 @@
           "level": "O"
         },
         {
+          "role": "nitrogen",
+          "level": "O"
+        },
+        {
           "role": "level_probe",
           "level": "D"
         },
@@ -5225,6 +5258,28 @@
         {
           "role": "feedback_closed",
           "level": "O"
+        }
+      ]
+    },
+    "QT": {
+      "electric power meter": [
+        {
+          "role": "sensor_signal",
+          "level": "R"
+        },
+        {
+          "role": "power",
+          "level": "O"
+        }
+      ],
+      "gas detector": [
+        {
+          "role": "sensor_signal",
+          "level": "R"
+        },
+        {
+          "role": "power",
+          "level": "D"
         }
       ]
     }
