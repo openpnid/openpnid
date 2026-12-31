@@ -3,6 +3,49 @@
 The changes of OpenPnID that a user sees, newest first. The program is a preview: until 1.0 the format of the files can still
 change, and every change of a file comes with its own migration (the chapter *Older projects* of the help).
 
+## 0.17.6
+
+- **The kind of a machine chooses its symbol**: a pump with only `pump_type` = gear is drawn as a gear pump; so do
+  `exchanger_type` (plate, air cooled), `evaporator_type` (thin film) and `impeller_type` (anchor), when neither the box *Symbol* nor
+  `type` says otherwise. Only the drawing: the parts the class asks for and the review still follow `symbol` and `type`.
+- **An attribute can be removed, a side of a range emptied**: `attrs_set` with `{"min": null}` empties that side (a side not
+  named keeps its value) and `{key: null}` removes the attribute, also one that is not in the catalog of the class. An assistant proposes
+  it as every other change; a confirmed value and a safety parameter are never removed this way.
+- **A motor started direct on line without its start command** is named by the Check: fed from a board, no drive, no connected
+  control signal, while its machine (or the vessel it is mounted on) is switched on and off in the states.
+- **A threshold of a typical names another object of the same train**: `temperature_control.SP - MOIST_DB` (or
+  `EVAP_STAGE.temperature_control.SP`) in a row of a typical takes, in every instance, the setpoint of its own controller.
+- **EXISTING in a free place**: the word goes above, below, right or left of the object, wherever no text, symbol or line is;
+  with no free place it is written after the name. One EXISTING for a machine with its motor and drive, and none on what is mounted on
+  an existing vessel. Nothing already placed moves.
+- **The list of the known projects stays whole**: the temporary copies the program makes (the preview of a group of proposals,
+  `openpnid verify`) no longer enter it nor leave safety copies behind; two commands at the same moment no longer lose entries, and a file
+  that does not read is never replaced by an empty one.
+
+## 0.17.5
+
+- **Connect your AI** gives the text to copy for **GitHub Copilot** (VS Code and the CLI), the **ChatGPT** desktop app and **Codex**,
+  **Grok Build** and **DeepSeek** through **OpenCode**, besides Claude Desktop and Claude Code: a file entry or a command, already with the
+  full path of the program on this computer (Linux, macOS, Windows). OpenPnID does not write in their files. Each one says whether it was
+  tested or comes from the vendor's documentation only, and when that was read; for DeepSeek, that it needs a DeepSeek API key. The chats in
+  a browser cannot reach this server, and the page says so.
+- **Any assistant is treated the same way**: it works under its own name (`ai:visual-studio-code`, `ai:codex-mcp-client`…), with *The AI
+  proposes, I accept* on nothing of it is written before your Accept, and the server answers with a version of the protocol the client
+  knows.
+
+## 0.17.4
+
+- **The page Lists** (menu *Lists*, or *View / export* on the tile *Lists*): every list of the project — equipment, motors, I/O (signal
+  list), nozzles, lines, streams, utilities, tie-ins, safety parameters, cause and effect — to look at in the browser, one sheet at a time
+  (filter and sort the columns), and to download as **ODS** or **CSV**. A list with several sheets gives one CSV per sheet in a `.zip`;
+  **Export all** puts every list in one `.zip`. Everything is made at that moment from the database, from the same sheets as the `.ods`
+  documents, and nothing is written in the project folder: a person who may only read can download too. CSV: UTF-8, separator `;`, decimal
+  point; a text that begins with `=`, `+`, `-` or `@` is kept as text. The datasheets and the RFQ packages are linked there too.
+- **`--csv`** next to `--ods` on the commands of the lists (`openpnid io --ods --csv`) writes the CSV of every sheet beside the `.ods`.
+- **The cause and effect workbook is a list**: a button **C&E** on the tile *Lists* with its own dot; `openpnid lists` counts it
+  among the lists older than their models and `openpnid lists --all` writes it. The end of `openpnid lists` says what it does not write (the
+  RFQ packages, the export of the views).
+
 ## 0.17.3
 
 - **The meaning of an interlock** is said everywhere it is written: the logic is the condition that *lets the target run*, never the cause
@@ -54,27 +97,27 @@ change, and every change of a file comes with its own migration (the chapter *Ol
 
 ## 0.17.2
 
-- **Who placed what** (#39): every symbol of a sheet of the P&ID and every route with waypoints remembers who placed it — *auto*
+- **Who placed what**: every symbol of a sheet of the P&ID and every route with waypoints remembers who placed it — *auto*
   (Generate), *ai* (an operation of an assistant) or *person* (moved in draw.io); everything drawn before counts as the person's.
   Generate never moves what a person placed; an assistant reads it (`sheet_geometry`) and asks before touching it; `placed_reset` gives
   a selection back to the program.
-- **Placing on a sheet** (#37, #40): `sheet_place` moves only the objects and routes it lists — by coordinates or by relation (on a line
+- **Placing on a sheet**: `sheet_place` moves only the objects and routes it lists — by coordinates or by relation (on a line
   between two of its objects, between two objects, left of / right of / above / below an object with a gap, the nozzles aligned);
   never onto another symbol or text (the nearest free place, and the answer says what was in the way); what a person placed only when
   asked. The drawing must be closed in draw.io; the version before is kept and the session of an assistant can undo it (the Undo of a
   session now takes the drawings back too).
-- **Space the header** (#41): a button of the form of a line that runs through a tee (operation `header_space`) spreads the tees of the
+- **Space the header**: a button of the form of a line that runs through a tee (operation `header_space`) spreads the tees of the
   header evenly between its ends and puts the boxes at the ends of the branches under them, on two rows when they do not fit; a tee
   placed by a person stays; without room nothing moves and the message says it. Only when asked, never by itself at Generate.
-- **Notes for the AI** (#43): a text drawn on a sheet that starts with `AI:` is a note for the assistant — on the layer *AI notes*, not
+- **Notes for the AI**: a text drawn on a sheet that starts with `AI:` is a note for the assistant — on the layer *AI notes*, not
   printed in the PDF; `sheet_notes` reads it with what is near and what its arrow points to; once the proposals are accepted
   `sheet_note_done` greys it with the date. Status counts the open notes.
-- **Values to confirm** (#44): a page (button on the page of the control model) with every row of the control model still proposed —
+- **Values to confirm**: a page (button on the page of the control model) with every row of the control model still proposed —
   setpoints, alarms, thresholds, plant states, interlocks — by equipment and typical, safety values first; *Confirm selected*, *Confirm
   the group*, *Confirm all shown*, a value corrected on the way; filters; ODS. Check says how many are left beside OK.
-- **Before / after** (#42): a button of each waiting request on the page Requests — the pages of the P&ID it would change, drawn on a
+- **Before / after**: a button of each waiting request on the page Requests — the pages of the P&ID it would change, drawn on a
   copy of the project before and after (new in green, removed in red, the old place of what moved in grey). The project does not change.
-- **Changes for two projects** (#45): save-as writes the map of the copy (`00_management/identity_map.json`); `requests_replay` offers
+- **Changes for two projects**: save-as writes the map of the copy (`00_management/identity_map.json`); `requests_replay` offers
   requests accepted in one project to the other, previewed there first — applicable, already there, not applicable with the reason; an
   object made after the copy is never matched by its tag alone. *Only for this project* marks a request that is not offered.
 - Fixed: the layer *AI notes* was copied as a hand cell at every Generate (found by Before / after before the release).
@@ -121,11 +164,11 @@ change, and every change of a file comes with its own migration (the chapter *Ol
 
 ## 0.16.63
 
-- **`sheet_image`** (#36): an AI looks at a sheet of the P&ID — a PNG of the page, or of the area around a tag, drawn as the dashboard
+- **`sheet_image`**: an AI looks at a sheet of the P&ID — a PNG of the page, or of the area around a tag, drawn as the dashboard
   draws it, and the list of what overlaps (a symbol on a symbol, a text on a text, a line through a box). Nothing in the project
   changes; through the server the picture itself is in the answer. Without Playwright and Chromium it lists the overlaps and says what
   to install.
-- **A colour for each project** (#32): when two projects of the Projects page would look the same (a copy, two projects side by side),
+- **A colour for each project**: when two projects of the Projects page would look the same (a copy, two projects side by side),
   the newer one gets a colour of its own — the bar, a light tint of the page, the icon of the tab, the dot on the Projects page — and
   keeps it; Settings › *colour in the dashboard* (palette or automatic); a copy never takes the colour of its source. The banner of the
   models to Load names the project.
@@ -134,28 +177,28 @@ change, and every change of a file comes with its own migration (the chapter *Ol
 
 - **Two accepts at the same moment** (a double click, two tabs, Approve selected while another tab accepts) are carried out one after
   the other: a proposal runs once, and an operation reads the model files again when it is its turn to write — a change accepted in
-  between is never lost (#49). **Every waiting request is kept**, however many; of the closed ones the last hundred (#47).
+  between is never lost. **Every waiting request is kept**, however many; of the closed ones the last hundred.
 - **Another project open on the same dashboard** with proposals waiting is named on every page, with a link to its Requests; the code of
-  the project comes first in the tab and on the page Requests (#47).
+  the project comes first in the tab and on the page Requests.
 - **`connect` of a signal** takes `type`, `cable` and `note`; without a type it comes from the channel (AI / AO 4-20mA, DI / DO 24 VDC),
-  so the I/O list says AI / DI / AO / DO (#47).
-- **One more branch into a line** (#34): `connect` with a line as one end (`to` = `L0119`, `before` / `after` an element of it) places a
+  so the I/O list says AI / DI / AO / DO.
+- **One more branch into a line**: `connect` with a line as one end (`to` = `L0119`, `before` / `after` an element of it) places a
   tee there, cuts the line with its objects and taps on their side, gives the new piece the data of the line and joins the branch — one
-  operation, one proposal. An inlet in use says so. **A tee born on a line that is drawn** (#35) sits on the route of the old line at
+  operation, one proposal. An inlet in use says so. **A tee born on a line that is drawn** sits on the route of the old line at
   the next Generate, between its neighbours, and the pieces of the line are drawn — no more parking. **A new object of a typical** not
-  mounted yet waits in the parking without moving the instance blocks of a sheet, so the routes at their ports stay (#30).
+  mounted yet waits in the parking without moving the instance blocks of a sheet, so the routes at their ports stay.
 - **Mount elsewhere** removes the tap it leaves empty when it was made for the object (`keep_tap` keeps it; drain, vent, sample and flush
-  taps stay); **`tap_delete`** removes an empty tap (#50).
+  taps stay); **`tap_delete`** removes an empty tap.
 - **`battery_limit_delete`** and **`bfd_stream_delete`**: unused battery limits and BFD streams removed in one request, approved by a
-  person; refused while something still names them (#33).
+  person; refused while something still names them.
 - **A diagram whose code changed** in the model (a fork) leaves the database at the Load and is not drawn again; its drawing stays and,
-  when only the code changed, is copied to the new name with its layout (#51).
+  when only the code changed, is copied to the new name with its layout.
 - **Balance values removed from the file** and loaded without prune: the Load and the Check say how many and which; with prune the report
-  names what went. **`openpnid lists [--all]`** (operation `lists_update`) writes the lists older than their models (#38).
-- **Three-way control valve** (#48): `TV` / `PV` / `FV` / `LV` with `valve_type` = `three-way mixing` or `three-way diverting` — inlet,
+  names what went. **`openpnid lists [--all]`** (operation `lists_update`) writes the lists older than their models.
+- **Three-way control valve**: `TV` / `PV` / `FV` / `LV` with `valve_type` = `three-way mixing` or `three-way diverting` — inlet,
   outlet and the third port `outlet_2` (either direction), its own symbol. A second inlet asked as `inlet_2` names the third port.
 - **I/O list**: a motor started direct on line takes `control_signal` (its start command); a motor driven by a VSD is not "not connected"
-  for its power; Check names the outputs of loops and targets of interlocks that nothing commands (#46).
+  for its power; Check names the outputs of loops and targets of interlocks that nothing commands.
 
 ## 0.16.61
 
@@ -297,7 +340,7 @@ change, and every change of a file comes with its own migration (the chapter *Ol
 - **Small reducers**: 14 × 14 (the eccentric 14 × 10) instead of 30 × 30, times the factor of the fittings; no tag and no name on the
   P&ID (the tag stays in the tooltip). A drawing made before takes the new size on the centre of the reducer at the next Generate.
 - **The two sizes, small**: `100x80` above the reducer when both sides have a DN, on a layer *Reducer sizes* that can be hidden.
-- **The large end on the larger DN** (issue #27): the shape is mirrored when the line on the outlet is larger; the nozzles stay on their
+- **The large end on the larger DN**: the shape is mirrored when the line on the outlet is larger; the nozzles stay on their
   lines, and a mirror made by hand in draw.io is still kept.
 
 ## 0.16.42

@@ -5,6 +5,7 @@ output of a setpoint can name a parameter or a setpoint instead of repeating its
     SP - MOIST_DB        the setpoint of the same object in that state, less the parameter
     30010TIC001.SP + 2   the setpoint of another object in that state, plus 2
     30010CALC001.DB      a parameter of another object
+    role.SP, TYPICAL.role.SP  (0.17.6, issue #55) in a row of a typical: the object with that role in the same instance
     60                   a number, as before
 
 The file keeps what was written; the database keeps the text (value_ref, delay_ref, starting_output_ref) and the number it gives,
@@ -18,7 +19,7 @@ import re
 
 from .i18n import _
 
-TERM = re.compile(r"\s*([+-])?\s*([0-9A-Za-z][0-9A-Za-z_-]*\.[A-Za-z_][A-Za-z0-9_]*|\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?(?![A-Za-z_.])|[A-Za-z_][A-Za-z0-9_]*)\s*")
+TERM = re.compile(r"\s*([+-])?\s*([0-9A-Za-z][0-9A-Za-z_-]*(?:\.[A-Za-z_][A-Za-z0-9_]*){1,2}|\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?(?![A-Za-z_.])|[A-Za-z_][A-Za-z0-9_]*)\s*")
 
 
 class RefError(ValueError):
@@ -45,7 +46,7 @@ def parse(text: str) -> list[tuple[int, str]]:
     while i < len(s):
         m = TERM.match(s, i)
         if not m or m.end() == i:
-            raise RefError(_("'{text}' does not read at '{rest}': a parameter, SP, TAG.SP or TAG.PARAMETER, a number, with + or -").format(text=s, rest=s[i:]))
+            raise RefError(_("'{text}' does not read at '{rest}': a parameter, SP, TAG.SP, TAG.PARAMETER, role.SP (in a typical), a number, with + or -").format(text=s, rest=s[i:]))
         sign = -1 if m.group(1) == "-" else 1
         if out and not m.group(1):
             raise RefError(_("'{text}': + or - between the terms").format(text=s))
@@ -67,9 +68,9 @@ def resolve(db, sid: int, state_id: int, text: str) -> float:
         owner, name = sid, term
         if "." in term:
             tag, name = term.rsplit(".", 1)
-            owner = db.scalar("SELECT sub_equipment_id FROM v_tag WHERE tag15p = ?", (tag,))
+            owner = None if "." in tag else db.scalar("SELECT sub_equipment_id FROM v_tag WHERE tag15p = ?", (tag,))
             if owner is None:
-                raise RefError(_("'{tag}' is not a tag").format(tag=tag))
+                owner = _by_role(db, sid, tag)
         if name.upper() == "SP":
             v = db.scalar("SELECT value FROM setpoint WHERE sub_equipment_id = ? AND state_id = ?", (owner, state_id))
             if v is None:
@@ -82,6 +83,22 @@ def resolve(db, sid: int, state_id: int, text: str) -> float:
                 raise RefError(_("{name} is not a parameter of {who} (a threshold of kind parameter, in this state or in *)").format(name=name, who=db.tag(owner)))
         total += sign * float(v)
     return total
+
+
+def _by_role(db, sid: int, ref: str) -> int:
+    """0.17.6 (issue #55): role or TYPICAL.role — the object with that role in the instance of the typical that `sid` belongs to."""
+    typ, _sep, role = ref.rpartition(".")
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", role):
+        raise RefError(_("'{tag}' is not a tag").format(tag=ref))
+    eq = db.rows("SELECT e.id, e.typical_code FROM sub_equipment se JOIN equipment e ON e.id = se.equipment_id WHERE se.id = ?", (sid,))
+    if not eq or not eq[0]["typical_code"]:
+        raise RefError(_("'{ref}' names a role: only a row of a typical can (here write the tag)").format(ref=ref))
+    if typ and typ != eq[0]["typical_code"]:
+        raise RefError(_("'{ref}': {who} is in the typical {code}, not {other}").format(ref=ref, who=db.tag(sid), code=eq[0]["typical_code"], other=typ))
+    owner = db.scalar("SELECT id FROM sub_equipment WHERE equipment_id = ? AND role = ? AND status = 'active'", (eq[0]["id"], role))
+    if owner is None:
+        raise RefError(_("the typical {code} has no object with the role {role}").format(code=eq[0]["typical_code"], role=role))
+    return owner
 
 
 def resolve_all(db, write: bool = True) -> list[str]:

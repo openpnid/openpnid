@@ -77,6 +77,7 @@
     "model.bfd_stream_endpoint_equipment_bfd": "BFD stream {number}: endpoint on an equipment (BFD uses units)",
     "model.bfd_unit_streams": "BFD: unit {code} {name} has no streams",
     "model.fed_drive_power_connected_too": "{motor} is fed by its drive {drive}, and its power is connected to {board} too — connect the power output of the drive to the motor and the drive to the board; leave both only for a bypass",
+    "model.motor_started_direct_line_without": "{n} motor(s) started direct on line without a start command (their machine has ON/OFF setpoints; it misses from the I/O list): {sample} — add the component control_signal to the motor, then connect it to the PLC",
     "model.object_commanded_loop_interlock_without": "{n} object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): {sample} — add the component control_signal (on the object, or on the motor / drive that moves it), then connect it",
     "model.required_signal_power_component_connected": "{n} required signal / power component(s) not connected: {sample} — Connections page",
     "model.terminal_connected": "terminal {code} is not connected",

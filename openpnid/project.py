@@ -209,11 +209,80 @@ def known_projects_hint() -> str:
 
 
 # -------------------------------------------------------------------- registry
+TEMP_MARKER = ".openpnid-temporary-copy"     # 0.17.6 (issue #53): a copy the program makes for a moment (preview of a group, verify)
+
+
+def is_temporary(root) -> bool:
+    """0.17.6 (issue #53): a temporary copy of a project made by the program: it never enters the registry, no safety copy is made of it."""
+    try:
+        return (Path(root) / TEMP_MARKER).exists()
+    except OSError:
+        return False
+
+
+def mark_temporary(root) -> None:
+    (Path(root) / TEMP_MARKER).write_text("a temporary copy made by OpenPnID: it is deleted when the work is done\n", encoding="utf-8")
+
+
 def registry() -> dict:
     try:
-        return json.loads(REGISTRY_FILE.read_text(encoding="utf-8")) if REGISTRY_FILE.exists() else {}
-    except (json.JSONDecodeError, OSError):
+        return _read_registry()
+    except (ValueError, OSError):
         return {}
+
+
+def _read_registry() -> dict:
+    """The registry; ValueError when the file is there but does not read (then it is never written over)."""
+    if not REGISTRY_FILE.exists():
+        return {}
+    data = json.loads(REGISTRY_FILE.read_text(encoding="utf-8"))
+    if not isinstance(data, dict):
+        raise ValueError("projects.json is not an object")      # i18n: skip (never shown: the registry is left as it is)
+    return data
+
+
+class _RegistryLock:
+    """0.17.6 (issue #53): one writer of the registry at a time (a dashboard and commands run together); a lock left behind is taken
+    after a few seconds."""
+
+    def __init__(self):
+        self.path = REGISTRY_FILE.with_name(REGISTRY_FILE.name + ".lock")
+
+    def __enter__(self):
+        import os
+        import time
+        end = time.time() + 5
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        while True:
+            try:
+                os.close(os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+                return self
+            except FileExistsError:
+                try:
+                    if time.time() - self.path.stat().st_mtime > 10:
+                        self.path.unlink(missing_ok=True)
+                        continue
+                except OSError:
+                    continue
+                if time.time() > end:
+                    raise OSError("the registry of the projects is busy")      # i18n: skip (never shown: touch_registry gives up)
+                time.sleep(0.05)
+
+    def __exit__(self, *exc):
+        try:
+            self.path.unlink(missing_ok=True)
+        except OSError:
+            pass
+        return False
+
+
+def _write_registry(reg: dict) -> None:
+    """Through a temporary file and os.replace: a reader never sees half a file."""
+    import os
+    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
+    tmp = REGISTRY_FILE.with_name(f"{REGISTRY_FILE.name}.{os.getpid()}.tmp")
+    tmp.write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    os.replace(tmp, REGISTRY_FILE)
 
 
 def registry_key(root: Path, code: str, reg: dict | None = None) -> str:
@@ -235,29 +304,34 @@ def registry_key(root: Path, code: str, reg: dict | None = None) -> str:
 
 def touch_registry(root: Path, config: dict) -> str | None:
     """Record / refresh the project in the registry; returns its key. Never fails: the registry is a convenience."""
+    if is_temporary(root):                                      # 0.17.6 (issue #53): a copy of a moment is not a known project
+        return None
     try:
-        reg = registry()
         p = config.get("project", {})
         code = p.get("code") or Path(root).name
-        key = registry_key(root, code, reg)
         now = datetime.now().isoformat(timespec="seconds")
+        reg = _read_registry()
+        key = registry_key(root, code, reg)
         cur = reg.get(key)
         if cur and cur.get("path") == str(Path(root).resolve()) and cur.get("last_opened", "")[:16] == now[:16]:
             return key                                          # refreshed less than a minute ago (dashboard: one DB per request)
-        reg[key] = {"path": str(Path(root).resolve()), "name": p.get("name", ""), "code": code, "last_opened": now}
-        CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-        REGISTRY_FILE.write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+        with _RegistryLock():
+            reg = _read_registry()                              # again, under the lock: another process may have written meanwhile
+            key = registry_key(root, code, reg)
+            reg[key] = {"path": str(Path(root).resolve()), "name": p.get("name", ""), "code": code, "last_opened": now}
+            _write_registry(reg)
         return key
-    except OSError:
+    except (OSError, ValueError):                               # unreadable: left as it is, never replaced by an empty one
         return None
 
 
 def forget(code: str) -> bool:
-    reg = registry()
-    if code not in reg:
-        return False
-    del reg[code]
-    REGISTRY_FILE.write_text(json.dumps(reg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    with _RegistryLock():
+        reg = _read_registry()
+        if code not in reg:
+            return False
+        del reg[code]
+        _write_registry(reg)
     return True
 
 

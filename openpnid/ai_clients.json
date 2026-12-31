@@ -1,0 +1,83 @@
+{
+  "_doc": [
+    "0.17.4 (point 98 of the list, first part): the assistants that can use the OpenPnID server (openpnid mcp --follow, standard input and output) from a",
+    "program on the same computer. Connect your AI shows, for each, the text to copy with the full path of this computer; it never writes into",
+    "their files (only Claude Desktop is written, on its own button). format: how the text is made (connect_ai.client_text). status: tested = tried",
+    "with that program; documented = from the vendor's documentation only. checked: when the documentation was read. Keep these facts here, not in",
+    "the code; read the guides again before changing them."
+  ],
+  "clients": [
+    {
+      "id": "claude_code",
+      "name": "Claude Code",
+      "vendor": "Anthropic",
+      "where": "in a terminal",
+      "format": "cli",
+      "cli": ["claude", "mcp", "add", "{name}", "{env:-e}", "--", "{command}"],
+      "status": "tested",
+      "checked": "2026-12-29",
+      "guide": "https://docs.claude.com/en/docs/claude-code/mcp"
+    },
+    {
+      "id": "copilot_vscode",
+      "name": "GitHub Copilot in VS Code",
+      "vendor": "GitHub / Microsoft",
+      "where": "file .vscode/mcp.json of the folder you open in VS Code (or the command MCP: Open User Configuration)",
+      "file": ".vscode/mcp.json",
+      "format": "json_servers",
+      "status": "documented",
+      "checked": "2026-12-30",
+      "note": "Copilot Business and Enterprise: an administrator turns on the policy MCP servers in Copilot. Agent mode uses the tools.",
+      "guide": "https://code.visualstudio.com/docs/agent-customization/mcp-servers"
+    },
+    {
+      "id": "copilot_cli",
+      "name": "GitHub Copilot CLI",
+      "vendor": "GitHub",
+      "where": "file ~/.copilot/mcp-config.json (key mcpServers)",
+      "file": "~/.copilot/mcp-config.json",
+      "format": "json_mcpservers",
+      "cli": ["copilot", "mcp", "add", "{name}", "--", "{command}"],
+      "status": "documented",
+      "checked": "2026-12-30",
+      "guide": "https://docs.github.com/en/copilot/how-tos/use-copilot-agents/use-copilot-cli"
+    },
+    {
+      "id": "chatgpt",
+      "name": "ChatGPT desktop app, Codex CLI and the Codex extension",
+      "vendor": "OpenAI",
+      "where": "file ~/.codex/config.toml, shared by the three; in the desktop app also Settings › MCP servers › STDIO",
+      "file": "~/.codex/config.toml",
+      "format": "toml_codex",
+      "cli": ["codex", "mcp", "add", "{name}", "--", "{command}"],
+      "status": "documented",
+      "checked": "2026-12-30",
+      "note": "The chat on chatgpt.com reaches only servers on the internet (developer mode): not this one.",
+      "guide": "https://learn.chatgpt.com/docs/extend/mcp"
+    },
+    {
+      "id": "grok",
+      "name": "Grok Build",
+      "vendor": "xAI",
+      "where": "in a terminal (or the file ~/.grok/config.toml)",
+      "format": "cli",
+      "cli": ["grok", "mcp", "add", "{name}", "--", "{command}"],
+      "status": "documented",
+      "checked": "2026-12-30",
+      "note": "The chat on grok.com reaches only servers on the internet (connectors): not this one.",
+      "guide": "https://docs.x.ai/build/features/mcp-servers"
+    },
+    {
+      "id": "deepseek",
+      "name": "DeepSeek, through OpenCode",
+      "vendor": "DeepSeek / OpenCode",
+      "where": "file opencode.json of the project folder of OpenCode, or ~/.config/opencode/opencode.json; in OpenCode /connect › deepseek",
+      "file": "opencode.json",
+      "format": "json_opencode",
+      "status": "documented",
+      "checked": "2026-12-30",
+      "note": "DeepSeek has no program of its own for this: its model works inside another client (OpenCode here; also Copilot CLI or Claude Code) with a DeepSeek API key, paid by use.",
+      "guide": "https://opencode.ai/docs/mcp-servers"
+    }
+  ]
+}

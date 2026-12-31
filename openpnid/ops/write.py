@@ -144,7 +144,8 @@ def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | 
         raise OpError("bad_source", _("source '{source}' is not one of {allowed}").format(source=source, allowed=", ".join(ATTR_SOURCES)))
     specs = specs if specs is not None else {r["key"]: r for r in _attr_specs(ws.db, class_code)}      # 0.16.1: a nozzle gives its own
     out, changes = dict(old or {}), []
-    unknown = sorted(k for k in new if k not in specs)
+    removed = [k for k, v in new.items() if v is None]           # 0.17.6 (issue #56): null removes the attribute, also a left-over
+    unknown = sorted(k for k in new if k not in specs and not (k in removed and k in out))
     if unknown:
         raise OpError("unknown_attribute", _("{cls} has no attribute(s) {names} in the catalog — operation class_info lists its attributes")
                       .format(cls=class_code, names=", ".join(unknown)))
@@ -152,7 +153,17 @@ def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | 
     if locked:
         raise OpError("confirmed_value", _("{names}: confirmed by a person — an AI does not change a confirmed value. Tell the user what you would change and why.")
                       .format(names=", ".join(locked)))
+    from .. import safety as sf
+    for key in removed:
+        if key not in out:
+            continue
+        if sf.mark_of(out[key]) or sf.is_catalog_safety(class_code, key):
+            raise OpError("safety_parameter", _("{key} is a safety parameter: it is not removed — change its value, with the reason").format(key=key))
+        out.pop(key)
+        changes.append(_("{key} removed").format(key=key))
     for key, val in new.items():
+        if key in removed:
+            continue
         spec, prev = specs[key], out.get(key)
         st = "proposed" if actor.restricted else (status or ("proposed" if actor.is_ai else "wip"))
         src = source or ("assumption" if actor.is_ai else _source_of(prev))      # what an AI proposes without a document is an assumption
@@ -163,7 +174,8 @@ def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | 
             value, uom = val.get("design", val.get("value")), val.get("uom")
         else:
             value, uom = val, None
-        if value in (None, "") and not (ranged and any(val.get(k) is not None for k in ("min", "max", "target"))):
+        emptied = [k for k in ("design", "value", "min", "max", "target") if ranged and k in val and val[k] is None]   # 0.17.6: a side null
+        if value in (None, "") and not (ranged and (emptied or any(val.get(k) is not None for k in ("min", "max", "target")))):
             raise OpError("empty_value", _("attribute {key}: no value").format(key=key))
         opts = spec.get("options")
         if opts and value is not None:
@@ -186,6 +198,14 @@ def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | 
                 for k in ("min", "max", "target"):
                     if val.get(k) is not None:
                         rec[k] = val[k]
+                for k in emptied:
+                    rec.pop(k, None)
+                    if k == "design":
+                        rec.pop("value", None)
+                if not any(rec.get(k) is not None for k in ("design", "value", "min", "max", "target")):
+                    out.pop(key, None)
+                    changes.append(_("{key} removed").format(key=key))
+                    continue
             if uom:
                 rec["uom"] = uom
             if src:
@@ -202,7 +222,9 @@ def merge_attrs(ws, class_code: str, old: dict | None, new: dict, source: str | 
 @op("attrs_set", "write", "Writes attribute values on a tagged item (design pressure, material, type…). Keys and options are those of the catalog "
                           "(class_info); an option written 'CODE (label)' may be given by its code alone (fail_position FC) — the whole option is stored. An AI's values are 'proposed' until a person confirms them; a confirmed value is never changed by an AI.", group="build",
     params={"tag": {"type": "string"},
-            "attrs": {"type": "object", "description": "{key: value} or {key: [value, uom]} or {key: {design, min, max, target, uom}}"},
+            "attrs": {"type": "object", "description": "{key: value} or {key: [value, uom]} or {key: {design, min, max, target, uom}}; a side not "
+                                                       "named keeps its value, a side null is emptied; {key: null} removes the attribute (also one "
+                                                       "outside the catalog)"},
             "source": {"type": "string", "description": "where the value comes from: design | vendor | calc | assumption | blueprint (default for an AI: assumption)"},
             "status": {"type": "string", "description": "proposed | wip | confirmed — a person only; an AI always writes proposed"},
             "safety_reason": {"type": "string", "description": "a person changing a safety parameter (a marked value, a set pressure): why — it goes "

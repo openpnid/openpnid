@@ -36,9 +36,22 @@ def entries(text: str, heads_too: bool = False) -> list:
     return out
 
 
-def release_notes(public: str, version: str) -> str | None:
-    """The section of `version` (None: the CHANGELOG has none)."""
-    return dict(entries(public)).get(version)
+def _key(v: str) -> tuple:
+    return tuple(int(x) for x in re.findall(r"\d+", v))
+
+
+def release_notes(public: str, version: str, since: str | None = None) -> str | None:
+    """The section of `version` (None: the CHANGELOG has none). since (0.17.6): the version of the release before — then every version
+    after it up to `version`, newest first, each under its own heading (a release that comes after several private versions)."""
+    every = dict(entries(public))
+    if version not in every:
+        return None
+    if not since:
+        return every[version]
+    picked = [(v, b) for v, b in entries(public) if _key(since) < _key(v) <= _key(version)]
+    if len(picked) <= 1:
+        return every[version]
+    return "\n\n".join(f"### {v}\n\n{b.strip()}" for v, b in picked)
 
 
 def series(public: str, version: str) -> tuple[str, str]:
@@ -58,9 +71,9 @@ def post_draft(public: str, version: str) -> str:
             "Image: image.png (the example project 15P-DRY). No data of clients, no other project.\n")
 
 
-def write_kit(public: str, version: str, out: Path, image: Path = IMAGE) -> list[str]:
+def write_kit(public: str, version: str, out: Path, image: Path = IMAGE, since: str | None = None) -> list[str]:
     """Writes the kit of `version` in `out`; the names of the files written. ValueError: no section of that version."""
-    notes = release_notes(public, version)
+    notes = release_notes(public, version, since)
     if notes is None:
         raise ValueError(f"no section {version} in the CHANGELOG")
     out.mkdir(parents=True, exist_ok=True)

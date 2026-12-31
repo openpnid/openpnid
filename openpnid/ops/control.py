@@ -157,7 +157,7 @@ def _refs_ok(p: dict, keys: tuple) -> None:
             "state": {"type": "string", "description": "a plant state of the control model"},
             "value": {"type": "number", "description": "the value (1/0 with uom ONOFF for an active device)"},
             "uom": {"type": "string"}, "mode": {"type": "string", "description": "auto | fix_output | na | cascade"},
-            "forced": {"type": "boolean"}, "starting_output": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"}, "cascade_from": {"type": "string", "description": "the master controller (mode cascade)"},
+            "forced": {"type": "boolean"}, "starting_output": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, in a typical role.SP (0.17.6), with + or - (SP - MOIST_DB)"}, "cascade_from": {"type": "string", "description": "the master controller (mode cascade)"},
             "note": {"type": "string"}, "status": {"type": "string", "description": "a person only: confirmed"}},
     required=("tag", "state", "value"))
 def setpoint_set(ws, p, preview):
@@ -218,7 +218,7 @@ def alarm_set(ws, p, preview):
     params={"tag": {"type": "string", "description": "15P tag (behaviour with has_threshold) or TYPICAL.role"},
             "state": {"type": "string", "description": "a plant state, or * (every state)"}, "code": {"type": "string", "description": "EMPTY_DONE, TANK_FULL…; a parameter: its alias"},
             "kind": {"type": "string", "description": "threshold (default) | parameter"}, "condition": {"type": "string", "description": "< | <= | > | >= | = (not for a parameter)"},
-            "value": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"}, "uom": {"type": "string"}, "delay_s": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, with + or - (SP - MOIST_DB)"},
+            "value": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, in a typical role.SP (0.17.6), with + or - (SP - MOIST_DB)"}, "uom": {"type": "string"}, "delay_s": {"type": "number", "description": "a number, or a reference (0.16.52): a parameter of the object (MOIST_DB), SP, TAG.SP, TAG.PARAMETER, in a typical role.SP (0.17.6), with + or - (SP - MOIST_DB)"},
             "action": {"type": "string"}, "next_state": {"type": "string", "description": "the state it leads to, when the action is a change of state"},
             "note": {"type": "string"}, "status": {"type": "string", "description": "a person only: confirmed"}},
     required=("tag", "state", "code", "value"))

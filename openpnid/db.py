@@ -171,6 +171,7 @@ OPEN_END = "open"                     # 0.13.11 lines, 0.15.3 PFD streams: 'from
 
 
 VARIANT_KEYS = ("symbol", "type", "valve_type", "actuator_type", "filter_type", "quantity_type")     # 0.15.34: filter_type (bag, pressure leaf)
+KIND_KEYS = ("pump_type", "exchanger_type", "evaporator_type", "impeller_type")   # 0.17.6 (issue #59): the kind of machine, when nothing above
 
 
 def _attr_words(attrs: dict) -> str:
@@ -276,6 +277,25 @@ def variant_text(attrs: dict) -> str:
         if v not in (None, ""):
             words.append(str(v).lower())
     return " ".join(words)
+
+
+def symbol_words(attrs: dict) -> str:
+    """0.17.6 (issue #59): the words that choose the SYMBOL of an object — those of variant_text, else the kind of the machine (pump_type,
+    exchanger_type, evaporator_type, impeller_type): a gear pump with only pump_type is drawn as a gear pump. Only the drawing: the parts
+    the class asks for and the review still follow variant_text (their decisions keep their keys)."""
+    words = variant_text(attrs)
+    if words:
+        return words
+    out = []
+    for k in KIND_KEYS:
+        v = (attrs or {}).get(k)
+        if isinstance(v, dict):
+            v = v.get("design", v.get("value"))
+        elif isinstance(v, (list, tuple)):
+            v = v[0] if v else None
+        if v not in (None, ""):
+            out.append(str(v).lower())
+    return " ".join(out)
 
 
 def catalog_rules(ccat: dict, class_code: str, variant: str = ""):
@@ -3523,6 +3543,32 @@ class ProjectDB:
                 out.append(r["tag15p"])
         return out
 
+    def _no_start_command(self) -> list[str]:
+        """0.17.6 (issue #54): the motors started direct on line — fed from a board (a power connection), no VSD drives them, no connected
+        control_signal — whose machine (or the object it is mounted on) has an ON/OFF setpoint in some state: their start command misses from
+        the I/O list. A machine that a loop or an interlock commands is left to _uncommanded."""
+        out = []
+        for r in self.rows(
+                "SELECT t.tag15p, m.id, mm.id AS machine, mm.mounted_on_id AS host FROM sub_equipment m JOIN v_tag t ON t.sub_equipment_id = m.id "
+                "JOIN sub_equipment mm ON mm.id = m.drives_id "
+                "WHERE m.class_code = 'MO' AND m.status = 'active' AND mm.status = 'active' "
+                "AND EXISTS (SELECT 1 FROM connection c WHERE c.kind = 'electrical' AND (c.from_sub_equipment_id = m.id OR c.to_sub_equipment_id = m.id)) "
+                "AND NOT EXISTS (SELECT 1 FROM sub_equipment v WHERE v.drives_id = m.id AND v.class_code = 'VSD' AND v.status = 'active') "
+                "ORDER BY t.tag15p"):
+            ids = [i for i in (r["machine"], r["host"]) if i]
+            q = ",".join("?" * len(ids))
+            if not self.scalar(f"SELECT 1 FROM setpoint WHERE uom = 'ONOFF' AND sub_equipment_id IN ({q}) LIMIT 1", ids):
+                continue
+            if self.scalar(f"SELECT 1 FROM loop_output WHERE sub_equipment_id IN (?, {q}) LIMIT 1", (r["id"], *ids)) or \
+                    self.scalar(f"SELECT 1 FROM interlock WHERE target_id IN (?, {q}) LIMIT 1", (r["id"], *ids)):
+                continue
+            signals = [x[0] for x in self.con.execute("SELECT name FROM component WHERE sub_equipment_id = ? AND role = 'control_signal'", (r["id"],))]
+            wired = any(self.scalar("SELECT 1 FROM connection WHERE kind = 'signal' AND ((from_sub_equipment_id = ? AND from_component = ?) "
+                                    "OR (to_sub_equipment_id = ? AND to_component = ?)) LIMIT 1", (r["id"], n, r["id"], n)) for n in signals)
+            if not wired:
+                out.append(r["tag15p"])
+        return out
+
     def _bal_stale_text(self, values, comps, cons) -> list[str]:
         """0.16.62 (#38): values of the balance named for a person, one entry per stream or equipment: 'stream 0012: N/flow, N/temperature',
         'equipment 19 (Dryer): N/EL, N/CW'."""
@@ -3842,6 +3888,11 @@ class ProjectDB:
             issues.append(Issue("warn: " + _("{n} object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): {sample} "
                                              "— add the component control_signal (on the object, or on the motor / drive that moves it), then connect it")
                                 .format(n=len(uncommanded), sample=", ".join(uncommanded[:6]) + (", …" if len(uncommanded) > 6 else "")), ("pid_connect",)))
+        no_start = self._no_start_command()
+        if no_start:
+            issues.append(Issue("warn: " + _("{n} motor(s) started direct on line without a start command (their machine has ON/OFF setpoints; it misses from "
+                                             "the I/O list): {sample} — add the component control_signal to the motor, then connect it to the PLC")
+                                .format(n=len(no_start), sample=", ".join(no_start[:6]) + (", …" if len(no_start) > 6 else "")), ("pid_connect",)))
         for s in self.rows("SELECT number FROM stream WHERE level = 'BFD' AND "
                            "(from_equipment_id IS NOT NULL OR to_equipment_id IS NOT NULL)"):
             issues.append(_("BFD stream {number}: endpoint on an equipment (BFD uses units)").format(number=s["number"]))

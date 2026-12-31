@@ -112,6 +112,7 @@ def _copy(ws) -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="openpnid-group-"))
     dst = tmp / ws.root.name
     shutil.copytree(ws.root, dst, ignore=shutil.ignore_patterns(*COPY_SKIP))
+    prj.mark_temporary(dst)                                       # 0.17.6 (issue #53): never in the registry, no safety copy
     cfg = json.loads((dst / "project.json").read_text(encoding="utf-8"))
     cfg.setdefault("toolchain", {})["db"] = "project.db"          # never the database of the project itself
     (dst / "project.json").write_text(json.dumps(cfg, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")

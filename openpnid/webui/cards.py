@@ -238,6 +238,7 @@ LIST_OUTPUTS = {   # action id: (folder key in project.json paths, or a folder u
     "nozzles": ("nozzle_list", "*.ods", ("pfd", "piping")),
     "tieins": ("lists/tie_ins", "*.ods", ("pfd", "ctrl", "piping")),
     "safety": ("lists/safety", "*.ods", ("pfd",)),                         # point 71
+    "ce": ("interlock_list", "*.ods", ("pfd", "ctrl")),                     # 0.17.4 (issue #57): the cause & effect workbook
     "streams": ("stream_list", "*.ods", ("pfd", "bal")),
     "utilities": ("utility_list", "*.ods", ("pfd", "bal")),
     "lines": ("line_list", "*.ods", ("pfd", "piping")),
@@ -286,6 +287,8 @@ def results(db, files: dict, mismatch: dict | None = None, out_of_goal: set | No
         if stale:
             btn += (f"<form method='post' action='/run/lists_stale'><button class='p' style='flex-basis:100%' "
                     f"title='{E(', '.join(stale))}'>{E(_('Regenerate the red ones ({n})').format(n=len(stale)))}</button></form>")
+        if o["key"] == "lists":                      # 0.17.4 (point 97): look at the lists, download them as ODS or CSV
+            btn += f"<a href='/lists' style='flex-basis:100%'>{E(_('View / export'))}</a>"
         if o["key"] == "lists":                      # 0.15.70: BOM, quote, spares — OpenPnID Corporate (grey without it)
             from .. import parts_costing
             btn += parts_costing.tile_buttons()
@@ -323,7 +326,7 @@ def output_states(db, files: dict, mismatch: dict | None = None) -> list[dict]:
         ("ctrl", "#a33e03", _("DRAWING + ODS"), _("Interlocks"), _("Bubble diagram and cause & effect"), folder("ctrl", "*.drawio"), ("pfd", "ctrl"),
          [("interlocks", _("Generate"))], "/drawings"),
         ("lists", "#18a303", _("LISTS"), _("Lists"), _("Equipment list, datasheets, I/O list, nozzle list, streams, utilities, lines, views to ODS"), folder("lists", "*.ods"), ("pfd", "bal", "piping"),
-         [("equipment", _("Equipment")), ("datasheets", _("Datasheets")), ("rfq", _("RFQ")), ("motors", _("Motors")), ("io", _("I/O")), ("nozzles", _("Nozzles")), ("tieins", _("Tie-ins")), ("safety", _("Safety")), ("streams", _("Streams")), ("utilities", _("Utilities")), ("lines", _("Lines")), ("export", _("Export"))], None),
+         [("equipment", _("Equipment")), ("datasheets", _("Datasheets")), ("rfq", _("RFQ")), ("motors", _("Motors")), ("io", _("I/O")), ("nozzles", _("Nozzles")), ("tieins", _("Tie-ins")), ("safety", _("Safety")), ("ce", _("C&E")), ("streams", _("Streams")), ("utilities", _("Utilities")), ("lines", _("Lines")), ("export", _("Export"))], None),
         ("gantt", "#5a6a75", _("MANAGEMENT"), _("Gantt"), _("Project plan for ProjectLibre, resources from the team"), folder("gantt", "*.xml"), ("team",),
          [("gantt", _("Generate"))], None),
     ]

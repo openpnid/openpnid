@@ -292,7 +292,7 @@ openpnid verify [-h]
 equipment list: 15P tags, groups, models, attributes
 
 ```
-openpnid tags [-h] [--deleted] [--attrs] [--fittings] [--ods]
+openpnid tags [-h] [--deleted] [--attrs] [--fittings] [--ods] [--csv]
 ```
 
 | Option | Meaning |
@@ -301,6 +301,7 @@ openpnid tags [-h] [--deleted] [--attrs] [--fittings] [--ods]
 | `--attrs` | print attributes too |
 | `--fittings` | include the functional fittings (TEE, RED), left out of the equipment list |
 | `--ods` | also as .ods: Items and Groups (quantity, same as) — 04_lists/equipment_list/<code>-EL-001.ods |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## rfq
 
@@ -409,61 +410,66 @@ openpnid import-items [-h] [--sheet SHEET] [--create]
 motor list: every motor and drive with the machine it drives and its electrical data — printed, or .ods with --ods
 
 ```
-openpnid motors [-h] [--ods]
+openpnid motors [-h] [--ods] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--ods` | write 04_lists/motor_list/<code>-ML-001.ods |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## nozzles
 
 nozzle list: every nozzle with its line — printed, or .ods with --ods
 
 ```
-openpnid nozzles [-h] [--ods] [--tag [TAG ...]]
+openpnid nozzles [-h] [--ods] [--tag [TAG ...]] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--ods` | write 04_lists/nozzle_list/<code>-NL-001.ods |
 | `--tag` | only these tags (the file is <code>-NL-<tags>.ods) |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## safety
 
 safety parameters: the values marked as safety requirements and the safety keys of the catalog — printed, or .ods with --ods
 
 ```
-openpnid safety [-h] [--ods]
+openpnid safety [-h] [--ods] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--ods` |  |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## tieins
 
 tie-in list: the ports of the instances of the typicals and what joins them — printed, or .ods with --ods
 
 ```
-openpnid tieins [-h] [--ods]
+openpnid tieins [-h] [--ods] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--ods` | write 04_lists/tie_ins/<code>-TI-001.ods |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## io
 
 I/O list: signals to the PLC, power connections, cables — printed, or .ods with --ods
 
 ```
-openpnid io [-h] [--ods]
+openpnid io [-h] [--ods] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--ods` | write 04_lists/io_list/<code>-IO-001.ods (sheets IO, Power, Cables) |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## datasheets
 
@@ -485,13 +491,14 @@ openpnid datasheets [-h] [--tag [TAG ...]] [--odt] [--pdf] [--existing]
 line list: the lines of the piping model with their values on the master case
 
 ```
-openpnid lines [-h] [--ods] [--network NETWORK]
+openpnid lines [-h] [--ods] [--network NETWORK] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--ods` | also write the line list as .ods (Lines, Cases, Networks) into 04_lists/line_list |
 | `--network` | one network only (its number) |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## pipeclass
 
@@ -511,13 +518,14 @@ openpnid pipeclass [-h] {list,import} [codes ...]
 utility demand per case and sizing load
 
 ```
-openpnid utilities [-h] [--detail] [--ods]
+openpnid utilities [-h] [--detail] [--ods] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--detail` | list consumers per utility |
 | `--ods` | also write the utility list as .ods (one sheet per case + Sizing) into 04_lists/utility_list |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## gantt
 
@@ -536,13 +544,14 @@ openpnid gantt [-h] [--start START]
 recorded stream values per operating case (PFD streams)
 
 ```
-openpnid streams [-h] [--case CASE] [--ods]
+openpnid streams [-h] [--case CASE] [--ods] [--csv]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--case` | one operating case (default: all) |
 | `--ods` | also write the stream list as .ods (one sheet per case) into 04_lists/stream_list |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 
 ## web
 
@@ -683,13 +692,14 @@ openpnid sync [-h] [--diagram DIAGRAM] drawio
 interlocks: list, cause & effect .ods, bubble diagram
 
 ```
-openpnid interlocks [-h] [--ods] [--drawio] [--pdf]
+openpnid interlocks [-h] [--ods] [--drawio] [--csv] [--pdf]
 ```
 
 | Option | Meaning |
 |---|---|
 | `--ods` | write the cause & effect workbook (04_lists/interlock_list) |
 | `--drawio` | create or update the bubble diagram, one page per unit (layout kept), and export it |
+| `--csv` | also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;) |
 | `--pdf` | export the PDF too (one more start of draw.io); the SVG is always exported |
 
 ## pid

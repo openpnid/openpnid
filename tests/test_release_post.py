@@ -42,6 +42,17 @@ class Kit(unittest.TestCase):
         self.assertIn("draft of the post", en)
         self.assertFalse(hasattr(rp, "post_draft_it"))          # 0.16.13: the post is in English only
 
+    def test_since_the_release_before(self):
+        """0.17.6: a public release after several private versions has the notes of every version since the release before."""
+        notes = rp.release_notes(PUBLIC, "0.9.3", since="0.8.7")
+        self.assertEqual(notes.count("### "), 2)
+        self.assertLess(notes.index("### 0.9.3"), notes.index("### 0.9.2"))
+        self.assertNotIn("older series", notes)
+        self.assertEqual(rp.release_notes(PUBLIC, "0.9.3", since="0.9.2"), rp.release_notes(PUBLIC, "0.9.3"))
+        sh = (REPO / "public" / "publish.sh")
+        if sh.is_file():
+            self.assertIn("--since", sh.read_text(encoding="utf-8"))
+
     def test_the_command(self):
         with tempfile.TemporaryDirectory() as t:
             src = Path(t) / "CHANGELOG.md"

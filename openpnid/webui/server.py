@@ -583,7 +583,7 @@ class App:
         connect_ai.set_current(self.root, p["code"] or "", p["name"] or "")
         ver = db.scalar("SELECT value FROM meta WHERE key = 'schema_version'")
         nav = " ".join(f'<a href="{h}">{t}</a>' for h, t in
-                       [("/", _("Dashboard")), ("/tree", _("Tree")), ("/views", _("Views")), ("/model/bfd", _("BFD model")),
+                       [("/", _("Dashboard")), ("/tree", _("Tree")), ("/views", _("Views")), ("/lists", _("Lists")), ("/model/bfd", _("BFD model")),
                         ("/model/pfd", _("PFD model")), ("/balance", _("Balance")), ("/model/ctrl", _("Control model")),
                         ("/model/piping", _("Piping")), ("/connections", _("Connections")), ("/sheets", _("Sheets")), ("/model/team", _("Team")), ("/blueprints", _("Blueprints")), ("/parts", _("Parts")), ("/schema", _("DB schema")), ("/help", _("Help")),
                         (f"/report?from={quote(getattr(_req, 'path', '/') or '/')}", _("Report a problem"))])
@@ -1065,12 +1065,36 @@ class App:
                 out.append(f"<form method='post' action='/connect-ai/write'><button class='btn'>{E(_('Write it in Claude Desktop'))}</button> "
                            f"<span class='k'>{E(_('a copy of the file as it is now is kept beside it (.bak-date)'))}</span></form>")
             out.append(f"<p class='k'>{E(_('Then quit Claude Desktop completely and start it again: OpenPnID appears among its tools.'))}</p>")
-        out.append(f"<h2>{E(_('Claude Code and the other assistants'))}</h2><p>{E(_('Claude Code, in a terminal:'))}</p>"
-                   f"<pre style='max-width:760px;white-space:pre-wrap'>{E(ca.claude_code_command())}</pre>"
-                   f"<p>{E(_('Another assistant that speaks MCP: the entry above, in its own file of servers. Give it also the guide: openpnid ai-guide.'))}</p>")
+        out.append(self._other_ais(ca))
         works = (_("Last call of an AI on this project: {when}").format(when=last) if last
                  else _("No AI has called the server on this project on this computer yet. Ask your AI: 'status of the project'."))
         out.append(f"<h2>{E(_('Does it work?'))}</h2><p>{E(works)}</p>")
+        return "".join(out)
+
+    @staticmethod
+    def _other_ais(ca) -> str:
+        """0.17.4 (point 98, first part): one box per assistant with a program on this computer — the text to copy, with the full path of
+        the program here; OpenPnID never writes into their files. Each says whether it was tried or only read in the vendor's guide."""
+        status = {"tested": _("tested"), "documented": _("from the vendor's documentation, not tested yet")}
+        pre = "<pre style='max-width:760px;white-space:pre-wrap;user-select:all'>{}</pre>"
+        out = [f"<h2>{E(_('Claude Code, Copilot, ChatGPT, Grok, DeepSeek'))}</h2>",
+               f"<p>{E(_('These programs run on your computer and start the OpenPnID server themselves. Copy the text into the place said (OpenPnID does not write in their files), then start the program again. The chats in a browser (chatgpt.com, grok.com, Microsoft 365 Copilot) reach only servers on the internet: not this one. Give your assistant also the guide: openpnid ai-guide.'))}</p>"]
+        for c in ca.clients():
+            t = ca.client_text(c)
+            box = [f"<details class='card' style='max-width:800px;margin:6px 0'><summary><b>{E(c['name'])}</b> <span class='k'>· {E(status.get(c['status'], c['status']))} · "
+                   f"{E(_('checked {date}').format(date=c['checked']))}</span></summary>",
+                   f"<p>{E(_('Where: {where}').format(where=c['where']))}</p>"]
+            if t["text"]:
+                box.append(pre.format(E(t["text"])))
+            else:
+                box.append(f"<p class='warn'>{E(_('On Windows this command cannot pass the folder of the program (PYTHONPATH): install OpenPnID with pip, or set PYTHONPATH in the environment of the program, then use: {cmd}').format(cmd='openpnid mcp --follow'))}</p>")
+            if t["cli"] and t["kind"] != "cli":
+                box.append(f"<p class='k'>{E(_('Or in a terminal:'))}</p>" + pre.format(E(t["cli"])))
+            if c.get("note"):
+                box.append(f"<p class='k'>{E(c['note'])}</p>")
+            box.append(f"<p class='k'><a href='{E(c['guide'])}' target='_blank' rel='noopener'>{E(_('guide of the vendor'))}</a></p></details>")
+            out.append("".join(box))
+        out.append(f"<p class='k'>{E(_('Another assistant that speaks MCP over standard input and output: the entry of Claude Desktop above, in its own file of servers. With The AI proposes, I accept on, the changes of every assistant wait for your Accept, whichever it is.'))}</p>")
         return "".join(out)
 
     def report_page(self, db: ProjectDB, frm: str = "", obj: str = "") -> str:
@@ -4264,6 +4288,15 @@ class Handler(BaseHTTPRequestHandler):
             ctype = "text/javascript; charset=utf-8"
         return self.send_bytes(path.read_bytes(), ctype, cache)
 
+    def send_download(self, data: bytes, ctype: str, name: str):
+        """0.17.4: a file to save (Content-Disposition attachment), made in memory."""
+        self.send_response(200)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Disposition", f"attachment; filename=\"{re.sub(r'[^A-Za-z0-9._-]', '_', name)}\"")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def send_bytes(self, data: bytes, ctype: str, cache: bool = False):
         self.send_response(200)
         self.send_header("Content-Type", ctype)
@@ -4552,6 +4585,26 @@ class Handler(BaseHTTPRequestHandler):
                 return self.wfile.write(data)
             if path == "/views":
                 return self.send_html(app.page(_("Database views"), app.views(db), db))
+            if path == "/lists" or path.startswith("/lists/"):        # 0.17.4 (point 97): look at the lists, download them
+                from . import lists_page
+                q = parse_qs(urlparse(self.path).query)
+                sheet = q.get("sheet", [""])[0]
+                if path == "/lists":
+                    return self.send_html(app.page(_("Lists"), lists_page.page(db), db))
+                m = re.fullmatch(r"/lists/all-(csv|ods)\.zip", path)
+                if m:
+                    return self.send_download(*lists_page.download_all(db, m[1]))
+                m = re.fullmatch(r"/lists/(\w+)\.(csv|ods)", path)
+                if m:
+                    got = lists_page.download(db, m[1], m[2], sheet)
+                    return self.send_download(*got) if got else self.send_html(_("unknown list"), 404)
+                m = re.fullmatch(r"/lists/file/(.+)", path)
+                if m:
+                    return self.send_file(lists_page.project_file(db, unquote(m[1])))
+                m = re.fullmatch(r"/lists/(\w+)", path)
+                if m and m[1] in lists_page.lx.IDS:
+                    return self.send_html(app.page(lists_page.lx.label(m[1]), lists_page.view(app, db, m[1], sheet), db))
+                return self.send_html(_("unknown list"), 404)
             if path == "/goto-tag":                               # 0.14.4: the form of a tagged item from its tag (tab Status)
                 return self.redirect(app._tag_form(db, parse_qs(urlparse(self.path).query).get("tag", [""])[0]))
             if path == "/tag-known":                              # 0.15.109: Find of a drawing found nothing — is it a tag of the database?

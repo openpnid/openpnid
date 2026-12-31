@@ -1981,6 +1981,15 @@
         "--ods"
       ],
       "help": "04_lists/safety/<code>-SP-001.ods: the values marked as safety requirements, with their reference, and the safety keys of the catalog"
+    },
+    {
+      "id": "ce",
+      "label": "Cause & effect + ODS",
+      "cmd": [
+        "interlocks",
+        "--ods"
+      ],
+      "help": "04_lists/interlock_list/<code>-CE-001.ods: the cause & effect workbook of the interlocks (list, matrix, truth tables), without the bubble diagram"
     }
   ]
 }

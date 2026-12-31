@@ -452,6 +452,8 @@ def backup_before_upgrade(db, old_version: str) -> Path | None:
     nothing to copy. Never raises: a copy that fails is said, the upgrade goes on (it runs in one transaction anyway)."""
     import sqlite3
     from . import project as prj
+    if prj.is_temporary(db.root):                                # 0.17.6 (issue #53): a copy of a moment needs no safety copy
+        return None
     try:
         code = re.sub(r"[^A-Za-z0-9._-]+", "_", str((db.config.get("project") or {}).get("code") or db.root.name))
         stamp = datetime.now().strftime("%Y%m%d_%H%M%S")

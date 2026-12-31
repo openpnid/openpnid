@@ -15,6 +15,7 @@ from .. import __version__
 from . import core, mcp_apps
 
 PROTOCOL = "2024-11-05"
+SUPPORTED = ("2024-11-05", "2025-03-26", "2025-06-18", "2025-11-25")   # 0.17.4 (point 98): what the clients ask; another one gets the newest
 INSTRUCTIONS = (
     "OpenPnID keeps a plant as model files (BFD, PFD, balance, control, piping) and builds P&IDs, lists and datasheets from them. "
     "Work only through these tools: never edit the model files or the database yourself. Start with status. Before more than a couple "
@@ -34,6 +35,18 @@ APPS_INSTRUCTIONS = (
     " This chat shows the views of OpenPnID: call a change with preview true first — the user sees it as a card with Accept and Reject "
     "and accepts it there (you are told through the model context); describe shows the object, sheets the P&ID, status the project."
 )
+
+
+def protocol_for(asked) -> str:
+    """0.17.4 (point 98): the version of the protocol answered — the one asked when it is known, or newer than those known (the tools and
+    their answers are the same; as before); an older or unreadable one gets the newest known; nothing asked, the first one."""
+    import re
+    if not asked:
+        return PROTOCOL
+    asked = str(asked)
+    if asked in SUPPORTED or (re.fullmatch(r"\d{4}-\d{2}-\d{2}", asked) and asked > SUPPORTED[-1]):
+        return asked
+    return SUPPORTED[-1]
 
 
 def tools(apps: bool = False) -> list[dict]:
@@ -95,11 +108,13 @@ class Server:
 
         if method == "initialize":
             client = (params.get("clientInfo") or {}).get("name") or "assistant"
-            if not self.actor:
-                self.actor = "ai:" + str(client).strip().lower().replace(" ", "-")[:40]
+            if not self.actor:                    # 0.17.4: any client, one plain name (Visual Studio Code -> ai:visual-studio-code)
+                import re
+                self.actor = "ai:" + (re.sub(r"[^a-z0-9._-]+", "-", str(client).strip().lower()).strip("-")[:40] or "assistant")
+            asked = params.get("protocolVersion")
             self.apps = mcp_apps.client_supports(params)
             caps = {"tools": {}, **({"resources": {}} if self.apps else {})}
-            return ok({"protocolVersion": params.get("protocolVersion") or PROTOCOL, "capabilities": caps,
+            return ok({"protocolVersion": protocol_for(asked), "capabilities": caps,
                        "serverInfo": {"name": "openpnid", "version": __version__},
                        "instructions": INSTRUCTIONS + (APPS_INSTRUCTIONS if self.apps else "")})
         if method == "ping":

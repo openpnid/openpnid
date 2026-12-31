@@ -2286,7 +2286,8 @@
   "action.io": "I/O list + ODS",
   "action.nozzles": "Nozzle list + ODS",
   "action.tieins": "Tie-in list + ODS",
-  "action.safety": "Safety parameters + ODS"
+  "action.safety": "Safety parameters + ODS",
+  "action.ce": "Cause & effect + ODS"
  },
  "form_help": {
   "bfd.cells.code": "2 digits, e.g. 30",
@@ -2443,7 +2444,8 @@
   "action.io": "04_lists/io_list/<code>-IO-001.ods: signals to the PLC (AI/AO/DI/DO, channel), power connections, cables",
   "action.nozzles": "04_lists/nozzle_list/<code>-NL-001.ods: every nozzle with size, rating, facing, position and its line",
   "action.tieins": "04_lists/tie_ins/<code>-TI-001.ods: the ports of the instances of the typicals, what joins them inside and outside",
-  "action.safety": "04_lists/safety/<code>-SP-001.ods: the values marked as safety requirements, with their reference, and the safety keys of the catalog"
+  "action.safety": "04_lists/safety/<code>-SP-001.ods: the values marked as safety requirements, with their reference, and the safety keys of the catalog",
+  "action.ce": "04_lists/interlock_list/<code>-CE-001.ods: the cause & effect workbook of the interlocks (list, matrix, truth tables), without the bubble diagram"
  },
  "form_label": {
   "bfd.cells.code": "cell code",

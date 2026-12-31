@@ -217,6 +217,7 @@ Press **Check** on the dashboard. The model is consistent:
 ```
   ! warn: terminal BL-STM is not connected
   ! warn: 2 object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): 30010TV001, 30010XV001 — add the component control_signal (on the object, or on the motor / drive that moves it), then connect it
+  ! warn: 1 motor(s) started direct on line without a start command (their machine has ON/OFF setpoints; it misses from the I/O list): 30010MO001 — add the component control_signal to the motor, then connect it to the PLC
   ! warn: 8 balance value(s) are assumptions
   ! warn: 3 interlockable object(s) without any interlock (30010PU001, 30010TIC001, 30010TV001) — see view v_interlock_missing
   ! warn: 8 line(s) with missing data (0001: design_pressure design_temperature; 0002: design_pressure design_temperature; 0003: design_pressure design_temperature) — see view v_line_missing
@@ -227,6 +228,7 @@ These are the honest remaining work:
 
 - `BL-STM is not connected` speaks of the **block flow diagram**: no BFD stream uses the steam header (its lines are there). Add a BFD stream of kind `utility` from `BL-STM` to each unit if you want the steam on the block diagram, or leave the warning.
 - the control valve of the loop and the valve of the interlock have no `control_signal` yet, so their outputs would be missing from the I/O list: give each the component (*+ component* in the form, role `control_signal`) and connect it to a channel of the PLC (`PLC-01:AO01`, `PLC-01:DO01`) as in step 9;
+- the motor of the pump is fed from the MCC and the pump is switched on and off in the states, but nothing starts it: give the motor its `control_signal` too and connect it to a digital output (`PLC-01:DO02`);
 - the assumptions are to be replaced by real values;
 - three objects could have an interlock;
 - the lines have no design pressure and temperature yet: type them in the form of each line, or look at the view `v_line_missing`.

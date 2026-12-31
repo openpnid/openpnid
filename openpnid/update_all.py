@@ -19,7 +19,8 @@ from .i18n import _
 
 LOAD_ORDER = ("bfd", "pfd", "bal", "ctrl", "team", "piping")        # the chain (ops/core.py)
 DRAWINGS = ("bfd", "pfd", "pid", "interlocks")
-LISTS = ("equipment", "datasheets", "motors", "io", "nozzles", "tieins", "safety", "streams", "utilities", "lines")
+LISTS = ("equipment", "datasheets", "motors", "io", "nozzles", "tieins", "safety", "ce", "streams", "utilities", "lines")
+NOT_IN_LISTS = ("rfq", "export")                                     # 0.17.4 (issue #57): on their own buttons, said at the end
 JOB_TIMEOUT = 3600                                                   # seconds for the whole job: a large plant takes a while
 
 
@@ -42,7 +43,8 @@ def steps(db) -> list[tuple[str, list[str]]]:
     paths = model_paths(db)
     out = [(acts[f"load_{k}"]["label"], acts[f"load_{k}"]["cmd"]) for k in LOAD_ORDER
            if f"load_{k}" in acts and k in paths and (db.root / paths[k]).exists()]
-    out += [(acts[a]["label"], acts[a]["cmd"]) for a in DRAWINGS + LISTS if a in acts]
+    out += [(acts[a]["label"], acts[a]["cmd"]) for a in DRAWINGS + LISTS if a in acts
+            and not (a == "ce" and "interlocks" in acts)]          # the drawing of the interlocks writes the workbook too
     return out
 
 
@@ -131,4 +133,6 @@ def run_lists(db, every: bool = False, say=print) -> tuple[int, list[tuple[str, 
         results.append((label, cmd, code))
     failed = [lb for lb, _c, rc in results if rc not in (0, 2)]
     say(_("Lists: {n} written").format(n=len(results) - len(failed)) + ("; " + _("failed: {list}").format(list=", ".join(failed)) if failed else ""))
+    acts = {a["id"]: a for a in _forms()["actions"]}
+    say(_("Not included (their own buttons): {list}").format(list=", ".join(acts[a]["label"] for a in NOT_IN_LISTS if a in acts)))
     return (1 if failed else 0), results

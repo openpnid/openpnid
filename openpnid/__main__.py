@@ -190,6 +190,7 @@ def cmd_verify(db: ProjectDB) -> int:
     try:
         copy = tmp / db.root.name
         shutil.copytree(db.root, copy, ignore=shutil.ignore_patterns(".git", "*.db", "*.db-wal", "*.db-shm", "*.db-journal", "__pycache__", prj.OPEN_MARKER))
+        prj.mark_temporary(copy)                                  # 0.17.6 (issue #53): never in the registry, no safety copy
         env = dict(os.environ, OPENPNID_DB_DIR=str(tmp / "db"), PYTHONIOENCODING="utf-8")
         pkg_parent = str(Path(__file__).resolve().parent.parent)
         env["PYTHONPATH"] = pkg_parent + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
@@ -394,6 +395,8 @@ def main():
     il = sub.add_parser("interlocks", help=_("interlocks: list, cause & effect .ods, bubble diagram"))
     il.add_argument("--ods", action="store_true", help=_("write the cause & effect workbook (04_lists/interlock_list)"))
     il.add_argument("--drawio", action="store_true", help=_("create or update the bubble diagram, one page per unit (layout kept), and export it"))
+    for sp_ in (tg, mt, nz, sp, ti, io_, ln, ut, st, il):          # 0.17.4 (point 97): the same list as CSV, one file per sheet
+        sp_.add_argument("--csv", action="store_true", help=_("also write every sheet of the list as .csv next to its .ods (UTF-8, separator ;)"))
     il.add_argument("--pdf", action="store_true", help=_("export the PDF too (one more start of draw.io); the SVG is always exported"))
     pd = sub.add_parser("pid", help=_("P&ID: the sheets of the piping model (A4 to A0, title block), one equipment per sheet unless chosen otherwise, the pages of the typicals; symbols from the database (layout kept)"))
     pd.add_argument("--no-export", action="store_true", help=_("do not run the draw.io export"))
@@ -576,6 +579,12 @@ def main():
         print(_("warn: this project is open in the dashboard on the computer {host} ({user}, since {since}): close it there and wait "
                 "for the synchronisation, or one of the two databases will overwrite the other").format(
                     host=other.get("host", "?"), user=other.get("user") or "?", since=str(other.get("since", "?")).replace("T", " ")[:16]))
+    csv_list = {"tags": "equipment", "motors": "motors", "nozzles": "nozzles", "safety": "safety", "tieins": "tieins", "io": "io",
+                "lines": "lines", "utilities": "utilities", "streams": "streams", "interlocks": "ce"}.get(a.cmd)
+    if csv_list and getattr(a, "csv", False):                    # 0.17.4 (point 97): the CSV of the list, from the same sheets as the .ods
+        from . import lists_export
+        for f in lists_export.write_csv(db, csv_list):
+            print(_("Written: {file}").format(file=f.relative_to(db.root).as_posix()))
     if a.cmd == "init":
         if db.needs_capture():
             capture_identities(db)

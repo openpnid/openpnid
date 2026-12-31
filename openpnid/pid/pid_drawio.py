@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 from xml.etree import ElementTree as ET
 
-from ..db import variant_text
+from ..db import symbol_words, variant_text
 from ..db import PKG_DIR, ProjectDB, TAG_RE
 from ..i18n import _, doc_lang, for_lang
 from . import colors
@@ -339,7 +339,7 @@ def symbol_spec(sym: dict, cls: str, attrs: dict) -> dict | None:
     spec["cls"] = cls                                    # 0.15.34: the category of its factor of size (look.category)
     if classes.get(cls, {}).get("alias"):
         spec["base"] = classes[cls]["alias"]
-    want = variant_text(attrs or {})
+    want = symbol_words(attrs or {})                    # 0.17.6 (issue #59): else the kind of the machine (pump_type…)
     chosen = next((name for name in entry.get("variants", {}) if want and name in want), "")
     if (attrs or {}).get("_agitator"):
         want = " ".join(want.replace("agitated", " ").split())
@@ -903,18 +903,105 @@ class PIDRenderer(NewPlaces, Relayout):
                 elif c.get("edge") == "1" and cid.startswith("l:") and cid.split(":")[1] in lines:
                     paint(c)
                     self.existing_drawn = True
-            for cid, tag in mine.items():                        # the text EXISTING above the symbol
+            covered = self._existing_covered(set(mine.values()))       # 0.17.6 (issue #52): one EXISTING per drive train and host
+            taken, paths = self._page_obstacles(cells)
+            for cid, tag in mine.items():                        # the text EXISTING beside the symbol, where nothing is drawn
                 o = cells[cid]
+                if tag in covered:
+                    continue
                 cls = o.get("pid_class") or self.db.scalar("SELECT class_code FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id WHERE t.tag15p = ?", (tag,))
                 if cls in NO_TAG_TEXT or self.is_instrument(cls or "") or (self.symbol(cls, {}) or {}).get("fitting"):
                     continue
                 g = o.find("mxCell/mxGeometry")
                 if g is None or o.find("mxCell").get("parent") not in DRAWN_LAYERS:
                     continue
-                x, y, w = float(g.get("x", 0)), float(g.get("y", 0)), float(g.get("width", 0))
-                ex = ET.SubElement(root, "mxCell", id=f"ex:{cid}", value=html.escape(self._d("EXISTING")), vertex="1", parent="names",
-                                   style=f"text;html=1;align=center;verticalAlign=bottom;fontSize=7;fontStyle=1;fontColor={grey};")
-                ET.SubElement(ex, "mxGeometry", x=f"{x + w / 2 - 30:.1f}", y=f"{y - 12:.1f}", width="60", height="10", **{"as": "geometry"})
+                x, y, w, h = (float(g.get(a, 0)) for a in ("x", "y", "width", "height"))
+                word = self._d("EXISTING")
+                tw = max(30.0, textsize.text_width(word, 7, True) + 4)
+                spots = [(x + w / 2 - tw / 2, y - 12), (x + w / 2 - tw / 2, y + h + 2), (x + w + 3, y + h / 2 - 5), (x - tw - 3, y + h / 2 - 5)]
+                free = next((r for r in ((sx, sy, tw, 10) for sx, sy in spots) if not self._hits(r, taken, paths)), None)
+                if free is None:                                 # no free place: in the name of the object
+                    nm = cells.get(f"nm:{cid}")
+                    if nm is not None and nm.get("value") is not None:
+                        nm.set("value", nm.get("value") + " · " + html.escape(word))
+                        continue
+                    free = (x + w / 2 - tw / 2, y - 12, tw, 10)
+                taken.append(free)
+                ex = ET.SubElement(root, "mxCell", id=f"ex:{cid}", value=html.escape(word), vertex="1", parent="names",
+                                   style=f"text;html=1;align=center;verticalAlign=middle;fontSize=7;fontStyle=1;fontColor={grey};")
+                ET.SubElement(ex, "mxGeometry", x=f"{free[0]:.1f}", y=f"{free[1]:.1f}", width=f"{tw:.1f}", height="10", **{"as": "geometry"})
+
+    def _existing_covered(self, tags: set) -> set:
+        """0.17.6 (issue #52): the existing objects whose EXISTING another one says — a motor or a drive whose machine (at the end of the
+        chain) is existing too, an object mounted on an existing host."""
+        rows = self.db.rows("SELECT t.tag15p, dt.tag15p AS drives, ht.tag15p AS host FROM sub_equipment se JOIN v_tag t ON t.sub_equipment_id = se.id "
+                            "LEFT JOIN v_tag dt ON dt.sub_equipment_id = se.drives_id LEFT JOIN v_tag ht ON ht.sub_equipment_id = se.mounted_on_id "
+                            "WHERE se.status = 'active'")
+        drives = {r["tag15p"]: r["drives"] for r in rows if r["drives"]}
+        host = {r["tag15p"]: r["host"] for r in rows if r["host"]}
+        out = set()
+        for t in tags:
+            seen, cur = {t}, t
+            while drives.get(cur) and drives[cur] not in seen:
+                cur = drives[cur]
+                seen.add(cur)
+            if (cur != t and cur in tags) or host.get(cur) in tags:
+                out.add(t)
+        return out
+
+    @staticmethod
+    def _page_obstacles(cells: dict) -> tuple[list, list]:
+        """0.17.6 (issue #52): what is drawn on a page — the boxes of the symbols, nozzles and texts (absolute) and the lines as polylines."""
+        from .newplace import obj_of
+        boxes, paths, abspos = [], [], {}
+
+        def pos(cid, depth=0):
+            if cid in abspos:
+                return abspos[cid]
+            o = cells.get(cid)
+            c = None if o is None else (o if o.tag == "mxCell" else o.find("mxCell"))
+            g = None if c is None else c.find("mxGeometry")
+            if g is None or c.get("vertex") != "1" or depth > 5:
+                return None
+            try:
+                x, y, w, h = (float(g.get(a, 0)) for a in ("x", "y", "width", "height"))
+            except ValueError:
+                return None
+            par = c.get("parent")
+            if g.get("relative") == "1":
+                return None
+            if par in cells and par not in LAYER_IDS:
+                base = pos(par, depth + 1)
+                if base is not None:
+                    x, y = x + base[0], y + base[1]
+            abspos[cid] = (x, y, w, h)
+            return abspos[cid]
+        for cid, o in cells.items():
+            c = o if o.tag == "mxCell" else o.find("mxCell")
+            if c is None:
+                continue
+            if c.get("vertex") == "1" and c.get("parent") not in ("0", None) and cid not in LAYER_IDS and not cid.startswith(("pk:", "sheet", "sh")):
+                r = pos(cid)
+                if r and r[2] > 0 and r[3] > 0 and r[2] < 600 and r[3] < 400:
+                    boxes.append(r)
+            elif c.get("edge") == "1":
+                g = c.find("mxGeometry")
+                ends = []
+                for side in ("source", "target"):
+                    r = pos(c.get(side) or "") or pos(obj_of(c.get(side)))
+                    q = g.find(f"./mxPoint[@as='{side}Point']") if g is not None else None
+                    ends.append((r[0] + r[2] / 2, r[1] + r[3] / 2) if r else ((float(q.get("x", 0)), float(q.get("y", 0))) if q is not None else None))
+                way = [(float(q.get("x", 0)), float(q.get("y", 0))) for q in g.findall("./Array[@as='points']/mxPoint")] if g is not None else []
+                poly = ([ends[0]] if ends[0] else []) + way + ([ends[1]] if ends[1] else [])
+                if len(poly) >= 2:
+                    paths.append(poly)
+        return boxes, paths
+
+    @staticmethod
+    def _hits(r, boxes, paths, gap: float = 2.0) -> bool:
+        from .newplace import _rect_overlap, _seg_hits
+        g = (r[0] - gap, r[1] - gap, r[2] + 2 * gap, r[3] + 2 * gap)
+        return any(_rect_overlap(g, b) for b in boxes) or any(_seg_hits(p[i], p[i + 1], g) for p in paths for i in range(len(p) - 1))
 
     def _stop_at_the_edge(self, page_id: str, e, side: str, cid: str, cells: dict, centre) -> None:
         """0.17.3: a line or a signal ends on the edge of its connector, on the side it comes from, not at the centre across the text:

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "openpnid"
-version = "0.17.3"
+version = "0.17.6"
 description = "Intelligent P&IDs, lists and datasheets from plain model files (BFD, PFD, balance, control, piping)"
 readme = "README.md"
 requires-python = ">=3.11"

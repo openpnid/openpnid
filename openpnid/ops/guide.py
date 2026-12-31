@@ -49,7 +49,9 @@ Two ways to call them, the same operations:
 
 **As tools (MCP)** — the user adds this server to the assistant: the button *Connect your AI* of the dashboard writes it, as
 `openpnid mcp --follow` (the server works on the project open in the dashboard; every answer has `project`: code, name, folder — tell
-the user which project you work on; a session stays on its project until session_end), or by hand with a fixed folder:
+the user which project you work on; a session stays on its project until session_end), or by hand with a fixed folder. For Claude
+Code, GitHub Copilot (VS Code, CLI), ChatGPT / Codex, Grok Build and DeepSeek through OpenCode the same page gives the text to copy into
+their own file; you are the same `ai:<name>` for OpenPnID whichever program you run in, with the same limits:
 
 ```json
 {{"mcpServers": {{"openpnid": {{"command": "openpnid", "args": ["--root", "/path/to/project", "mcp"]}}}}}}
@@ -533,6 +535,7 @@ ERRORS = (
     ("unknown_typical / unknown_port / bad_port", "the typical or its port is not there, or the port is written wrong (code in capitals, direction in / out / bidir): `port_set` and the message say what to write"),
     ("reason_needed / not_to_confirm / no_finding", "review_decide: accepting needs the reason; only a \"checked?\" (rule of type confirm) is confirmed; the key comes from `review`"),
     ("safety_reason_needed / not_marked", "a person changing a safety parameter or removing a mark gives the reason; you never do it (section 3)"),
+    ("safety_parameter", "attrs_set with null on a safety parameter: it is not removed; a person changes its value with the reason"),
     ("duplicate", "it is already there"),
     ("in_use", "what you want to remove is still named by something else (a stream, a line, a control row): the message lists it — remove or reconnect that first, in one group of proposals if you like"),
     ("unknown_service", "a line service nobody knows: the message lists the codes; `services` gives their titles"),
@@ -546,7 +549,7 @@ ERRORS = (
     ("batch_step_failed / not_in_a_batch / needs_person", "batch: data.step and the message say which step does not pass and why; nothing of the batch was changed. A step that needs a person (a removal, a safety parameter) is sent by itself; generate, sheets, parts, sessions and decisions are not steps"),
     ("no_project", "the server follows the dashboard (openpnid mcp --follow) and no project was opened in the dashboard of this computer yet: ask the user to open it, then call again"),
     ("instance_item", "scope_set: an object (or a line) of an instance of a typical follows its instance — mark the instance, equipment:<id>"),
-    ("bad_reference", "setpoint_set / threshold_set: a value written as a reference does not read — a parameter of the object, SP, TAG.SP or TAG.PARAMETER, a number, joined by + or - (SP - MOIST_DB)"),
+    ("bad_reference", "setpoint_set / threshold_set: a value written as a reference does not read — a parameter of the object, SP, TAG.SP or TAG.PARAMETER, in a typical role.SP (the object of the same instance), a number, joined by + or - (SP - MOIST_DB)"),
     ("bad_formula / bad_input / wrong_class", "calc_set: the formula does not read or names what is not an input (the message says which), an input or the output has a wrong alias or kind, or the object is not a CALC"),
     ("bad_logic", "interlock_set: groups = what lets the target run, a list of groups (ANDed) of terms (ORed); or trips_if = the causes that stop it, any one; never both; the message says what does not read (a term without its code, a term twice, a reference that is not a tag, TYPICAL.role, state:CODE or IL-…)"),
     ("unknown_state / unknown_row", "the control model: a plant state it does not have (the message lists them; `states_add` adds one), or no row with that key (`control` lists them)"),

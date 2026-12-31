@@ -139,3 +139,73 @@ def last_ai_call(root) -> str:
         return rows[0].get("ts", "") if rows else ""
     except Exception:                      # noqa: BLE001
         return ""
+
+
+# ------------------------------------------------------------------------------------------------ 0.17.4 (point 98): the other assistants
+CLIENTS_FILE = Path(__file__).resolve().parent / "ai_clients.json"
+
+
+def clients() -> list[dict]:
+    """The assistants of ai_clients.json (name, where, format, status, checked, note, guide)."""
+    return json.loads(CLIENTS_FILE.read_text(encoding="utf-8"))["clients"]
+
+
+def _toml_str(s: str) -> str:
+    """A TOML basic string (the escapes of JSON are those of TOML: backslashes of a Windows path are doubled)."""
+    return json.dumps(str(s), ensure_ascii=False)
+
+
+def _quote(parts: list[str], windows: bool) -> str:
+    if windows:
+        import subprocess
+        return subprocess.list2cmdline(parts)
+    import shlex
+    return " ".join(shlex.quote(p) for p in parts)
+
+
+def client_text(client: dict, entry: dict | None = None, windows: bool | None = None) -> dict:
+    """{kind: 'cli' | 'json' | 'toml', text, file, cli}: what to copy for one assistant, with the command of this computer (entry: as
+    server_entry gives it; windows: the quoting of a Windows command line). The program a command line starts gets the environment
+    (PYTHONPATH of a program that is a folder) through `env` on Linux and macOS; on Windows the file is the way (or install with pip)."""
+    entry = entry or server_entry()
+    windows = (os.name == "nt") if windows is None else windows
+    env = dict(entry.get("env") or {})
+    command = [entry["command"], *entry["args"]]
+    fmt = client["format"]
+    out = {"kind": "", "text": "", "file": client.get("file", ""), "cli": ""}
+    if client.get("cli"):
+        parts, ok = [], True
+        for p in client["cli"]:
+            if p == "{name}":
+                parts.append(SERVER_NAME)
+            elif p == "{command}":
+                if env and "{env:-e}" not in client["cli"]:
+                    if windows:
+                        ok = False                         # no `env` on Windows: the file, or the program installed with pip
+                    parts += ["env", *(f"{k}={v}" for k, v in env.items())]
+                parts += command
+            elif p.startswith("{env:"):
+                flag = p[5:-1]
+                for k, v in env.items():
+                    parts += [flag, f"{k}={v}"]
+            else:
+                parts.append(p)
+        out["cli"] = _quote(parts, windows) if ok else ""
+    if fmt == "cli":
+        out["kind"], out["text"] = "cli", out["cli"]
+    elif fmt == "json_servers":                            # VS Code: servers, type stdio
+        srv = {"type": "stdio", "command": entry["command"], "args": entry["args"], **({"env": env} if env else {})}
+        out["kind"], out["text"] = "json", json.dumps({"servers": {SERVER_NAME: srv}}, indent=2, ensure_ascii=False)
+    elif fmt == "json_mcpservers":                         # Copilot CLI: mcpServers
+        srv = {"type": "local", "command": entry["command"], "args": entry["args"], **({"env": env} if env else {}), "tools": ["*"]}
+        out["kind"], out["text"] = "json", json.dumps({"mcpServers": {SERVER_NAME: srv}}, indent=2, ensure_ascii=False)
+    elif fmt == "json_opencode":                           # OpenCode: mcp, type local, command as a list, environment
+        srv = {"type": "local", "command": command, "enabled": True, **({"environment": env} if env else {})}
+        out["kind"], out["text"] = "json", json.dumps({"$schema": "https://opencode.ai/config.json", "mcp": {SERVER_NAME: srv}}, indent=2, ensure_ascii=False)
+    elif fmt == "toml_codex":                              # Codex: [mcp_servers.<name>]
+        lines = [f"[mcp_servers.{SERVER_NAME}]", f"command = {_toml_str(entry['command'])}",
+                 "args = [" + ", ".join(_toml_str(a) for a in entry["args"]) + "]"]
+        if env:
+            lines += ["", f"[mcp_servers.{SERVER_NAME}.env]"] + [f"{k} = {_toml_str(v)}" for k, v in env.items()]
+        out["kind"], out["text"] = "toml", "\n".join(lines) + "\n"
+    return out

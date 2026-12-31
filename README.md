@@ -14,7 +14,7 @@ equipment, lines, instruments, control. What comes out is clean, consistent data
 DEXPI — ready for the 3D plant design tools and for the EPC contractors that take the project on. It does not replace
 them; it gives them better data to start from.
 
-> **Status: third public release — preview (0.17.3).** The chain from the plant model to the drawings, the lists, the
+> **Status: third public release — preview (0.17.6).** The chain from the plant model to the drawings, the lists, the
 > datasheets and the control model works today; it is not perfect yet, and until 1.0 the files can still change (each change
 > comes with its migration). Tested automatically on Linux, Windows and macOS. What it does not do yet:
 > [Known limits](#known-limits). Follow the project at [openpnid.org](https://openpnid.org).
@@ -75,6 +75,8 @@ BOD ─▶ BFD (units, battery limits, streams) ─▶ PFD (equipment, tagged it
   list for purchasing).
 - **Made to work with your AI assistant** — no AI inside and nothing sent anywhere: a small set of *operations* (also as
   MCP tools, `openpnid mcp`) lets your own assistant build and review the project with the same checks as the dashboard.
+  *Connect your AI* writes the entry for Claude Desktop and gives the text to copy for Claude Code, GitHub Copilot, the ChatGPT
+  desktop app and Codex, Grok Build and OpenCode (for DeepSeek); the ones not tested yet are marked as such.
   It proposes, you confirm; it cannot delete without your approval; a session of work can be undone as a whole. A review
   of the P&ID against a catalog of good-practice rules you can extend. See [the guide for an AI](docs/AI_GUIDE.md).
 - **3D hand-off** — FreeCAD macros that place equipment and route pipes from the model (planned).

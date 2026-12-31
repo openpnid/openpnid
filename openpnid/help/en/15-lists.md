@@ -16,12 +16,27 @@ Every list of the project is a **report of the database**: stream list, utility 
 - **Streams**: the stream list of the balance (also on screen in the output).
 - **Utilities**: the utility demand per case and the sizing load.
 - **Lines**: the line list (Lines, Cases, Networks, and Taps when the lines have any) ([Piping and lines](help:piping)).
+- **C&E**: the cause and effect workbook of the interlocks, without the bubble diagram.
 - **Export**: one workbook with every database view.
+- **View / export**: the page **Lists** (below), to look at every list in the browser and download it as ODS or CSV.
 
 All are `.ods` files in `04_lists`. Other tiles: *Interlocks* **Generate** (cause and effect workbook + bubble diagram), *Gantt* **Generate** (plan for ProjectLibre). From the command line only: the datasheets as a text document and PDF, and the **RFQ package** of an item (`openpnid datasheets --odt --pdf`, `openpnid rfq --tag …`).
 
 A tile gets a red dot when its files are older than the models it depends on; the buttons load the changed models first. On the tile **Lists** each button has its own dot — green up to date, red older than the models that list is made from (the line list from the PFD and piping models, the stream list from the PFD and the balance, the I/O list from the PFD, control and piping models…), grey not made yet; the text of the tile names the red ones, and **Regenerate the red ones** makes only those, one after the other. Close a list in LibreOffice before you generate it again.
 :::
+
+## The page Lists: look at a list, download it as ODS or CSV
+
+The menu **Lists** (or **View / export** on the tile *Lists*) opens one page with every list: equipment, motors, I/O (signal list), nozzles, lines, streams, utilities, tie-ins, safety parameters, cause and effect. Each list is made **at that moment from the database**, from the same sheets as its `.ods` document, so the three ways always show the same rows and columns:
+
+- **View**: the list in the browser, one sheet at a time (tabs for the lists with several sheets, such as the I/O list with IO, Power and Cables). Filter and sort the columns as in every table of the dashboard; its own **CSV** button downloads only the rows you see.
+- **ODS**: the whole document, as the button of the tile writes it.
+- **CSV**: one file per sheet. A list with one sheet gives one `.csv`; a list with several gives a `.zip` with one `.csv` per sheet (the view of a sheet has a CSV button for that sheet alone). UTF-8 with BOM, separator `;`, decimal point; the first row is the header of the sheet (the title rows above it are left out); a text that begins with `=`, `+`, `-` or `@` gets a leading `'`, so that a spreadsheet does not take it as a formula (numbers, also negative, are written as they are).
+- **Export all**: every list in one `.zip`, as ODS or as CSV.
+
+Nothing is written in the project folder and nothing changes in the database: a person who may only read can look and download too, and completed documents stay as they are. The dot beside each list is the state of its file in the folder, as on the tile; to bring those files up to date use the buttons of the tile (**Regenerate the red ones**). The page also links the files of the datasheets and of the RFQ packages.
+
+From the command line, `--csv` next to `--ods` writes the CSV of every sheet beside the `.ods`: `openpnid io --ods --csv`.
 
 ## Which output goes where
 
@@ -38,11 +53,12 @@ A tile gets a red dot when its files are older than the models it depends on; th
 | Datasheets as text / PDF | — | `datasheets --odt [--pdf]` | `04_lists/datasheets/<code>-DS-001.odt` (+ `.pdf` with LibreOffice) |
 | RFQ package of a group | *Lists* › **RFQ** (every group) | `rfq --tag TAG… \| --all [--no-pdf]` | `05_procurement/rfq/<code>-RFQ-<tag>/` (datasheet .odt/.ods/.pdf, nozzle list, P&ID pages, README) |
 | Motor list | *Lists* › **Motors** | `motors [--ods]` | `04_lists/motor_list/<code>-ML-001.ods` (sheets Motors, Drives) |
-| The lists older than their models | *Lists* › **Regenerate the red ones** | `lists [--all]` | each list in its folder, as its own button writes it (`--all`: every list; the operation `lists_update` for an assistant) |
+| The lists older than their models | *Lists* › **Regenerate the red ones** | `lists [--all]` | each list in its folder, as its own button writes it, the cause and effect workbook included (`--all`: every list; the operation `lists_update` for an assistant); the RFQ packages and the export of the views are not included, and the end of the output says so |
+| A list as CSV | page **Lists** › **CSV** | the command of the list with `--csv` | beside its `.ods`: `<code>-IO-001-IO.csv`, one per sheet |
 | Items **from** a spreadsheet | tab Project › **Import items** | `import-items FILE [--create] [--existing overwrite\|skip] [--preview]` | into the PFD model ([below](#import-items-from-a-spreadsheet)) |
 | I/O list, power list, cable list | *Lists* › **I/O** | `io [--ods]` | `04_lists/io_list/<code>-IO-001.ods` (sheets IO, Power, Cables) |
 | All database views | *Lists* › **Export** | `export` | `04_lists/db_export/<code>-DB-001.ods` |
-| Interlock list, cause and effect | *Interlocks* › **Generate** | `interlocks --ods` | `04_lists/interlock_list/<code>-CE-001.ods` |
+| Interlock list, cause and effect | *Lists* › **C&E**, or *Interlocks* › **Generate** | `interlocks --ods` | `04_lists/interlock_list/<code>-CE-001.ods` |
 | Interlock bubble diagram | same button | `interlocks --drawio` | `03_schematics/ctrl/<code>-IL-001.drawio` (see [Drawings](help:drawings)) |
 | Gantt | *Gantt* › **Generate** | `gantt [--start YYYY-MM-DD]` | `00_management/gantt/<code>-PDP-gantt.xml` |
 

@@ -209,6 +209,7 @@ class WorkedExample(unittest.TestCase):
         warns = [w.strip() for w in check.splitlines() if "warn:" in w]
         expected = ["! warn: terminal BL-STM is not connected",
                     "! warn: 2 object(s) commanded by a loop or an interlock without a control signal (they miss from the I/O list): 30010TV001, 30010XV001",
+                    "! warn: 1 motor(s) started direct on line without a start command (their machine has ON/OFF setpoints; it misses from the I/O list): 30010MO001",
                     "! warn: 8 balance value(s) are assumptions",
                     "! warn: 3 interlockable object(s) without any interlock (30010PU001, 30010TIC001, 30010TV001)", "! warn: 8 line(s) with missing data (0001: design_pressure"]
         self.assertEqual(len(warns), len(expected), check)

@@ -77,18 +77,28 @@ class OdsBook:
 
     def write(self, path: Path) -> Path:
         path.parent.mkdir(parents=True, exist_ok=True)
+        self._zip(path)
+        return path
+
+    def to_bytes(self, sheets: list | None = None) -> bytes:
+        """0.17.4 (point 97): the same document in memory (a download made from the database, nothing written); sheets: already built."""
+        import io
+        buf = io.BytesIO()
+        self._zip(buf, sheets)
+        return buf.getvalue()
+
+    def _zip(self, target, sheets: list | None = None) -> None:
         manifest = """<?xml version="1.0" encoding="UTF-8"?>
 <manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.2">
  <manifest:file-entry manifest:full-path="/" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/>
  <manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/>
  <manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/>
 </manifest:manifest>"""
-        with zipfile.ZipFile(path, "w") as z:
+        with zipfile.ZipFile(target, "w") as z:
             z.writestr(zipfile.ZipInfo("mimetype"), "application/vnd.oasis.opendocument.spreadsheet")  # stored, first
             z.writestr("META-INF/manifest.xml", manifest, compress_type=zipfile.ZIP_DEFLATED)
-            z.writestr("content.xml", self._content(self.build()), compress_type=zipfile.ZIP_DEFLATED)
+            z.writestr("content.xml", self._content(self.build() if sheets is None else sheets), compress_type=zipfile.ZIP_DEFLATED)
             z.writestr("styles.xml", self._styles(), compress_type=zipfile.ZIP_DEFLATED)
-        return path
 
 
 class UtilityListODS(OdsBook):
